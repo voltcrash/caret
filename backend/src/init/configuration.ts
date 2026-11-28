@@ -39,7 +39,7 @@ function mergeConfigurations(
 
 /** Isolate-wide; requests clone a snapshot so services never share mutations. */
 const DEFAULT_CACHE_TTL_MS = 30_000;
-type CacheEntry = { loaded: Promise<Configuration>; expiresAt: number };
+type CacheEntry = { value: Configuration; expiresAt: number };
 const isolateCache = new WeakMap<object, CacheEntry>();
 
 function cacheTtl(): number {
@@ -48,8 +48,8 @@ function cacheTtl(): number {
 }
 
 /**
- * Request-stable configuration. Within an isolate, PostgreSQL is read at most once per
- * TTL per database; other isolates converge within the TTL after a patch.
+ * Request-stable configuration. Only resolved snapshots are cached per worker
+ * env so requests never await another request's in-flight database I/O.
  */
 export async function getCachedConfiguration(
   _attemptCacheUpdate = false,
@@ -58,25 +58,28 @@ export async function getCachedConfiguration(
   if (scope.configuration !== undefined) return scope.configuration;
   const key = scope.env;
   const ttl = cacheTtl();
-  let entry = ttl === 0 ? undefined : isolateCache.get(key);
-  if (entry === undefined || entry.expiresAt <= Date.now()) {
-    entry = { loaded: loadConfiguration(), expiresAt: Date.now() + ttl };
-    isolateCache.set(key, entry);
-    // Never cache a failed read.
-    entry.loaded.catch(() => {
-      if (isolateCache.get(key) === entry) isolateCache.delete(key);
-    });
+  const entry = ttl === 0 ? undefined : isolateCache.get(key);
+  if (entry !== undefined && entry.expiresAt > Date.now()) {
+    scope.configuration = structuredClone(entry.value);
+    return scope.configuration;
   }
-  scope.configuration ??= structuredClone(await entry.loaded);
+  const loaded = await loadConfiguration();
+  if (ttl > 0) {
+    isolateCache.set(key, { value: loaded, expiresAt: Date.now() + ttl });
+  }
+  scope.configuration = structuredClone(loaded);
   return scope.configuration;
 }
 export async function getLiveConfiguration(): Promise<Configuration> {
   const configuration = await loadConfiguration();
   const scope = runtime();
-  isolateCache.set(scope.env, {
-    loaded: Promise.resolve(configuration),
-    expiresAt: Date.now() + cacheTtl(),
-  });
+  const ttl = cacheTtl();
+  if (ttl > 0) {
+    isolateCache.set(scope.env, {
+      value: configuration,
+      expiresAt: Date.now() + ttl,
+    });
+  }
   scope.configuration = structuredClone(configuration);
   return scope.configuration;
 }
