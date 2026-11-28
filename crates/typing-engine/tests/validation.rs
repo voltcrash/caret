@@ -175,3 +175,49 @@ fn content_metadata_limits_cover_sources_quotes_languages_and_random_streams() {
     };
     assert!(config.validate().is_err());
 }
+
+#[test]
+fn speed_limit_applies_to_all_modes_except_words_10() {
+    use typing_engine::results::{Limit, Validity, ValidityResult, invalid_reason};
+
+    let active_log: Log = serde_json::from_value(json!({
+        "version": 1,
+        "context": {"targetWords": [[97]], "mode": "words", "mode2": "10", "bailedOut": false, "koreanStatus": false},
+        "events": [
+            {"type": "timer", "testMs": 0, "data": {"event": "start", "timer": 0, "date": 1000}},
+            {"type": "keydown", "testMs": 29500, "data": {"code": "KeyA"}},
+            {"type": "input", "testMs": 29500, "data": {"inputType": "insertText", "wordIndex": 0, "charIndex": 0, "inputValue": [97], "data": [97], "correct": true}},
+            {"type": "timer", "testMs": 30000, "data": {"event": "end", "timer": 30, "date": 31000}}
+        ]
+    })).unwrap();
+
+    let check = |mode: &str, mode2: &str, wpm: f64| {
+        invalid_reason(
+            &active_log,
+            &Validity {
+                result: ValidityResult {
+                    mode: mode.into(),
+                    mode2: mode2.into(),
+                    test_duration: 30.0,
+                    wpm,
+                    raw_wpm: wpm,
+                    acc: 98.0,
+                },
+                bailed_out: false,
+                failed: false,
+                repeated: false,
+                lb_opt_out: false,
+                custom_limit: Limit {
+                    mode: "word".into(),
+                    value: 0.0,
+                },
+            },
+        )
+    };
+
+    assert_eq!(check("words", "10", 380.0), None);
+    assert_eq!(check("words", "10", 425.0), Some("wpm"));
+    assert_eq!(check("words", "25", 380.0), Some("wpm"));
+    assert_eq!(check("time", "15", 380.0), Some("wpm"));
+    assert_eq!(check("quote", "10", 380.0), Some("wpm"));
+}
