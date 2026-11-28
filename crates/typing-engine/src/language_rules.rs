@@ -1,10 +1,15 @@
 use crate::{Text, generation::case};
 use serde_json::Value;
+use std::sync::OnceLock;
 pub struct LanguageRules {
     accents: Vec<(Text, Text)>,
     british: Value,
 }
+static RULES: OnceLock<LanguageRules> = OnceLock::new();
 impl LanguageRules {
+    pub fn global() -> &'static Self {
+        RULES.get_or_init(|| Self::new().expect("Checked embedded language rules"))
+    }
     pub fn new() -> Result<Self, String> {
         let accents: Vec<(String, String)> =
             serde_json::from_str(include_str!("../data/accents.json"))
