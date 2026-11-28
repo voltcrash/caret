@@ -33,6 +33,8 @@ export async function authenticate(input: {
   endpoint: string;
   /** Bypass the session cookie cache (writes and admin operations). */
   fresh?: boolean;
+  /** Skip session cookies entirely (used for actor-blind edge-cached operations). */
+  ignoreCookie?: boolean;
   setCookie?: (cookie: string) => void;
 }): Promise<Actor> {
   const options = { ...DEFAULT_OPTIONS, ...input.options };
@@ -46,19 +48,33 @@ export async function authenticate(input: {
     return await authenticateWithAuthHeader(authHeader, options, lookup);
   }
   const cookie = input.headers.get("cookie") ?? "";
+  const isPublic = isPublicOperation(options);
   if (
+    input.ignoreCookie !== true &&
     typeof getSessionCookie(new Headers({ cookie }), {
       cookiePrefix: "caret",
     }) === "string"
   ) {
-    return await authenticateWithSession(
-      new Headers({ cookie }),
-      options,
-      "Session",
-      lookup,
-    );
+    try {
+      return await authenticateWithSession(
+        new Headers({ cookie }),
+        options,
+        "Session",
+        lookup,
+      );
+    } catch (error) {
+      // Stale or revoked cookies must not break public reads; fall back to guest.
+      if (
+        isPublic &&
+        error instanceof ApiError &&
+        (error.status === 401 || error.status === 403)
+      ) {
+        return { ...GUEST };
+      }
+      throw error;
+    }
   }
-  if (isPublicOperation(options)) return { ...GUEST };
+  if (isPublic) return { ...GUEST };
   throw new ApiError(
     401,
     "Unauthorized",
