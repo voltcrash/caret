@@ -1,4 +1,4 @@
-export { getResultFailure } from "./result";
+export { getResultFailure, TELEMETRY_CUTOFF_SECONDS } from "./result";
 export { getKeyDataFailure } from "./keys";
 export { getBotFailure } from "./bot";
 export { getTimingReview } from "./signals";
