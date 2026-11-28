@@ -1,13 +1,10 @@
 import { gunzipSync } from "node:zlib";
 import type { ResultEventLog } from "@caret/contracts/results";
 import type { CompletedEvent } from "@caret/schemas/results";
-import {
-  serverAudit,
-  resetServerAudit,
-  type Verification,
-} from "@caret/typing-engine/audit.server";
+import type { Verification } from "@caret/typing-engine/audit.server";
 import { toEngineLog, type WebLog } from "@caret/typing-engine/text";
 import { EngineFailure } from "@caret/typing-engine/failure";
+import { runServerAudit } from "./audit";
 
 // Keystroke logs compress about tenfold; this bounds a forged decompression bomb.
 const MAX_DECODED_BYTES = 4 * 1024 * 1024;
@@ -62,31 +59,24 @@ export function verifyEventLog(
   } catch {
     return { kind: "unverifiable", reason: "undecodable" };
   }
-  return replayEventLog(result, eventLog, log, true);
+  return replayEventLog(result, eventLog, log);
 }
 
 function replayEventLog(
   result: CompletedEvent,
   eventLog: ResultEventLog,
   log: WebLog,
-  retryTrap: boolean,
 ): EventLogVerdict {
   let verdict: Verification;
   try {
     // The engine validates every event; toEngineLog only re-encodes text.
-    verdict = serverAudit().verify(
-      toEngineLog(log),
-      result,
-      eventLog.behaviorVersion,
+    verdict = runServerAudit(
+      "engine_trap",
+      "Typing audit engine trapped",
+      (a) => a.verify(toEngineLog(log), result, eventLog.behaviorVersion),
     );
   } catch (error) {
     if (error instanceof EngineFailure && error.code === "internal") {
-      resetServerAudit();
-      console.error("Typing audit engine trapped", {
-        event: "engine_trap",
-        cause: error.cause,
-      });
-      if (retryTrap) return replayEventLog(result, eventLog, log, false);
       // Keep a reproducible engine bug distinguishable from malformed input,
       // without preventing the user's otherwise valid practice from saving.
       return { kind: "unverifiable", reason: "engine-error" };

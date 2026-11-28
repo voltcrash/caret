@@ -26,7 +26,7 @@ import { KeyStats } from "@caret/schemas/results";
 import { isSafeNumber, roundTo2, stdDev } from "@caret/util/numbers";
 
 import type { ServiceContext, OperationInput } from "../../context";
-import { serverAudit } from "@caret/typing-engine/audit.server";
+import { runServerAudit } from "../../../anticheat/audit";
 import { tryCatch } from "@caret/util/trycatch";
 
 import type { ValidatedSubmission } from "./context";
@@ -129,7 +129,13 @@ export async function validateSubmission(
     throw new ApiError(400, "Duplicate funboxes");
   }
 
-  if (!serverAudit().compatible(completedEvent.funbox)) {
+  if (
+    !runServerAudit(
+      "compatible_engine_trap",
+      "Typing compatibility audit engine trapped",
+      (audit) => audit.compatible(completedEvent.funbox),
+    )
+  ) {
     throw new ApiError(400, "Impossible funbox combination");
   }
 
