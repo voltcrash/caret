@@ -1,5 +1,3 @@
-import { tryCatch } from "@caret/util/trycatch";
-import type { CaptchaAction } from "@caret/contracts/captcha";
 import { atomicUser } from "../../db/mutation";
 import { randomUUID } from "node:crypto";
 import { getPartialUser, updateQuoteRatings } from "../../dal/user";
@@ -7,7 +5,7 @@ import * as ReportDAL from "../../dal/report";
 import * as NewQuotesDAL from "../../dal/new-quotes";
 import * as QuoteRatingsDAL from "../../dal/quote-ratings";
 import ApiError from "../../utils/error";
-import { verify } from "../../utils/captcha";
+import { verifyCaptcha } from "./captcha";
 import { ApiResponse } from "../../utils/api-response";
 import { newId } from "../../utils/id";
 import { addLog } from "../../dal/logs";
@@ -25,22 +23,6 @@ import {
 } from "@caret/contracts/quotes";
 import type { ServiceContext, OperationInput } from "../context";
 import { Language } from "@caret/schemas/languages";
-
-async function verifyCaptcha(
-  captcha: string,
-  action: CaptchaAction,
-): Promise<void> {
-  const { data: verified, error } = await tryCatch(verify(captcha, action));
-  if (error) {
-    throw new ApiError(
-      422,
-      "Captcha verification unavailable, please try again",
-    );
-  }
-  if (!verified) {
-    throw new ApiError(422, "Captcha check failed");
-  }
-}
 
 export async function getQuotes(
   context: ServiceContext,

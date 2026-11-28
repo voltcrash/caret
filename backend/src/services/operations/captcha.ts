@@ -1,7 +1,7 @@
 import type { CaptchaAction } from "@caret/contracts/captcha";
-import ApiError from "../../../utils/error";
-import { verify } from "../../../utils/captcha";
 import { tryCatch } from "@caret/util/trycatch";
+import ApiError from "../../utils/error";
+import { verify } from "../../utils/captcha";
 
 export async function verifyCaptcha(
   captcha: string,

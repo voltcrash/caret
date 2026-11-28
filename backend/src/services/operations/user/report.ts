@@ -1,4 +1,4 @@
-import { verifyCaptcha } from "./captcha";
+import { verifyCaptcha } from "../captcha";
 import { ApiResponse } from "../../../utils/api-response";
 import { randomUUID } from "node:crypto";
 import { newId } from "../../../utils/id";
