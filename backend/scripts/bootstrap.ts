@@ -16,7 +16,12 @@ async function main(): Promise<void> {
     await sql.end();
   }
 }
-void main().catch(() => {
-  console.error("Bootstrap failed; target must be migrated and empty");
+void main().catch((error: unknown) => {
+  const detail = (
+    error instanceof Error ? error.message : String(error)
+  ).replace(/postgres(?:ql)?:\/\/[^\s'"]+/gi, "[redacted-url]");
+  console.error(
+    `Bootstrap failed; target must be migrated and empty: ${detail}`,
+  );
   process.exitCode = 1;
 });
