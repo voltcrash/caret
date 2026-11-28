@@ -11,9 +11,12 @@ async function main(): Promise<void> {
     await sql.end();
   }
 }
-void main().catch(() => {
+void main().catch((error: unknown) => {
+  const detail = (
+    error instanceof Error ? error.message : String(error)
+  ).replace(/postgres(?:ql)?:\/\/[^\s'"]+/gi, "[redacted-url]");
   console.error(
-    "PostgreSQL migration failed; check DATABASE_URL and database access",
+    `PostgreSQL migration failed; check DATABASE_URL and database access: ${detail}`,
   );
   process.exitCode = 1;
 });

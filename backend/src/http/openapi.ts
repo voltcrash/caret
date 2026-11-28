@@ -221,14 +221,6 @@ function addRateLimit(
       schema: { type: "integer" },
       description: "The number of allowed requests in the current period",
     },
-    "x-ratelimit-remaining": {
-      schema: { type: "integer" },
-      description: "The number of remaining requests in the current period",
-    },
-    "x-ratelimit-reset": {
-      schema: { type: "integer" },
-      description: "The timestamp of the start of the next period",
-    },
   };
 }
 

@@ -128,15 +128,17 @@ export async function execute<K extends OperationId>(
 ): Promise<OperationOutcome<K>> {
   const operation = getOperation(id);
   invocation.runtime.metrics.operations.push(id);
+  const edgeCached = id in EDGE_CACHE_SECONDS;
   scope.actor = await authenticate({
     headers: invocation.headers,
     options: operation.metadata.authenticationOptions,
     endpoint: id,
+    ignoreCookie: edgeCached,
     // Writes and admin reads skip the cookie cache, so revocation applies at once.
     fresh:
       operation.route.method !== "GET" ||
       [operation.metadata.requirePermission].flat().includes("admin"),
-    setCookie: invocation.appendCookie,
+    setCookie: edgeCached ? undefined : invocation.appendCookie,
   });
   await enforceOperationLimit(operation.metadata, scope, invocation.setHeader);
   verifyConfiguration(scope.configuration, operation.metadata);

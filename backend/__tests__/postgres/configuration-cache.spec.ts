@@ -61,4 +61,20 @@ describe("isolate configuration cache", () => {
     expect(await readUncached()).toBe(true);
     await setMaintenance(false);
   });
+
+  it("does not share an in-flight DB read across concurrent invocations", async () => {
+    const env = { ...test.env };
+    const [first, second] = await Promise.all([
+      withRuntime(
+        env,
+        async () => (await getCachedConfiguration()).maintenance,
+      ),
+      withRuntime(
+        env,
+        async () => (await getCachedConfiguration()).maintenance,
+      ),
+    ]);
+    expect(first).toBe(false);
+    expect(second).toBe(false);
+  });
 });

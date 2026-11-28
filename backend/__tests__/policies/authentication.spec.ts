@@ -142,6 +142,27 @@ describe("policies/authentication", () => {
       );
       expect(result.decodedToken?.type).toBe("None");
     });
+    it("falls back to guest on public endpoints when a session cookie is expired or revoked", async () => {
+      vi.spyOn(AuthUtils, "verifySession").mockRejectedValueOnce(
+        new ApiError(401, "Session expired or revoked - please login again"),
+      );
+      const result = await authenticate(
+        { headers: { cookie: "caret.session_token=expired-session" } },
+        { isPublic: true },
+      );
+      expect(result.decodedToken).toEqual({ type: "None", uid: "", email: "" });
+    });
+    it("skips session cookie lookup entirely when ignoreCookie is set on public endpoints", async () => {
+      const verify = vi.spyOn(AuthUtils, "verifySession").mockClear();
+      const actor = await authenticatePolicy({
+        headers: new Headers({ cookie: "caret.session_token=valid-session" }),
+        options: { isPublic: true },
+        endpoint: "configuration.get",
+        ignoreCookie: true,
+      });
+      expect(actor).toEqual({ type: "None", uid: "", email: "" });
+      expect(verify).not.toHaveBeenCalled();
+    });
     it("rejects stale sessions on sensitive cookie endpoints", async () => {
       vi.spyOn(AuthUtils, "verifySession").mockResolvedValueOnce({
         ...mockDecodedToken,

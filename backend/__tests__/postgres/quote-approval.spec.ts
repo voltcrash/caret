@@ -44,6 +44,8 @@ describe("quote approval delivery", () => {
           await expect(Quotes.refuse("approval")).rejects.toMatchObject({
             status: 409,
           });
+          expect(await Quotes.get("all")).toEqual([]);
+          expect(await Quotes.get("english")).toEqual([]);
           await Quotes.approve("approval", undefined, undefined, "Moderator");
           expect(fetch).toHaveBeenCalledTimes(2);
           for (const call of fetch.mock.calls) {

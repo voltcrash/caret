@@ -1,4 +1,4 @@
-import { verifyCaptcha } from "./captcha";
+import { verifyCaptcha } from "../captcha";
 import { atomicUser } from "../../../db/mutation";
 import { isUniqueViolation } from "../../../db/client";
 import * as UserDAL from "../../../dal/user";

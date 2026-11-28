@@ -273,6 +273,16 @@ describe("Better Auth social-only HTTP flow", () => {
     });
     expect(response.status).toBe(200);
   });
+  it("skips session lookup on anonymous auth requests without credentials", async () => {
+    const spy = vi.spyOn(auth.api, "getSession");
+    const response = await request("/sign-in/social", {
+      provider: "github",
+      callbackURL: "http://localhost:3000/oauth-callback.html",
+      disableRedirect: true,
+    });
+    expect(response.status).toBe(200);
+    expect(spy).not.toHaveBeenCalled();
+  });
   it("resolves auth rate-limit addresses through the API proxy policy", async () => {
     const { cookie } = await signInWithOAuth(auth, app, {
       headers: {

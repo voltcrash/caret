@@ -1,27 +1,30 @@
+type CacheEntry<T> = {
+  value: T;
+  expiresAt: number;
+};
+
 /**
- * Creates a caching function that loads data with a specified TTL (Time-to-Live).
- * If the cache has expired (based on TTL), it will re-fetch the data by calling the provided function.
- * Otherwise, it returns the cached value.
- *
- * @template T - The type of the value being cached.
- *
- * @param {number} ttlMs - The Time-to-Live (TTL) in milliseconds. The cache will refetch on call  after this duration.
- * @param {() => Promise<T>} fn - A function that returns a promise resolving to the data to cache.
- *
- * @returns {() => Promise<T | undefined>}
+ * Caches resolved values for `ttlMs`, keyed by `scopeKey()` (or one slot per
+ * cache when omitted). Only resolved values are stored, so failed reads and
+ * in-flight request I/O are never shared across callers.
  */
 export function cacheWithTTL<T>(
   ttlMs: number,
   fn: () => Promise<T>,
-): () => Promise<T | undefined> {
-  let lastFetchTime = 0;
-  let cache: T | undefined;
+  scopeKey?: () => object,
+): () => Promise<T> {
+  const defaultScope = {};
+  const entries = new WeakMap<object, CacheEntry<T>>();
 
   return async () => {
-    if (lastFetchTime < Date.now() - ttlMs) {
-      lastFetchTime = Date.now();
-      cache = await fn();
+    const key = scopeKey ? scopeKey() : defaultScope;
+    const now = Date.now();
+    const cached = entries.get(key);
+    if (cached !== undefined && cached.expiresAt > now) {
+      return cached.value;
     }
-    return cache;
+    const value = await fn();
+    entries.set(key, { value, expiresAt: Date.now() + ttlMs });
+    return value;
   };
 }

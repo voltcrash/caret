@@ -1,7 +1,6 @@
 import ApiError from "../utils/error";
 import { envValue } from "../runtime/env";
 import { cancelRegistration } from "../dal/user/account";
-import * as AuthUtils from "../utils/auth";
 import { getAuth } from "../init/auth";
 import { getFrontendUrl } from "../utils/misc";
 import { enforceAuthLimit } from "../policies/rate-limit";
@@ -15,7 +14,13 @@ async function dispatchAuthRequest(
   const base = new URL(
     envValue("BETTER_AUTH_URL") ?? "http://localhost:5005/auth",
   );
-  const path = `/auth${new URL(request.url).pathname.slice(base.pathname.replace(/\/$/, "").length)}`;
+  const basePath = base.pathname.replace(/\/$/, "");
+  const pathname = new URL(request.url).pathname;
+  const suffix =
+    pathname === basePath || pathname.startsWith(`${basePath}/`)
+      ? pathname.slice(basePath.length)
+      : pathname;
+  const path = `/auth${suffix}`;
   await enforceAuthLimit(path, ip);
   // Resolve through the API's proxy policy; never trust this caller-supplied header.
   request.headers.set("x-caret-auth-ip", ip);
@@ -24,14 +29,18 @@ async function dispatchAuthRequest(
     path.startsWith("/auth/dash/") &&
     request.headers.get("authorization")?.startsWith("Bearer ") === true &&
     !request.headers.has("cookie");
+  const hasSessionCredentials =
+    request.headers.has("cookie") ||
+    request.headers.get("authorization")?.startsWith("Bearer ") === true;
   // Use Better Auth's bearer/cookie validation, with no cached identity or refresh.
   // Dashboard JWTs are independently authenticated by the dashboard plugin.
-  const session = dashboardRequest
-    ? null
-    : await auth.api.getSession({
-        headers: request.headers,
-        query: { disableCookieCache: true, disableRefresh: true },
-      });
+  const session =
+    dashboardRequest || !hasSessionCredentials
+      ? null
+      : await auth.api.getSession({
+          headers: request.headers,
+          query: { disableCookieCache: true, disableRefresh: true },
+        });
   const noBrowserContext =
     !request.headers.has("origin") &&
     !request.headers.has("cookie") &&
@@ -65,10 +74,14 @@ async function dispatchAuthRequest(
       return Response.json({ message: "Account disabled" }, { status: 403 });
     }
   }
-  const headers = request.headers;
   if (path === "/auth/cancel-sign-up" && request.method === "POST") {
-    const session = await AuthUtils.verifySession(headers);
-    await cancelRegistration(session.uid);
+    if (session === null) {
+      throw new ApiError(
+        401,
+        "Session expired or revoked - please login again",
+      );
+    }
+    await cancelRegistration(session.user.id);
     return Response.json({ status: true });
   }
   return auth.handler(request);

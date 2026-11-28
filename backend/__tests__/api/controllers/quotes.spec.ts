@@ -313,7 +313,7 @@ describe("QuotesController", () => {
         .expect(422);
 
       //THEN
-      expect(body.message).toEqual("Captcha check failed");
+      expect(body.message).toEqual("Captcha challenge failed");
     });
     it("should return 400 when NewQuotesDAL reports languageError", async () => {
       addQuoteMock.mockResolvedValue({ languageError: 1 });
