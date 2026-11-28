@@ -100,6 +100,7 @@ export async function get(language: Language | "all"): Promise<DBNewQuote[]> {
       .from(quoteSubmissions)
       .where(
         and(
+          eq(quoteSubmissions.approved, false),
           language === "all"
             ? undefined
             : eq(quoteSubmissions.language, language),
