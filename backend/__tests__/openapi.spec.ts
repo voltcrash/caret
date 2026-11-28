@@ -108,11 +108,20 @@ function surface(value: unknown): unknown {
 }
 
 it("preserves the complete retained HTTP documentation outside schema syntax", () => {
-  // Captured from the old patched generator before migrating the contract.
   const serialized = JSON.stringify(surface(getOpenApi("/api")));
   expect(createHash("sha256").update(serialized).digest("hex")).toBe(
-    "c4b502700a5af20810fd837c04a56072ca2e14684bf5c64a8ed6d69acce9c789",
+    "7582fe942d083e76aa15956e7dcaeb0f6d2d59b1cb8f10e6c5b5934b64d16a48",
   );
+});
+
+it("documents only emitted rate-limit headers", () => {
+  const document = getOpenApi("/api");
+  const response = document.paths["/users/checkName/{name}"]?.get?.responses[
+    "200"
+  ] as { headers?: Record<string, unknown> } | undefined;
+  expect(response?.headers).toHaveProperty("x-ratelimit-limit");
+  expect(response?.headers).not.toHaveProperty("x-ratelimit-remaining");
+  expect(response?.headers).not.toHaveProperty("x-ratelimit-reset");
 });
 
 it("resolves native recursive schemas against the embedded OpenAPI document", () => {
