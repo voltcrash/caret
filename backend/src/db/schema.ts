@@ -239,16 +239,6 @@ export const quoteRatings = pgTable(
   },
   (t) => [primaryKey({ columns: [t.language, t.quoteId] })],
 );
-export const userQuoteRatings = pgTable(
-  "user_quote_ratings",
-  {
-    uid: owner(),
-    language: text("language").notNull(),
-    quoteId: integer("quote_id").notNull(),
-    rating: doublePrecision("rating").notNull(),
-  },
-  (t) => [primaryKey({ columns: [t.uid, t.language, t.quoteId] })],
-);
 export const reports = pgTable(
   "reports",
   {

@@ -128,13 +128,6 @@ describe("PostgreSQL personal-best and progression policies", () => {
       expect(
         (await Users.getUser(user.uid, "test")).testActivity?.[2024]?.[59],
       ).toBe(2);
-      expect(
-        await statement(
-          "SELECT count FROM user_activity WHERE uid=? AND day=?",
-          user.uid,
-          Math.floor(day / 86400000),
-        ).first("count"),
-      ).toBe(2);
     });
   });
 

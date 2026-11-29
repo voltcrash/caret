@@ -178,7 +178,6 @@ describe("result server function in the built Worker with real PostgreSQL", () =
       "results",
       "daily_entries",
       "weekly_entries",
-      "user_activity",
       "leaderboard_bests",
     ]) {
       expect(await rows(session.uid, table)).toBe(1);
@@ -229,7 +228,6 @@ describe("result server function in the built Worker with real PostgreSQL", () =
       200, 466,
     ]);
     expect(await rows(session.uid)).toBe(1);
-    expect(await rows(session.uid, "user_activity")).toBe(1);
   });
 
   it("uses the authenticated identity and rejects another user's hashed payload", async () => {
@@ -300,12 +298,7 @@ describe("result server function in the built Worker with real PostgreSQL", () =
       const failed = await call(session.token, result);
       expect(failed.status).toBe(500);
       expect(await failed.text()).not.toContain("fixture telemetry failure");
-      for (const table of [
-        "results",
-        "daily_entries",
-        "weekly_entries",
-        "user_activity",
-      ]) {
+      for (const table of ["results", "daily_entries", "weekly_entries"]) {
         expect(await rows(session.uid, table)).toBe(0);
       }
     } finally {

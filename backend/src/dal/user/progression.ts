@@ -77,10 +77,10 @@ export async function incrementXp(
 export async function incrementTestActivity(
   user: DBUser,
   timestamp: number,
-  client: Client = "web",
+  _client: Client = "web",
 ): Promise<void> {
   if (user.testActivity === undefined) return;
-  await mutateUser(user.uid, async (current) => {
+  await mutateUser(user.uid, (current) => {
     const date = new UTCDate(timestamp),
       year = date.getFullYear(),
       index = getDayOfYear(date) - 1;
@@ -89,14 +89,6 @@ export async function incrementTestActivity(
     const days = (profile.testActivity[year] ??= []);
     while (days.length <= index) days.push(0);
     days[index] = (days[index] ?? 0) + 1;
-    await stage(
-      statement(
-        "INSERT INTO user_activity(uid,client,day,count) VALUES(?,?,?,1) ON CONFLICT(uid,client,day) DO UPDATE SET count=user_activity.count+1",
-        user.uid,
-        client,
-        Math.floor(timestamp / 86400000),
-      ),
-    );
   });
 }
 export async function recordAutoBanEvent(

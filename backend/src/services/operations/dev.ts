@@ -235,13 +235,8 @@ function createArray<T>(size: number, builder: () => T): T[] {
 }
 
 async function updateTestActivity(uid: string): Promise<void> {
-  await statement("DELETE FROM user_activity WHERE uid=?", uid).run();
-  await statement(
-    "INSERT INTO user_activity(uid,day,count) SELECT uid,CAST(timestamp/86400000 AS INT),count(*) FROM results WHERE uid=? GROUP BY uid,2",
-    uid,
-  ).run();
   const rows = await statement(
-    "SELECT day,count FROM user_activity WHERE uid=? ORDER BY day",
+    "SELECT CAST(timestamp/86400000 AS INT) AS day,count(*) AS count FROM results WHERE uid=? GROUP BY 1 ORDER BY 1",
     uid,
   ).all<{ day: number; count: number }>();
   await mutateUser(uid, (user) => {
