@@ -1,6 +1,7 @@
 import { generateCurrentTestActivity } from "./activity";
 import { getAllTimeLbs } from "./leaderboards";
 import * as UserDAL from "../../../dal/user";
+import { atomicUser } from "../../../db/mutation";
 import ApiError from "../../../utils/error";
 import { ApiResponse } from "../../../utils/api-response";
 import { sanitizeString } from "../../../utils/misc";
@@ -127,23 +128,6 @@ export async function updateProfile(
     showActivityOnPublicProfile,
   } = input.body;
 
-  const user = await UserDAL.getPartialUser(uid, "update user profile", [
-    "banned",
-    "inventory",
-  ]);
-
-  if (user.banned) {
-    throw new ApiError(403, "Banned users cannot update their profile");
-  }
-
-  user.inventory?.badges.forEach((badge) => {
-    if (badge.id === selectedBadgeId) {
-      badge.selected = true;
-    } else {
-      delete badge.selected;
-    }
-  });
-
   const profileDetailsUpdates: Partial<UserProfileDetails> = {
     bio: sanitizeString(bio),
     keyboard: sanitizeString(keyboard),
@@ -156,7 +140,26 @@ export async function updateProfile(
     showActivityOnPublicProfile,
   };
 
-  await UserDAL.updateProfile(uid, profileDetailsUpdates, user.inventory);
+  await atomicUser(uid, async () => {
+    const user = await UserDAL.getPartialUser(uid, "update user profile", [
+      "banned",
+      "inventory",
+    ]);
+
+    if (user.banned) {
+      throw new ApiError(403, "Banned users cannot update their profile");
+    }
+
+    user.inventory?.badges.forEach((badge) => {
+      if (badge.id === selectedBadgeId) {
+        badge.selected = true;
+      } else {
+        delete badge.selected;
+      }
+    });
+
+    await UserDAL.updateProfile(uid, profileDetailsUpdates, user.inventory);
+  });
 
   return new ApiResponse("Profile updated", profileDetailsUpdates);
 }

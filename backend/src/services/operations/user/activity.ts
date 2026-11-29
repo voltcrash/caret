@@ -1,5 +1,6 @@
 import type { ClientQuery } from "@caret/schemas/shared";
 import * as UserDAL from "../../../dal/user";
+import { atomicUser } from "../../../db/mutation";
 import ApiError from "../../../utils/error";
 import { ApiResponse } from "../../../utils/api-response";
 import * as Dates from "date-fns";
@@ -21,23 +22,25 @@ export async function setStreakHourOffset(
   const { uid } = context.actor;
   const { hourOffset } = input.body;
 
-  const user = await UserDAL.getPartialUser(
-    uid,
-    "update user profile",
-    ["streak"],
-    input.query?.client,
-  );
+  await atomicUser(uid, async () => {
+    const user = await UserDAL.getPartialUser(
+      uid,
+      "update user profile",
+      ["streak"],
+      input.query?.client,
+    );
 
-  if (
-    user.streak?.hourOffset !== undefined &&
-    user.streak?.hourOffset !== null
-  ) {
-    throw new ApiError(403, "Streak hour offset already set");
-  }
+    if (
+      user.streak?.hourOffset !== undefined &&
+      user.streak?.hourOffset !== null
+    ) {
+      throw new ApiError(403, "Streak hour offset already set");
+    }
 
-  await UserDAL.setStreakHourOffset(uid, hourOffset, input.query?.client);
+    await UserDAL.setStreakHourOffset(uid, hourOffset, input.query?.client);
 
-  await addImportantLog("user_streak_hour_offset_set", { hourOffset }, uid);
+    await addImportantLog("user_streak_hour_offset_set", { hourOffset }, uid);
+  });
 
   return new ApiResponse("Streak hour offset set", null);
 }

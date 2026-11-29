@@ -1,5 +1,6 @@
 import type { Client, ClientQuery } from "@caret/schemas/shared";
 import * as UserDAL from "../../../dal/user";
+import { atomicUser } from "../../../db/mutation";
 import { ApiResponse } from "../../../utils/api-response";
 import * as LeaderboardsDAL from "../../../dal/leaderboards";
 import { purgeUserFromDailyLeaderboards } from "../../../utils/daily-leaderboards";
@@ -15,13 +16,15 @@ export async function clearPb(
 ): Promise<ApiResponse> {
   const { uid } = context.actor;
 
-  await UserDAL.clearPb(uid, input.query?.client);
-  await purgeUserFromDailyLeaderboards(
-    uid,
-    context.configuration.dailyLeaderboards,
-    input.query?.client ?? "web",
-  );
-  await addImportantLog("user_cleared_pbs", "", uid);
+  await atomicUser(uid, async () => {
+    await UserDAL.clearPb(uid, input.query?.client);
+    await purgeUserFromDailyLeaderboards(
+      uid,
+      context.configuration.dailyLeaderboards,
+      input.query?.client ?? "web",
+    );
+    await addImportantLog("user_cleared_pbs", "", uid);
+  });
 
   return new ApiResponse("User's PB cleared", null);
 }
@@ -31,16 +34,18 @@ export async function optOutOfLeaderboards(
 ): Promise<ApiResponse> {
   const { uid } = context.actor;
 
-  await UserDAL.optOutOfLeaderboards(uid);
-  await purgeUserFromDailyLeaderboards(
-    uid,
-    context.configuration.dailyLeaderboards,
-  );
-  await purgeUserFromXpLeaderboards(
-    uid,
-    context.configuration.leaderboards.weeklyXp,
-  );
-  await addImportantLog("user_opted_out_of_leaderboards", "", uid);
+  await atomicUser(uid, async () => {
+    await UserDAL.optOutOfLeaderboards(uid);
+    await purgeUserFromDailyLeaderboards(
+      uid,
+      context.configuration.dailyLeaderboards,
+    );
+    await purgeUserFromXpLeaderboards(
+      uid,
+      context.configuration.leaderboards.weeklyXp,
+    );
+    await addImportantLog("user_opted_out_of_leaderboards", "", uid);
+  });
 
   return new ApiResponse("User opted out of leaderboards", null);
 }
