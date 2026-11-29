@@ -102,9 +102,7 @@ pub fn steps(log: &Log, zen: bool) -> Vec<Step> {
             && previous != index
         {
             let action = if index > previous {
-                let typed = final_inputs
-                    .get(previous)
-                    .and_then(|value| value.as_ref());
+                let typed = final_inputs.get(previous).and_then(|value| value.as_ref());
                 let target = log.context.target_words.get(previous);
                 if zen || target.is_some_and(|t| typed.map_or(t.is_empty(), |v| v == t)) {
                     Action::SubmitCorrectWord
