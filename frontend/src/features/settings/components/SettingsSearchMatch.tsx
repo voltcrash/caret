@@ -1,4 +1,4 @@
-import { createMemo, For, JSXElement, Show } from "solid-js";
+import { For, JSXElement, Show } from "solid-js";
 
 import { getSettingsSearchHighlights } from "#shared/utils/settings-search.ts";
 
@@ -8,17 +8,16 @@ export function SettingsSearchMatch(props: {
   text: string;
   includeAliases?: boolean;
 }): JSXElement {
-  const parts = createMemo(() =>
-    getSettingsSearchHighlights(
-      props.text,
-      getSettingsSearchTokens(),
-      props.includeAliases,
-    ),
-  );
   return (
     <span>
       <Show when={getSettingsSearchTokens().length > 0} fallback={props.text}>
-        <For each={parts()}>
+        <For
+          each={getSettingsSearchHighlights(
+            props.text,
+            getSettingsSearchTokens(),
+            props.includeAliases,
+          )}
+        >
           {(part) => (
             <Show when={part.matched} fallback={part.text}>
               <mark class="rounded-sm bg-main/20 text-inherit">
