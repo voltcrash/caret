@@ -153,7 +153,7 @@ export function createCompletion(
       dontSave = true;
     }
 
-    const completedEvent = structuredClone(ce) as CompletedEvent;
+    const completedEvent = ce as CompletedEvent;
 
     once("lastResult", () => {
       setLastEventLog(eventLog);
