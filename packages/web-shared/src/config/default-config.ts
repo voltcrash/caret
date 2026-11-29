@@ -178,13 +178,12 @@ const fieldOrder = [
   "playTimeWarning",
 ] as const satisfies readonly (keyof Config)[];
 
+const defaults = { ...obj, ...projectEngineConfig({}) };
+// Enumeration order controls legacy full-import preference sequencing.
+const orderedDefaults = Object.fromEntries(
+  fieldOrder.map((key) => [key, defaults[key]]),
+) as Config;
+
 export function getDefaultConfig(): Config {
-  const defaults = {
-    ...structuredClone(obj),
-    ...projectEngineConfig({}),
-  } as Config;
-  // Enumeration order controls legacy full-import preference sequencing.
-  return Object.fromEntries(
-    fieldOrder.map((key) => [key, defaults[key]]),
-  ) as Config;
+  return structuredClone(orderedDefaults);
 }
