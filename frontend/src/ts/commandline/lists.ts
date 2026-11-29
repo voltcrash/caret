@@ -308,7 +308,9 @@ const getCoreCommands = createAccountOwned<
       display: "Sign out",
       icon: "fa-sign-out-alt",
       exec: (): void => {
-        void signOut();
+        void signOut().catch((error: unknown) => {
+          showErrorNotification("Failed to sign out", { error });
+        });
       },
       available: () => {
         return isAuthAvailable() && isAuthenticated();

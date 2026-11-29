@@ -191,7 +191,9 @@ export async function loadUser(
   const result = await getDataAndInit(options.notifyOnFailure ?? true);
   if (!lease.isCurrent()) return result;
   if (result === "unauthenticated") {
-    signOut();
+    void authSignOut({ force: true }).catch((error: unknown) => {
+      showErrorNotification("Failed to sign out", { error });
+    });
     return result;
   }
   if (result === "loaded") offerLastSignedOutResult();
@@ -280,7 +282,9 @@ export function signOut(): void {
     return;
   }
   if (getAuthenticatedUser() === null) return;
-  void authSignOut();
+  void authSignOut().catch((error: unknown) => {
+    showErrorNotification("Failed to sign out", { error });
+  });
 }
 
 function getAuthProvider(authMethod: AuthMethod): SocialProvider {

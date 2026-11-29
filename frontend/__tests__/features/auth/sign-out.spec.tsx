@@ -13,7 +13,10 @@ vi.mock("../../../src/ts/session/client.client", () => ({
 
 import { requireApplication } from "../../../src/app/application";
 import { refreshSession, signOut } from "../../../src/ts/auth-client";
-import { bindSessionRouterInvalidator } from "../../../src/ts/session/service.client";
+import {
+  bindSessionRouterInvalidator,
+  signOutSession,
+} from "../../../src/ts/session/service.client";
 import { sessionKey } from "../../../src/ts/session/session";
 import {
   getAuthenticatedUser,
@@ -98,4 +101,21 @@ it("serializes concurrent session mutations and invalidates the bound router", a
   } finally {
     release();
   }
+});
+
+it("allows forced sign-out to supersede an in-flight refresh", async () => {
+  let resolveRefresh!: (value: SessionState) => void;
+  sessionRequest.mockImplementation(
+    async () =>
+      await new Promise((resolve) => {
+        resolveRefresh = resolve;
+      }),
+  );
+  const pendingRefresh = refreshSession();
+  await vi.waitFor(() => expect(sessionRequest).toHaveBeenCalledOnce());
+  await signOutSession({ force: true });
+  expect(getAuthenticatedUser()).toBeNull();
+  resolveRefresh({ user, signUpEnabled: false });
+  await expect(pendingRefresh).rejects.toThrow();
+  expect(getAuthenticatedUser()).toBeNull();
 });

@@ -14,6 +14,7 @@ import { sessionKey, sessionOptions } from "./session";
 import { setUserState } from "./state.client";
 
 const sessionServiceState = createAppOwned(() => {
+  // `revision` lets a forced sign-out or unmount invalidate an in-flight refresh.
   const state = { busy: false, revision: 0, available: false };
   onCleanup(() => {
     state.revision++;
@@ -142,8 +143,12 @@ export async function refreshSessionState(
 }
 
 export async function signOutSession(
-  options: SessionActionOptions & { refresh?: boolean } = {},
+  options: SessionActionOptions & { refresh?: boolean; force?: boolean } = {},
 ): Promise<void> {
+  if (options.force === true) {
+    await signOutSessionUnlocked(options);
+    return;
+  }
   await runExclusiveSessionAction(
     async () => await signOutSessionUnlocked(options),
   );

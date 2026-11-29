@@ -1,4 +1,3 @@
-import type { QueryClient } from "@tanstack/solid-query";
 import type { AuthUser } from "./auth-types";
 export type { AuthUser, SocialProvider } from "./auth-types";
 import { getAuthenticatedUser } from "./session/state.client";
@@ -24,6 +23,6 @@ export function setAuthAvailable(available: boolean): void {
   setSessionAuthAvailable(available);
 }
 
-export async function signOut(client?: QueryClient): Promise<void> {
-  await signOutSession(client === undefined ? undefined : { queryClient: client });
+export async function signOut(options?: { force?: boolean }): Promise<void> {
+  await signOutSession(options);
 }
