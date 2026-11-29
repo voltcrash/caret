@@ -83,7 +83,7 @@ export async function refreshSessionUnlocked(
   return session.user;
 }
 
-export async function signOutSessionUnlocked(
+async function signOutSessionUnlocked(
   options: SessionActionOptions & { refresh?: boolean } = {},
 ): Promise<void> {
   const state = sessionServiceState();
@@ -108,7 +108,7 @@ export async function signOutSessionUnlocked(
   await invalidateRouter(options.invalidateRoutes);
 }
 
-export async function reauthenticateSessionUnlocked(
+async function reauthenticateSessionUnlocked(
   provider: SocialProvider,
   options: SessionActionOptions & {
     expectedUid?: string;
