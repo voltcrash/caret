@@ -15,7 +15,7 @@ export function CookiesModal(): JSXElement {
   const signal = captureApplication().signal;
   const beforeShow = async (): Promise<void> => {
     // Loading this lazy dialog may outlive the idle moment that requested it.
-    await waitForTestIdle(signal).catch(() => undefined);
+    await waitForTestIdle(signal, true).catch(() => undefined);
   };
   const [showSettings, setShowSettings] = createSignal(false);
   const [accepted, setAccepted] = createSignal(

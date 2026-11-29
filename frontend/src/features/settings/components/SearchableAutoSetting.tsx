@@ -1,6 +1,6 @@
 import { Config, ConfigKey, ConfigSchema } from "@caret/schemas/configs";
 import { createForm } from "@tanstack/solid-form";
-import { For, JSXElement } from "solid-js";
+import { createMemo, For, on, JSXElement } from "solid-js";
 
 import { Button } from "#shared/components/common/Button.tsx";
 import { InputField } from "#shared/components/ui/form/InputField.tsx";
@@ -25,28 +25,39 @@ export function SearchableAutoSetting<T extends ConfigKey>(props: {
   wide?: boolean;
   onOptionClick?: (value: Config[T]) => void;
 }): JSXElement {
-  const savedIndicator = useSavedIndicator();
-
   // five or more options don't fit next to the description without wrapping
   // their labels, so they get a full-width row like explicitly wide settings
-  const hasManyOptions = (): boolean =>
-    (getVisibleOptions(props.key)?.length ?? 0) >= 5;
+  const visibleOptions = createMemo(() => getVisibleOptions(props.key));
+  const hasManyOptions = (): boolean => (visibleOptions()?.length ?? 0) >= 5;
   const isWide = (): boolean => props.wide === true || hasManyOptions();
 
-  const form = createForm(() => ({
-    defaultValues: {
-      [props.key]: getConfig[props.key],
-    } as Record<string, Config[ConfigKey]>,
-    onSubmit: ({ value }) => {
-      const val = value[props.key];
-      if (val === getConfig[props.key]) return;
-      savedIndicator.flash();
-      setConfig(props.key, val as Config[T]);
-    },
-  }));
+  const numeric = createMemo(
+    on(
+      () => props.key,
+      (key) => {
+        if (ConfigSchema.shape[key].def.type !== "number") return undefined;
+        const savedIndicator = useSavedIndicator();
+        const form = createForm(() => ({
+          defaultValues: {
+            [props.key]: getConfig[props.key],
+          } as Record<string, Config[ConfigKey]>,
+          onSubmit: ({ value }) => {
+            const val = value[props.key];
+            if (val === getConfig[props.key]) return;
+            savedIndicator.flash();
+            setConfig(props.key, val as Config[T]);
+          },
+        }));
+
+        return { form, savedIndicator };
+      },
+    ),
+  );
 
   const autoInputs = () => {
-    if (ConfigSchema.shape[props.key].def.type === "number") {
+    const numericField = numeric();
+    if (numericField !== undefined) {
+      const { form, savedIndicator } = numericField;
       return (
         <div class="grid w-full gap-2">
           <form
@@ -86,7 +97,7 @@ export function SearchableAutoSetting<T extends ConfigKey>(props: {
       );
     }
 
-    const options = getVisibleOptions(props.key);
+    const options = visibleOptions();
 
     if (options !== undefined) {
       return (
@@ -146,7 +157,9 @@ export function SearchableAutoSetting<T extends ConfigKey>(props: {
       fa={configMetadata[props.key].fa}
       description={configMetadata[props.key].description}
       extraSearchKeywords={getOptionSearchKeywords(props.key)}
-      onReset={() => form.reset({ [props.key]: getConfig[props.key] })}
+      onReset={() =>
+        numeric()?.form.reset({ [props.key]: getConfig[props.key] })
+      }
       inputs={!isWide() ? autoInputs() : props.inputs}
       fullWidthInputs={isWide() ? (autoInputs() ?? props.inputs) : props.inputs}
     />

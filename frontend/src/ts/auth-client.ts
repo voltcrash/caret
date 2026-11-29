@@ -50,7 +50,7 @@ export function isAuthAvailable(): boolean {
 export function setAuthAvailable(available: boolean): void {
   authState().available = available;
 }
-export async function signOut(): Promise<void> {
+export async function signOut(client = getQueryClient()): Promise<void> {
   const state = authState();
   state.revision++;
   const lease = captureAccount();
@@ -58,7 +58,6 @@ export async function signOut(): Promise<void> {
     await getAuthClient().signOut({ fetchOptions: { signal: lease.signal } }),
   );
   if (!lease.isCurrent()) return;
-  const client = getQueryClient();
   await client.cancelQueries({ queryKey: sessionKey });
   if (!lease.isCurrent()) return;
   // The session owner must see the guest state before account data is disposed.

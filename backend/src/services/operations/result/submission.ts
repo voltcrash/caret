@@ -172,12 +172,12 @@ async function addResultAtomic(
   context: ServiceContext,
   input: OperationInput<undefined, AddResultRequest>,
 ): Promise<AtomicSubmissionOutcome | ApiError> {
-  if (input.body.acknowledgeDuplicate) {
+  const checkedHashes = input.body.acknowledgeDuplicate
+    ? storedSubmissionHashes(input.body.result, context.actor.uid)
+    : undefined;
+  if (checkedHashes !== undefined) {
     // Server-computed hashes only: the client hash is not verified yet.
-    const saved = await getBySubmissionHash(
-      context.actor.uid,
-      storedSubmissionHashes(input.body.result, context.actor.uid),
-    );
+    const saved = await getBySubmissionHash(context.actor.uid, checkedHashes);
     if (saved !== undefined) {
       return {
         response: new ApiResponse("Result already saved", {
@@ -194,7 +194,7 @@ async function addResultAtomic(
       };
     }
   }
-  const validated = await validateSubmission(context, input);
+  const validated = await validateSubmission(context, input, checkedHashes);
   if (validated instanceof ApiError) return validated;
   return await applyProgression(validated);
 }

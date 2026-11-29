@@ -1,10 +1,30 @@
-import { expect, it } from "vite-plus/test";
+import { expect, it, vi } from "vite-plus/test";
 import {
   createResultOutbox,
   createOutboxStorage,
   type PendingResult,
 } from "../../src/features/typing/history/outbox.client";
+import { requireApplication } from "../../src/app/application";
 import type { CompletedEvent } from "@caret/schemas/results";
+
+const loadSubmitter = vi.hoisted(() => vi.fn());
+vi.mock("../../src/features/typing/runtime/result/saving", () => {
+  loadSubmitter();
+  return { saveResult: vi.fn() };
+});
+
+it("keeps result submission code unloaded when the outbox is empty", async () => {
+  const { retrySavingResult } =
+    await import("../../src/features/typing/runtime/result/retry");
+  const account = requireApplication().accountData;
+  account.setActor(crypto.randomUUID());
+  try {
+    await retrySavingResult();
+    expect(loadSubmitter).not.toHaveBeenCalled();
+  } finally {
+    account.setActor(null);
+  }
+});
 
 it("does not resurrect another tab's acknowledged result", async () => {
   const actor = `ack-${crypto.randomUUID()}`;

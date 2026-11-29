@@ -7,7 +7,7 @@ import {
   isTestRestarting,
   isResultCalculating,
 } from "../ts/states/test";
-import { isNoQuitActive } from "../features/typing/runtime/session.client";
+import { isNoQuitActive } from "../ts/typing-host";
 
 function inTransition(): boolean {
   return isTestRestarting() || isResultCalculating();

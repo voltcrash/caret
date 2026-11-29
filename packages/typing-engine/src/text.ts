@@ -93,7 +93,9 @@ export function toEngineLog(log: WebLog): Log {
     events: log.events.map(toEngineEvent),
   };
 }
-export function toWebLog(log: Log): WebLog {
+export function toWebLog(
+  log: Log,
+): Omit<WebLog, "events"> & { events: WebEvent[] } {
   return {
     ...log,
     context: {

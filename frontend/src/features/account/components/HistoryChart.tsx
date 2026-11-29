@@ -372,15 +372,15 @@ function Trend(props: { results: SnapshotResult<Mode>[] }): JSXElement {
 }
 
 function movingAverage(data: number[], windowSize: number): number[] {
-  return data.map((_, i, array) => {
-    const subset = array.slice(i, i + windowSize);
-
-    if (subset.length === 0) return 0;
-
-    const sum = subset.reduce((acc, value) => acc + value, 0);
-
-    return sum / subset.length;
-  });
+  const averages = new Array<number>(data.length);
+  let sum = 0;
+  // Newest first: the tail contains progressively fewer older results.
+  for (let i = data.length - 1; i >= 0; i--) {
+    sum += data[i] as number;
+    if (i + windowSize < data.length) sum -= data[i + windowSize] as number;
+    averages[i] = sum / Math.min(windowSize, data.length - i);
+  }
+  return averages;
 }
 
 function pb(data: number[]): number[] {

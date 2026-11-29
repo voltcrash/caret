@@ -30,12 +30,16 @@ const initialSnapshot = createIsomorphicFn()
         raw === "default" ? "qwerty" : raw,
       );
     }
-    return snapshot;
+    return {
+      ...snapshot,
+      languageHash:
+        snapshot.settings.language === "english" ? englishHash : undefined,
+    };
   });
 
 export const Route = createFileRoute("/_app/")({
   loader: async () => initialSnapshot(),
-  head: () => ({
+  head: ({ loaderData }) => ({
     ...pageHead(homeTitle, homeDescription, "/"),
     scripts: [structuredDataScript(homeStructuredData())],
     links: [
@@ -47,9 +51,8 @@ export const Route = createFileRoute("/_app/")({
         crossorigin: "anonymous",
         href: wasmUrl,
       },
-      // The default 2.5 kB word list can arrive while JavaScript hydrates.
-      // Other language preferences still select and verify their own list.
-      ...(englishHash === undefined
+      // Reuse the versioned download when the engine verifies the word list.
+      ...(loaderData?.languageHash === undefined
         ? []
         : [
             {
@@ -57,7 +60,7 @@ export const Route = createFileRoute("/_app/")({
               as: "fetch" as const,
               type: "application/json",
               crossorigin: "anonymous" as const,
-              href: `/languages/english.json?v=${englishHash.slice(0, 16)}`,
+              href: `/languages/${loaderData.settings.language}.json?v=${loaderData.languageHash.slice(0, 16)}`,
             },
           ]),
     ],

@@ -25,13 +25,12 @@ export const getCurrentInput = (): string =>
   getEngineSession().getInputForWord(getActiveWordIndex());
 export const getInputForWord = (index: number): string =>
   getEngineSession().getInputForWord(index);
-export const cleanupData = (): void => getEngineSession().finalize();
-export const forceReleaseAllKeys = (): void => getEngineSession().finalize();
 export const getAllTestEvents = (): EventLog["events"] =>
   buildEventLog().events;
 export const resetTestEvents = (): void => getEngineSession().reset();
-export function buildEventLog(): EventLog {
-  const log = getEngineSession().buildEventLog();
+export function buildEventLog(
+  log = getEngineSession().buildEventLog(),
+): EventLog {
   if (peekConfig().funbox.length === 0) {
     delete log.context.isFunboxWithNospacePropertyActive;
   }

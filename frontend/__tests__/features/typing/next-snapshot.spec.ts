@@ -60,3 +60,20 @@ it.each([
     expect(readTypingPreview(document.cookie)).toBeUndefined();
   },
 );
+
+it("keeps the longest whole-word prefix that fits the encoded cookie", () => {
+  const words = Array.from({ length: 60 }, () => "語🙂".repeat(8));
+  saveTypingPreview(config, 7, key, words, engineHash);
+  const preview = readTypingPreview(document.cookie);
+  expect(preview).toBeDefined();
+  if (!preview) throw new Error("Missing preview");
+  expect(preview.words).toEqual(words.slice(0, preview.words.length));
+  expect(
+    encodeURIComponent(JSON.stringify(preview)).length,
+  ).toBeLessThanOrEqual(3800);
+  expect(
+    encodeURIComponent(
+      JSON.stringify({ ...preview, words: [...preview.words, words[0]] }),
+    ).length,
+  ).toBeGreaterThan(3800);
+});

@@ -10,9 +10,9 @@ import type { CompletedEvent } from "@caret/schemas/results";
 import { bindTypingActivity } from "../../src/features/typing/scope";
 import {
   saveResult,
-  retrySavingResult,
   discardPendingResults,
 } from "../../src/features/typing/runtime/result/saving";
+import { retrySavingResult } from "../../src/features/typing/runtime/result/retry";
 import { resultOutbox } from "../../src/features/typing/history/outbox.client";
 import { requireApplication } from "../../src/app/application";
 import { showConfetti } from "../../src/features/typing/runtime/result/screen";
@@ -204,6 +204,32 @@ it("does not drain a result while its initial upload is in flight", async () => 
   expect(operationCalls).toHaveBeenCalledOnce();
   response.resolve(ok({ insertedId: "saved", isPb: false }));
   await saving;
+});
+
+it("preserves the online submission when a save starts during outbox recovery", async () => {
+  const queue = resultOutbox();
+  await queue.load();
+  const loaded = Promise.withResolvers<undefined>();
+  vi.spyOn(queue, "load").mockReturnValueOnce(loaded.promise);
+  const recovery = retrySavingResult();
+
+  const success = ok({ insertedId: "saved", isPb: true });
+  const ack = Promise.withResolvers<typeof success>();
+  mockOperation("results.add", async (input) => {
+    const { result } = input["body"] as { result: CompletedEvent };
+    return result.offline === true ? success : await ack.promise;
+  });
+  const saving = saveResult(result("time", "15"), false);
+  try {
+    await vi.waitFor(() => expect(operationCalls).toHaveBeenCalledOnce());
+    loaded.resolve(undefined);
+    await recovery;
+    expect(operationCalls).toHaveBeenCalledOnce();
+  } finally {
+    loaded.resolve(undefined);
+    ack.resolve(success);
+    await saving;
+  }
 });
 
 it("does not retry an old actor's current result after an account switch", async () => {

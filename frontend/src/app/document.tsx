@@ -10,7 +10,10 @@ import { appearanceBootstrap, themeBootstrap } from "./theme-bootstrap";
 /** Trusted static fallback source; rendered in the initial response and kept on hydration. */
 export function Document(props: { children: JSX.Element }): JSX.Element {
   const router = useRouter();
-  const bootstrap = themeBootstrap + appearanceBootstrap + earlyTypingBootstrap;
+  const bootstrap =
+    themeBootstrap +
+    appearanceBootstrap +
+    (router.state.location.pathname === "/" ? earlyTypingBootstrap : "");
   const nonce = () => router.options.ssr?.nonce;
   const fallback = () =>
     warnings

@@ -1,5 +1,6 @@
 import type { QueryClient } from "@tanstack/solid-query";
 import type { UiSession } from "@caret/schemas/auth-session";
+import { signOut } from "../../ts/auth-client";
 import { getAuthClient } from "../../ts/session/client.client";
 import { setUserState } from "../../ts/session/state.client";
 import { checkAuthResult } from "../../ts/session/result";
@@ -52,8 +53,8 @@ export const createAuthActions = (
     return state.user;
   };
   const logout = async (): Promise<void> => {
-    checkAuthResult(await getAuthClient().signOut());
-    await refresh();
+    await signOut(queryClient);
+    await invalidateRoutes();
   };
   const login = async (provider: "google" | "github"): Promise<void> => {
     await requestOAuth(provider);

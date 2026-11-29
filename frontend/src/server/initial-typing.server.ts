@@ -1,5 +1,6 @@
 import "@tanstack/solid-start/server-only";
 import { getRequestHeader } from "@tanstack/solid-start/server";
+import { languageHashes } from "virtual:language-hashes";
 import type { LayoutObject } from "@caret/schemas/layouts";
 import { defaultInitialTyping } from "../features/typing/initial/default";
 import {
@@ -15,7 +16,9 @@ const layouts = import.meta.glob<LayoutObject>("../../static/layouts/*.json", {
 });
 
 /** No authentication, database, asset fetch or runtime Wasm on the document path. */
-export function initialTypingSnapshot(): InitialTypingSnapshot {
+export function initialTypingSnapshot(): InitialTypingSnapshot & {
+  languageHash?: string;
+} {
   const fallback = defaultInitialTyping();
   const cached = readTypingPreview(getRequestHeader("cookie") ?? "");
   const snapshot = selectTypingPreview(fallback, cached);
@@ -30,5 +33,5 @@ export function initialTypingSnapshot(): InitialTypingSnapshot {
         `../../static/layouts/${raw === "default" ? "qwerty" : raw}.json`
       ];
   }
-  return snapshot;
+  return { ...snapshot, languageHash: languageHashes[settings.language] };
 }

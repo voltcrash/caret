@@ -1,8 +1,7 @@
-import { captureAccount, createAccountOwned } from "#app/account-scope.ts";
-import { appObject } from "#app/state.ts";
+import { captureAccount } from "#app/account-scope.ts";
 import { captureTypingResult } from "../../scope";
 import { operation } from "../../../../data/operations";
-import { pendingResultSaves, trackResultSave } from "#app/update-safety.ts";
+import { trackResultSave } from "#app/update-safety.ts";
 import { resultOutbox } from "../../history/outbox.client";
 import type { OperationResponse } from "../../../../data/operation-types";
 import type { OperationResult } from "../../../../data/operation-result";
@@ -18,6 +17,7 @@ import * as DB from "#shared/db.ts";
 import { getResultVisible } from "#shared/states/test.ts";
 
 import { hashResult } from "./hash";
+import { getRetrySavingState, isPermanentFailure } from "./retry";
 
 import { CompletedEvent } from "@caret/schemas/results";
 import type { WebLog } from "@caret/typing-engine/text";
@@ -27,92 +27,6 @@ import { SavedResult } from "#shared/constants/default-snapshot.ts";
 
 import { trackAccountWork } from "#shared/states/header.ts";
 import { peekConfig } from "#shared/config/store.ts";
-
-const getRetrySavingState = createAccountOwned<RetrySaving>(() => ({
-  completedEvent: null,
-  eventLog: null,
-  canRetry: false,
-  draining: false,
-  latestAttempt: 0,
-}));
-const retrySavingState = appObject(getRetrySavingState);
-type RetrySaving = {
-  completedEvent: CompletedEvent | null;
-  eventLog: WebLog | null;
-  canRetry: boolean;
-  draining: boolean;
-  latestAttempt: number;
-};
-
-function isPermanentFailure(status: number): boolean {
-  return [400, 422, 460, 461, 463, 464, 465, 466].includes(status);
-}
-
-export async function retrySavingResult(): Promise<void> {
-  const account = captureAccount();
-  const queue = resultOutbox();
-  const state = getRetrySavingState();
-  if (state.draining) return;
-  if (pendingResultSaves() > 0) {
-    showNoticeNotification(
-      "A result save is still in progress. Try again shortly.",
-    );
-    return;
-  }
-  state.draining = true;
-  try {
-    await queue.load();
-    for (const entry of queue.entries()) {
-      if (!account.isCurrent()) return;
-      // The current test keeps its original online eligibility on retry.
-      if (state.canRetry && entry.result.hash === state.completedEvent?.hash) {
-        continue;
-      }
-      const response = await saveResult(
-        { ...entry.result, offline: true },
-        true,
-        entry.eventLog,
-        entry.result.hash,
-      );
-      if (
-        response === null ||
-        (!response.ok && !isPermanentFailure(response.status))
-      ) {
-        return;
-      }
-    }
-    if (!account.isCurrent()) return;
-    if (queue.entries().length === 0 && state.completedEvent === null) return;
-    const { completedEvent, eventLog } = state;
-
-    if (completedEvent === null) {
-      showNoticeNotification(
-        "Could not retry saving the result as the result no longer exists.",
-        {
-          durationMs: 5000,
-          important: true,
-        },
-      );
-
-      return;
-    }
-
-    if (!state.canRetry) {
-      return;
-    }
-
-    const Result = await import("./screen");
-    if (!account.isCurrent()) return;
-    state.canRetry = false;
-    Result.updateRetrySaving(false);
-
-    showNoticeNotification("Retrying to save...");
-
-    await saveResult(completedEvent, true, eventLog ?? undefined);
-  } finally {
-    state.draining = false;
-  }
-}
 
 /** `eventLog` is the log the result was scored from; the server replays it. */
 export async function saveResult(
@@ -170,6 +84,9 @@ async function saveResultInternal(
   delete unhashed.hash;
   result.hash = await hashResult(result);
   const pendingHash = queuedHash ?? result.hash;
+  // Compress while IndexedDB persists the retry copy. Both finish before sending.
+  const encoding =
+    eventLog === undefined ? undefined : encodeEventLog(eventLog, result);
   if (!isRetrying) {
     try {
       await queue.add({
@@ -192,8 +109,7 @@ async function saveResultInternal(
       state.canRetry = false;
     }
   }
-  const encodedLog =
-    eventLog === undefined ? undefined : await encodeEventLog(eventLog, result);
+  const encodedLog = await encoding;
   if (!account.isCurrent()) return null;
 
   let response: OperationResult<OperationResponse<"results.add">>;
@@ -311,8 +227,9 @@ async function saveResultInternal(
 
 export async function discardPendingResults(): Promise<void> {
   await resultOutbox().clear();
-  retrySavingState.completedEvent = null;
-  retrySavingState.eventLog = null;
-  retrySavingState.canRetry = false;
+  const state = getRetrySavingState();
+  state.completedEvent = null;
+  state.eventLog = null;
+  state.canRetry = false;
   (await import("./screen")).updateRetrySaving(false);
 }

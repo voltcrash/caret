@@ -70,11 +70,25 @@ export function saveTypingPreview(
     words: words.slice(0, 60),
   };
   let value = encodeURIComponent(JSON.stringify(preview));
-  while (value.length > 3800 && preview.words.length > 1) {
-    preview.words.pop();
-    value = encodeURIComponent(JSON.stringify(preview));
+  if (value.length > 3800) {
+    // Find the longest prefix that fits without encoding once per dropped word.
+    let low = 1;
+    let high = preview.words.length - 1;
+    value = "";
+    while (low <= high) {
+      const count = Math.floor((low + high) / 2);
+      const candidate = encodeURIComponent(
+        JSON.stringify({ ...preview, words: preview.words.slice(0, count) }),
+      );
+      if (candidate.length <= 3800) {
+        value = candidate;
+        low = count + 1;
+      } else {
+        high = count - 1;
+      }
+    }
+    if (value === "") return;
   }
-  if (value.length > 3800) return;
   writePreviewCookie(
     `${initialTypingCookie}=${value}; Path=/; Max-Age=31536000; SameSite=Lax${location.protocol === "https:" ? "; Secure" : ""}`,
   );

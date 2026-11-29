@@ -35,6 +35,7 @@ import { hashedPayload, storedSubmissionHashes } from "./identity";
 export async function validateSubmission(
   context: ServiceContext,
   input: OperationInput<undefined, AddResultRequest>,
+  checkedHashes?: ReturnType<typeof storedSubmissionHashes>,
 ): Promise<ValidatedSubmission | ApiError> {
   const { uid } = context.actor;
 
@@ -93,13 +94,14 @@ export async function validateSubmission(
 
   const resulthash = completedEvent.hash;
   const objectToHash = hashedPayload(input.body.result, uid);
-  const storedHashes = storedSubmissionHashes(input.body.result, uid);
+  const storedHashes =
+    checkedHashes ?? storedSubmissionHashes(input.body.result, uid);
   const [submissionHash] = storedHashes;
   if (context.configuration.results.objectHashCheckEnabled) {
     const serverhash = objectHash(objectToHash);
     // Older web clients hashed before the client discriminator existed.
     const legacyWebHash =
-      completedEvent.client === "web"
+      serverhash !== resulthash && completedEvent.client === "web"
         ? objectHash(omit(objectToHash, ["client"]))
         : undefined;
     if (serverhash !== resulthash && legacyWebHash !== resulthash) {

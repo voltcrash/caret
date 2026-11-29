@@ -207,6 +207,41 @@ test.describe("touch startup", () => {
     isMobile: true,
     hasTouch: true,
   });
+  test("keeps touch focus while consent loads before the first keystroke", async ({
+    page,
+  }) => {
+    await page.addInitScript(() => localStorage.removeItem("acceptedCookies"));
+    const pending = Promise.withResolvers<undefined>();
+    const pattern = "**/assets/CookiesModal-*.js";
+    await page.route(pattern, async (route) => {
+      await pending.promise;
+      await route.continue();
+    });
+    try {
+      await page.goto("/", { waitUntil: "domcontentloaded" });
+      const word = page.locator("#words .word").first();
+      await word.tap();
+      const input = page.locator("#wordsInput");
+      await expect(input).toBeFocused();
+      pending.resolve(undefined);
+      const dialog = page.locator("#CookiesModal");
+      await expect(dialog).toHaveCount(1);
+      await expect(dialog).not.toBeVisible();
+      await expect(input).toBeFocused();
+      const text = (await page.locator("#words .word").allTextContents()).join(
+        " ",
+      );
+      const letter = text[0];
+      if (letter === undefined) throw new Error("Missing first letter");
+      await page.keyboard.insertText(letter);
+      await expect(word.locator("letter.correct")).toHaveCount(1);
+      await page.keyboard.type(text.slice(1), { delay: 10 });
+      await expect(page.locator("#result")).toBeVisible();
+      await expect(dialog).toBeVisible();
+    } finally {
+      pending.resolve(undefined);
+    }
+  });
   test("keeps navigation stable and opens the keyboard only after a tap", async ({
     page,
   }, info) => {
