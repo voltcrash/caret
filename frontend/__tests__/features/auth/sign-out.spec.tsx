@@ -13,6 +13,10 @@ vi.mock("../../../src/ts/session/client.client", () => ({
 
 import { requireApplication } from "../../../src/app/application";
 import { refreshSession, signOut } from "../../../src/ts/auth-client";
+import {
+  bindSessionRouterInvalidator,
+  signOutSession,
+} from "../../../src/ts/session/service.client";
 import { sessionKey } from "../../../src/ts/session/session";
 import {
   getAuthenticatedUser,
@@ -72,5 +76,61 @@ it("keeps the session and account when the server rejects sign-out", async () =>
     requireApplication().queryClient.getQueryData<SessionState>(sessionKey)
       ?.user,
   ).toEqual(user);
+  expect(getAuthenticatedUser()).toEqual(user);
+});
+
+it("serializes concurrent session mutations and invalidates the bound router", async () => {
+  const invalidate = vi.fn(async () => undefined);
+  const release = bindSessionRouterInvalidator(invalidate);
+  let resolveSignOut!: () => void;
+  signOutRequest.mockImplementation(
+    async () =>
+      await new Promise((resolve) => {
+        resolveSignOut = () =>
+          resolve({ data: { success: true }, error: null });
+      }),
+  );
+  try {
+    const pending = signOut();
+    await expect(refreshSession()).rejects.toThrow(
+      "Another authentication request is in progress",
+    );
+    resolveSignOut();
+    await pending;
+    expect(invalidate).toHaveBeenCalledOnce();
+  } finally {
+    release();
+  }
+});
+
+it("allows forced sign-out to supersede an in-flight refresh", async () => {
+  let resolveRefresh!: (value: SessionState) => void;
+  sessionRequest.mockImplementation(
+    async () =>
+      await new Promise((resolve) => {
+        resolveRefresh = resolve;
+      }),
+  );
+  const pendingRefresh = refreshSession();
+  await vi.waitFor(() => expect(sessionRequest).toHaveBeenCalledOnce());
+  await signOutSession({ force: true });
+  expect(getAuthenticatedUser()).toBeNull();
+  resolveRefresh({ user, signUpEnabled: false });
+  await expect(pendingRefresh).rejects.toThrow();
+  expect(getAuthenticatedUser()).toBeNull();
+});
+
+it("completes a guest-to-user refresh even when the actor switches before query resolves", async () => {
+  setUserState(null);
+  requireApplication().queryClient.setQueryData<SessionState>(sessionKey, {
+    user: null,
+    signUpEnabled: false,
+  });
+  sessionRequest.mockImplementation(async () => {
+    // Mirrors AuthRuntime reacting to the fresh session before refreshSession resumes.
+    setUserState(user);
+    return { user, signUpEnabled: false };
+  });
+  await expect(refreshSession()).resolves.toEqual(user);
   expect(getAuthenticatedUser()).toEqual(user);
 });

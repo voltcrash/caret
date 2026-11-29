@@ -1,9 +1,9 @@
-import { createAppSignal } from "../../app/state";
+import { createAccountSignal } from "../../app/state";
 import type { CustomTheme } from "@caret/schemas/users";
 
-const [getReader, setReader] = createAppSignal<
+const [getReader, setReader] = createAccountSignal<
   (() => CustomTheme[]) | undefined
->();
+>(undefined);
 
 /** Collections register after authentication; guest theme controls stay lightweight. */
 export function bindCustomThemesReader(reader: () => CustomTheme[]): void {

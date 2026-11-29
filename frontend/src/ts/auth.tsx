@@ -3,10 +3,6 @@ import { typedKeys } from "@caret/util/objects";
 import { captureAccount } from "../app/account-scope";
 import { createAppMemo } from "../app/application";
 import {
-  getAuthClient,
-  checkAuthResult,
-  refreshSession,
-  requestOAuth,
   type AuthUser as User,
   type AuthUser as UserType,
   type SocialProvider,
@@ -17,6 +13,11 @@ import {
 import { updateFromServer as updateConfigFromServer } from "./config/remote";
 import * as DB from "./db";
 import * as Sentry from "./sentry";
+import {
+  linkAuthProviderSession,
+  reauthenticateSession,
+  unlinkAuthProviderSession,
+} from "./session/service.client";
 import { hideLoaderBar, showLoaderBar } from "./states/loader-bar";
 import { showModal } from "./states/modals";
 import {
@@ -190,7 +191,9 @@ export async function loadUser(
   const result = await getDataAndInit(options.notifyOnFailure ?? true);
   if (!lease.isCurrent()) return result;
   if (result === "unauthenticated") {
-    signOut();
+    void authSignOut({ force: true }).catch((error: unknown) => {
+      showErrorNotification("Failed to sign out", { error });
+    });
     return result;
   }
   if (result === "loaded") offerLastSignedOutResult();
@@ -213,8 +216,7 @@ export async function addAuthProvider(options: {
   const providerName = getAuthMethodDisplay(options.authMethod);
   showLoaderBar();
   try {
-    await requestOAuth(getAuthProvider(options.authMethod), true);
-    await refreshSession();
+    await linkAuthProviderSession(getAuthProvider(options.authMethod));
     showSuccessNotification(`${providerName} authentication added`);
   } catch (error) {
     showErrorNotification(`Failed to add ${providerName} authentication`, {
@@ -228,23 +230,40 @@ export async function addAuthProvider(options: {
 export async function removeAuthProvider(
   authMethod: AuthMethod,
 ): Promise<ReauthSuccess | ReauthFailed> {
-  const reauth = await reauthenticate({
-    excludeMethod: authMethod,
-  });
-  if (reauth.status !== "success") {
+  if (!isAuthAvailable()) {
     return {
-      status: reauth.status,
-      message: reauth.message,
+      status: "error",
+      message: "Authentication is not initialized",
+    };
+  }
+  const user = getAuthenticatedUser();
+  if (user === null) {
+    return {
+      status: "error",
+      message: "User is not signed in",
+    };
+  }
+  const reauthMethod = getPreferredAuthenticationMethod(authMethod);
+  if (reauthMethod === undefined) {
+    return {
+      status: "error",
+      message:
+        "Failed to reauthenticate: there is no valid authentication present on the account.",
     };
   }
   try {
-    const accounts = checkAuthResult(await getAuthClient().listAccounts());
-    const account = accounts?.find((entry) => entry.providerId === authMethod);
-    if (!account) throw new Error("Authentication method not found");
-    checkAuthResult(
-      await getAuthClient().unlinkAccount({ accountId: account.id }),
+    const refreshed = await unlinkAuthProviderSession(
+      getAuthProvider(authMethod),
+      {
+        reauthProvider: getAuthProvider(reauthMethod),
+        expectedUid: user.uid,
+      },
     );
-    await refreshSession();
+    return {
+      status: "success",
+      message: `${getAuthMethodDisplay(authMethod)} authentication removed`,
+      user: refreshed ?? user,
+    };
   } catch (e) {
     const message = createErrorMessage(
       e,
@@ -255,11 +274,6 @@ export async function removeAuthProvider(
       message,
     };
   }
-  return {
-    status: "success",
-    message: `${getAuthMethodDisplay(authMethod)} authentication removed`,
-    user: reauth.user,
-  };
 }
 
 export function signOut(): void {
@@ -268,7 +282,9 @@ export function signOut(): void {
     return;
   }
   if (getAuthenticatedUser() === null) return;
-  void authSignOut();
+  void authSignOut().catch((error: unknown) => {
+    showErrorNotification("Failed to sign out", { error });
+  });
 }
 
 function getAuthProvider(authMethod: AuthMethod): SocialProvider {
@@ -304,17 +320,14 @@ export async function reauthenticate(
       };
     }
 
-    await requestOAuth(authMethod);
-    const refreshed = await refreshSession();
-    if (refreshed?.uid !== user.uid) {
-      await authSignOut();
-      throw new Error("Reauthenticate with the same account");
-    }
+    const refreshed = await reauthenticateSession(getAuthProvider(authMethod), {
+      expectedUid: user.uid,
+    });
 
     return {
       status: "success",
       message: "Reauthenticated",
-      user,
+      user: refreshed,
     };
   } catch (e) {
     return {

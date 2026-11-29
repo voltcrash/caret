@@ -22,6 +22,7 @@ const queryKeys = {
 
 export function useCustomThemesLiveQuery() {
   return useLiveQuery((q) => {
+    if (!isAuthenticated()) return undefined;
     return q
       .from({ customTheme: customThemesCollection() })
       .orderBy(({ customTheme }) => customTheme.name, "asc");

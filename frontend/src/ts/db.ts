@@ -3,11 +3,19 @@ import { operation } from "../data/operations";
 import { showErrorNotification } from "./states/notifications";
 import { isAuthenticated } from "./states/core";
 import * as Dates from "date-fns";
-import { TestActivityCalendar } from "./elements/test-activity-calendar";
+import {
+  ModifiableTestActivityCalendar,
+  TestActivityCalendar,
+} from "./elements/test-activity-calendar";
 import { showLoaderBar, hideLoaderBar } from "./states/loader-bar";
 import type { GetTestActivityResponse } from "@caret/contracts/users";
 import { Difficulty } from "@caret/schemas/configs";
-import { Mode, Mode2, PersonalBest } from "@caret/schemas/shared";
+import {
+  Mode,
+  Mode2,
+  PersonalBest,
+  PersonalBests,
+} from "@caret/schemas/shared";
 import { Snapshot, SavedResult } from "./constants/default-snapshot";
 import { getFirstDayOfTheWeek } from "./utils/date-and-time";
 import { Language } from "@caret/schemas/languages";
@@ -25,7 +33,7 @@ import {
 } from "../data/queries/account";
 import { SnapshotInitError } from "./utils/snapshot-init-error";
 import { updateTagsInFilterStorage } from "./states/result-filters";
-import { emptyPersonalBests, personalBestList } from "./utils/personal-bests";
+import { emptyPersonalBests } from "./utils/personal-bests";
 
 function accountKey(): readonly unknown[] {
   return getAccountQueryOptions().queryKey;
@@ -126,7 +134,8 @@ export function getLocalPB<M extends Mode>(
   );
 }
 
-function saveLocalPB<M extends Mode>(
+function withLocalPB<M extends Mode>(
+  personalBests: PersonalBests | undefined,
   mode: M,
   mode2: Mode2<M>,
   punctuation: boolean,
@@ -138,51 +147,58 @@ function saveLocalPB<M extends Mode>(
   acc: number,
   raw: number,
   consistency: number,
-): void {
-  if (mode === "quote") return;
-  const dbSnapshot = getSnapshot();
-  if (!dbSnapshot) return;
-  function cont(): void {
-    if (!dbSnapshot) return;
-    dbSnapshot.personalBests ??= emptyPersonalBests();
-    const list = personalBestList(dbSnapshot.personalBests, mode, mode2);
-    const matching = list.filter(
-      (pb) =>
-        (pb.punctuation ?? false) === punctuation &&
-        (pb.numbers ?? false) === numbers &&
-        pb.difficulty === difficulty &&
-        pb.language === language &&
-        (pb.lazyMode ?? false) === lazyMode,
-    );
-    for (const pb of matching) {
-      Object.assign(pb, {
-        wpm,
-        acc,
-        raw,
-        timestamp: Date.now(),
-        consistency,
-        lazyMode,
-      });
-    }
-    if (matching.length === 0) {
-      list.push({
-        language,
-        difficulty,
-        lazyMode,
-        punctuation,
-        numbers,
-        wpm,
-        acc,
-        raw,
-        timestamp: Date.now(),
-        consistency,
-      });
-    }
+): PersonalBests | undefined {
+  if (mode === "quote") return personalBests;
+  const base: PersonalBests = {
+    ...emptyPersonalBests(),
+    ...personalBests,
+  };
+  const byMode2 = {
+    ...(base[mode] as
+      | Partial<Record<string | number, PersonalBest[]>>
+      | undefined),
+  };
+  const existing = byMode2[mode2] ?? [];
+  const matches = (pb: PersonalBest): boolean =>
+    (pb.punctuation ?? false) === punctuation &&
+    (pb.numbers ?? false) === numbers &&
+    pb.difficulty === difficulty &&
+    pb.language === language &&
+    (pb.lazyMode ?? false) === lazyMode;
+  const now = Date.now();
+  let matched = false;
+  const nextList = existing.map((pb) => {
+    if (!matches(pb)) return pb;
+    matched = true;
+    return {
+      ...pb,
+      wpm,
+      acc,
+      raw,
+      timestamp: now,
+      consistency,
+      lazyMode,
+    };
+  });
+  if (!matched) {
+    nextList.push({
+      language,
+      difficulty,
+      lazyMode,
+      punctuation,
+      numbers,
+      wpm,
+      acc,
+      raw,
+      timestamp: now,
+      consistency,
+    });
   }
-
-  if (dbSnapshot !== null) {
-    cont();
-  }
+  byMode2[mode2] = nextList;
+  return {
+    ...base,
+    [mode]: byMode2,
+  };
 }
 
 export async function updateLbMemory<M extends Mode>(
@@ -194,30 +210,43 @@ export async function updateLbMemory<M extends Mode>(
 ): Promise<void> {
   if (mode2 === undefined) return;
   if (mode === "time") {
+    const lease = captureAccount();
     const timeMode = mode;
     const timeMode2 = mode2 as "15" | "60";
 
     const snapshot = getSnapshot();
     if (!snapshot) return;
-    snapshot.lbMemory ??= {
+    const current = snapshot.lbMemory?.[timeMode]?.[timeMode2]?.[language];
+
+    if (api && current !== rank) {
+      const response = await operation("users.updateLeaderboardMemory", {
+        body: { mode, mode2, language, rank },
+      });
+      if (!lease.isCurrent() || !response.ok) return;
+    }
+    const latest = getSnapshot();
+    if (!latest) return;
+    const prevLbMemory = latest.lbMemory ?? {
       time: { "15": { english: 0 }, "60": { english: 0 } },
     };
-    snapshot.lbMemory[timeMode] ??= {
+    const prevTime = prevLbMemory[timeMode] ?? {
       "15": { english: 0 },
       "60": { english: 0 },
     };
-    snapshot.lbMemory[timeMode][timeMode2] ??= {};
-    const current = snapshot.lbMemory?.[timeMode]?.[timeMode2]?.[language];
-
-    //this is protected above so not sure why it would be undefined
-    const mem = snapshot.lbMemory[timeMode][timeMode2];
-    mem[language] = rank;
-    if (api && current !== rank) {
-      await operation("users.updateLeaderboardMemory", {
-        body: { mode, mode2, language, rank },
-      });
-    }
-    setSnapshot(snapshot);
+    const prevMode2 = prevTime[timeMode2] ?? {};
+    setSnapshot({
+      ...latest,
+      lbMemory: {
+        ...prevLbMemory,
+        [timeMode]: {
+          ...prevTime,
+          [timeMode2]: {
+            ...prevMode2,
+            [language]: rank,
+          },
+        },
+      },
+    });
   }
 }
 
@@ -234,6 +263,8 @@ export function saveLocalResult(data: SaveLocalResultData): void {
   const snapshot = getSnapshot();
   if (!snapshot) return;
 
+  let next: Snapshot = { ...snapshot };
+
   if (data.result !== undefined) {
     const result = data.result;
     void import("../data/collections/results").then(async (m) =>
@@ -241,9 +272,13 @@ export function saveLocalResult(data: SaveLocalResultData): void {
     );
     setLastResult(data.result);
     if (snapshot.testActivity !== undefined) {
-      snapshot.testActivity.increment(new Date(data.result.timestamp));
+      const nextActivity = ModifiableTestActivityCalendar.fromStored(
+        snapshot.testActivity.toStored(),
+      );
+      nextActivity.increment(new Date(data.result.timestamp));
+      next = { ...next, testActivity: nextActivity };
     }
-    snapshot.typingStats ??= {
+    const prevStats = snapshot.typingStats ?? {
       timeTyping: 0,
       startedTests: 0,
       completedTests: 0,
@@ -254,12 +289,18 @@ export function saveLocalResult(data: SaveLocalResultData): void {
       data.result.incompleteTestSeconds -
       data.result.afkDuration;
 
-    snapshot.typingStats.timeTyping += time;
-    snapshot.typingStats.startedTests += data.result.restartCount + 1;
-    snapshot.typingStats.completedTests += 1;
+    next = {
+      ...next,
+      typingStats: {
+        timeTyping: prevStats.timeTyping + time,
+        startedTests: prevStats.startedTests + data.result.restartCount + 1,
+        completedTests: prevStats.completedTests + 1,
+      },
+    };
 
     if (data.isPb) {
-      saveLocalPB(
+      const nextPbs = withLocalPB(
+        next.personalBests,
         data.result.mode,
         data.result.mode2,
         data.result.punctuation,
@@ -272,27 +313,29 @@ export function saveLocalResult(data: SaveLocalResultData): void {
         data.result.rawWpm,
         data.result.consistency,
       );
+      if (nextPbs !== undefined) {
+        next = { ...next, personalBests: nextPbs };
+      }
     }
   }
 
   if (data.xp !== undefined) {
-    snapshot.xp ??= 0;
-    snapshot.xp += data.xp;
+    next = { ...next, xp: (next.xp ?? 0) + data.xp };
   }
 
   if (data.streak !== undefined) {
-    snapshot.streak = data.streak;
-
-    if (snapshot.streak > snapshot.maxStreak) {
-      snapshot.maxStreak = snapshot.streak;
-    }
+    next = {
+      ...next,
+      streak: data.streak,
+      maxStreak: Math.max(next.maxStreak, data.streak),
+    };
   }
 
-  setSnapshot(snapshot);
+  setSnapshot(next);
   if (data.xp !== undefined) {
     setXpBarData({
       addedXp: data.xp,
-      resultingXp: snapshot.xp,
+      resultingXp: next.xp,
       breakdown: data.xpBreakdown,
     });
   }
@@ -302,12 +345,11 @@ export function addXp(xp: number, breakdown?: XpBreakdown): void {
   const snapshot = getSnapshot();
   if (!snapshot) return;
 
-  snapshot.xp ??= 0;
-  snapshot.xp += xp;
-  setSnapshot(snapshot);
+  const nextXp = (snapshot.xp ?? 0) + xp;
+  setSnapshot({ ...snapshot, xp: nextXp });
   setXpBarData({
     addedXp: xp,
-    resultingXp: snapshot.xp,
+    resultingXp: nextXp,
     breakdown: breakdown,
   });
 }

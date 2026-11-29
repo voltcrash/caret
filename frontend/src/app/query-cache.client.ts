@@ -71,7 +71,11 @@ function isProfile(key: QueryKey): boolean {
   return key[0] === "public" && key[1] === "profile";
 }
 
-/** Persist only account/history and public profiles; never auth, config or mutations. */
+function isPersistedUserDataKey(key: QueryKey): boolean {
+  return key[3] === "account" || (key[3] === "results" && key.length === 5);
+}
+
+/** Persist only account/history list and public profiles; never auth, config, mutations or full result replays. */
 function isPersisted(
   key: QueryKey,
   actor: string,
@@ -82,7 +86,7 @@ function isPersisted(
     (key[0] === "user" &&
       key[1] === actor &&
       key[2] === generation &&
-      (key[3] === "account" || key[3] === "results"))
+      isPersistedUserDataKey(key))
   );
 }
 
@@ -221,8 +225,7 @@ export function createActorQueryCache(options: {
             isProfile(query.queryKey) ||
             (query.queryKey[0] === "user" &&
               query.queryKey[1] === actor &&
-              (query.queryKey[3] === "account" ||
-                query.queryKey[3] === "results")),
+              isPersistedUserDataKey(query.queryKey)),
         )
         .map((query) => {
           const queryKey = isProfile(query.queryKey)

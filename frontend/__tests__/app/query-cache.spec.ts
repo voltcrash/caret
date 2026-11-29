@@ -80,6 +80,10 @@ it("restores only the actor's whitelisted data and reconstructs calendar methods
   first.queryClient.setQueryData(first.key("results"), [
     { _id: "cached-result" },
   ]);
+  first.queryClient.setQueryData([...first.key("results"), "result-123"], {
+    _id: "result-123",
+    chartData: { wpm: [100] },
+  });
   first.queryClient.setQueryData(["public", "profile", "name", "web"], {
     name: "profile",
   });

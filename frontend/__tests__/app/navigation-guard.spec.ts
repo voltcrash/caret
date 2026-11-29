@@ -30,6 +30,11 @@ vi.mock("../../src/ts/states/notifications", () => ({
   showNoticeNotification: state.notice,
 }));
 
+import { mountApplication } from "../../src/app/application";
+import {
+  createTestApplication,
+  releaseTestApplication,
+} from "../__harness__/test-application";
 import {
   canNavigate,
   transitionSettled,
@@ -94,5 +99,24 @@ describe("navigation guard", () => {
     signals.setCalculating(true);
     await transitionSettled(10);
     expect(canNavigate()).toBe(false);
+  });
+
+  it("settles immediately when the mounted application disposes", async () => {
+    const signals = await transitions;
+    releaseTestApplication();
+    const app = createTestApplication();
+    const release = mountApplication(app.application);
+    try {
+      signals.setRestarting(true);
+      const waiting = transitionSettled(60_000);
+      const pending = Symbol("pending");
+      expect(await Promise.race([waiting, Promise.resolve(pending)])).toBe(
+        pending,
+      );
+      app.dispose();
+      await waiting;
+    } finally {
+      release();
+    }
   });
 });
