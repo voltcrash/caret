@@ -20,7 +20,10 @@ export type CommitBatchOptions = {
   onResult?: (index: number, result: QueryResult) => void;
 };
 
-/** Receipt and effects commit together; replay never applies an increment twice. */
+/**
+ * Receipt and effects commit together so replay never applies an increment twice.
+ * Pass `{ idempotent: true }` to skip `write_receipts` on replay-safe batches.
+ */
 export async function commitBatch(
   queries: PreparedQuery[],
   options?: CommitBatchOptions,

@@ -52,13 +52,12 @@ export class DailyLeaderboard {
     if (!config.enabled || config.maxResults <= 0) return false;
     const period = this.period();
     const score = kogascore(entry.wpm, entry.acc, entry.timestamp);
-    // Check existing personal score and the maxResults-th cutoff in one round trip,
-    // without a full count(*) scan across entries ahead of this score.
+    // Check existing personal score and the maxResults-th cutoff in one round trip
+    // instead of two queries, evaluating the uid tie-break under DB collation.
     const check = await statement(
       `SELECT
         (SELECT score FROM daily_entries WHERE board=? AND period=? AND uid=?) AS previous,
-        cutoff.score AS cutoff_score,
-        cutoff.uid AS cutoff_uid
+        (cutoff.score IS NOT NULL AND (cutoff.score > ? OR (cutoff.score = ? AND cutoff.uid > ?))) AS blocked
        FROM (SELECT 1) AS _
        LEFT JOIN LATERAL (
          SELECT score, uid FROM daily_entries
@@ -69,14 +68,16 @@ export class DailyLeaderboard {
       this.board,
       period,
       entry.uid,
+      score,
+      score,
+      entry.uid,
       this.board,
       period,
       entry.uid,
       config.maxResults - 1,
     ).first<{
       previous: number | null;
-      cutoff_score: number | null;
-      cutoff_uid: string | null;
+      blocked: boolean;
     }>();
     if (
       check?.previous !== null &&
@@ -85,12 +86,7 @@ export class DailyLeaderboard {
     ) {
       return false;
     }
-    if (
-      check?.cutoff_score !== null &&
-      check?.cutoff_score !== undefined &&
-      (score < check.cutoff_score ||
-        (score === check.cutoff_score && entry.uid <= (check.cutoff_uid ?? "")))
-    ) {
+    if (check?.blocked === true) {
       return false;
     }
     await stage(

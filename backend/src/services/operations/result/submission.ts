@@ -131,7 +131,8 @@ export async function addResult(
   if (outcome instanceof ApiError) throw outcome;
   const { response, publicStats } = outcome;
   if (publicStats !== undefined) {
-    // Update the single-row global counter outside the user transaction to avoid cross-user lock contention.
+    // Best-effort post-commit increment (no write receipt) so the global counter
+    // neither double-counts on retry nor adds cross-user row locks to user commits.
     context.background(
       PublicDAL.updateStats(
         publicStats.restartCount,
