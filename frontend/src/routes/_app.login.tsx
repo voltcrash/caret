@@ -10,7 +10,10 @@ export const Route = createFileRoute("/_app/login")({
         ? authRedirect(search["redirect"])
         : undefined,
   }),
-  loader: async () => (await import("../functions/session")).getSessionState(),
+  loader: async ({ context }) => {
+    const { sessionOptions } = await import("../ts/session/session");
+    return await context.queryClient.query(sessionOptions());
+  },
   head: () => pageHead("Sign in | Caret", "Sign in on Caret.", "/login", false),
   component: Login,
 });
