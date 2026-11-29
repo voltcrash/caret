@@ -85,7 +85,7 @@ export async function refreshSessionUnlocked(
 }
 
 async function signOutSessionUnlocked(
-  options: SessionActionOptions & { refresh?: boolean } = {},
+  options: SessionActionOptions = {},
 ): Promise<void> {
   const state = sessionServiceState();
   state.revision++;
@@ -94,10 +94,6 @@ async function signOutSessionUnlocked(
     await getAuthClient().signOut({ fetchOptions: { signal: lease.signal } }),
   );
   if (!lease.isCurrent()) return;
-  if (options.refresh === true) {
-    await refreshSessionUnlocked(options);
-    return;
-  }
   const client = options.queryClient ?? getQueryClient();
   await client.cancelQueries({ queryKey: sessionKey });
   if (!lease.isCurrent()) return;
@@ -111,10 +107,7 @@ async function signOutSessionUnlocked(
 
 async function reauthenticateSessionUnlocked(
   provider: SocialProvider,
-  options: SessionActionOptions & {
-    expectedUid?: string;
-    refreshOnMismatch?: boolean;
-  } = {},
+  options: SessionActionOptions & { expectedUid?: string } = {},
 ): Promise<UiSession> {
   const client = options.queryClient ?? getQueryClient();
   const originalUid =
@@ -125,10 +118,7 @@ async function reauthenticateSessionUnlocked(
   await requestOAuth(provider);
   const current = await refreshSessionUnlocked(options);
   if (current === null || current.uid !== originalUid) {
-    await signOutSessionUnlocked({
-      ...options,
-      refresh: options.refreshOnMismatch ?? false,
-    });
+    await signOutSessionUnlocked(options);
     throw new Error("Reauthenticate with the same account");
   }
   return current;
@@ -143,7 +133,7 @@ export async function refreshSessionState(
 }
 
 export async function signOutSession(
-  options: SessionActionOptions & { refresh?: boolean; force?: boolean } = {},
+  options: SessionActionOptions & { force?: boolean } = {},
 ): Promise<void> {
   if (options.force === true) {
     await signOutSessionUnlocked(options);
@@ -176,10 +166,7 @@ export async function linkAuthProviderSession(
 
 export async function reauthenticateSession(
   provider: SocialProvider,
-  options: SessionActionOptions & {
-    expectedUid?: string;
-    refreshOnMismatch?: boolean;
-  } = {},
+  options: SessionActionOptions & { expectedUid?: string } = {},
 ): Promise<UiSession> {
   return await runExclusiveSessionAction(
     async () => await reauthenticateSessionUnlocked(provider, options),
@@ -191,7 +178,6 @@ export async function unlinkAuthProviderSession(
   options: SessionActionOptions & {
     reauthProvider?: SocialProvider;
     expectedUid?: string;
-    refreshOnMismatch?: boolean;
   } = {},
 ): Promise<UiSession | null> {
   return await runExclusiveSessionAction(async () => {
@@ -218,7 +204,7 @@ export async function unlinkAuthProviderSession(
 }
 
 export async function cancelPendingSignUp(
-  options: SessionActionOptions & { refresh?: boolean } = {},
+  options: SessionActionOptions = {},
 ): Promise<void> {
   await runExclusiveSessionAction(async () => {
     checkAuthResult(
