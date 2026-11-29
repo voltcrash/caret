@@ -37,6 +37,9 @@ const load = createClientOnlyFn(
 );
 const Header = lazy(async () => ({ default: (await load()).Header }));
 const Footer = lazy(async () => ({ default: (await load()).Footer }));
+const RouterNavigation = lazy(async () => ({
+  default: (await import("./navigation.client")).RouterNavigation,
+}));
 const ChromeRuntime = lazy(async () => ({
   default: (await import("./chrome.client")).chrome.Runtime,
 }));
@@ -127,6 +130,11 @@ export function AppLayout(props: ParentProps): JSXElement {
               </Show>
             </div>
           </div>
+          <ClientOnly>
+            <Suspense>
+              <RouterNavigation />
+            </Suspense>
+          </ClientOnly>
           <Show when={finished()}>
             <ClientOnly>
               <Suspense>
