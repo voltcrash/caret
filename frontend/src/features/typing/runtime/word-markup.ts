@@ -44,15 +44,15 @@ export function buildWordLetters(
   const inputChars = Strings.splitIntoCharacters(input ?? "");
   const targetChars = Strings.splitIntoCharacters(targetWord ?? "");
   const correctedChars = Strings.splitIntoCharacters(corrected ?? "");
+  const historyWord: string = !options.korean
+    ? (corrected ?? "")
+    : assemble((corrected ?? "").split(""));
   for (let c = 0; c < Math.max(targetChars.length, inputChars.length); c++) {
     const inputChar = inputChars[c];
     const targetChar = targetChars[c];
 
     const correctedChar = correctedChars[c];
     const extraCorrected: string[] = [];
-    const historyWord: string = !options.korean
-      ? (corrected ?? "")
-      : assemble((corrected ?? "").split(""));
     if (
       c >= targetChars.length - 1 &&
       c + 1 === inputChars.length &&
