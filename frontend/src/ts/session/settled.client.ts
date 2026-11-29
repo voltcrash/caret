@@ -10,12 +10,10 @@ export function sessionMatchesActor(
   session: Pick<UseQueryResult<SessionState>, "isSuccess" | "data">,
   enabled: boolean,
 ): boolean {
+  // Never read session.data before isSuccess: Solid Query triggers <Suspense> on pending .data reads.
+  if (!enabled || !session.isSuccess) return false;
   const user = session.data?.user;
-  return (
-    enabled &&
-    session.isSuccess &&
-    actor === (user?.registered === true ? user.uid : null)
-  );
+  return actor === (user?.registered === true ? user.uid : null);
 }
 
 /**

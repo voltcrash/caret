@@ -1,5 +1,6 @@
 import { afterEach, expect, it } from "vite-plus/test";
 import { requireApplication } from "../../../src/app/application";
+import { sessionMatchesActor } from "../../../src/ts/session/settled.client";
 import {
   getAuthenticatedUser,
   setUserState,
@@ -31,4 +32,22 @@ it("rotates private requests, collections and cache identity on account switch a
   expect(signedIn.signal.aborted).toBe(true);
   expect(app.accountData.actor()).toBeNull();
   expect(getAuthenticatedUser()).toBeNull();
+});
+
+it("sessionMatchesActor does not read session.data before enabled and isSuccess", () => {
+  const pending = {
+    isSuccess: false,
+    get data(): never {
+      throw new Error("should not read pending session.data");
+    },
+  };
+  expect(sessionMatchesActor(null, pending, true)).toBe(false);
+  expect(sessionMatchesActor(null, pending, false)).toBe(false);
+  const disabled = {
+    isSuccess: true,
+    get data(): never {
+      throw new Error("should not read disabled session.data");
+    },
+  };
+  expect(sessionMatchesActor(null, disabled, false)).toBe(false);
 });
