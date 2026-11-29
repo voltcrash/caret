@@ -7,12 +7,19 @@ export function bindMiscListeners(inputEl: HTMLTextAreaElement): void {
     moveInputElementCaretToTheEnd();
   });
 
-  useInputListener(inputEl, "copy paste", (event) => {
+  useInputListener(inputEl, "copy", (event) => {
     event.preventDefault();
   });
 
-  //this might not do anything
-  useInputListener(inputEl, "select selectstart", (event) => {
+  useInputListener(inputEl, "paste", (event) => {
+    event.preventDefault();
+  });
+
+  useInputListener(inputEl, "select", (event) => {
+    event.preventDefault();
+  });
+
+  useInputListener(inputEl, "selectstart", (event) => {
     event.preventDefault();
   });
 
