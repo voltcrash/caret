@@ -75,14 +75,19 @@ function createActions(client: Client) {
     }),
     deleteLocalTag: createOptimisticAction<ActionType["deleteLocalTag"]>({
       onMutate: ({ tagId }) => {
-        for (const result of [...resultsCollection().values()].filter((it) =>
+        const collection = resultsCollection();
+        const matching = [...collection.values()].filter((it) =>
           it.tags.includes(tagId),
-        )) {
-          void resultsCollection().utils.writeUpdate({
-            ...result,
-            tags: result.tags.filter((it) => it !== tagId),
-          });
-        }
+        );
+        if (matching.length === 0) return;
+        void collection.utils.writeBatch(() => {
+          for (const result of matching) {
+            void collection.utils.writeUpdate({
+              ...result,
+              tags: result.tags.filter((it) => it !== tagId),
+            });
+          }
+        });
       },
       mutationFn: async () => {
         //we do not sync the changes back to the backend
