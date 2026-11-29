@@ -9,7 +9,8 @@ export { getAuthenticatedUser };
 
 export function setUserState(user: AuthUser | null): void {
   batch(() => {
-    requireApplication().accountData.setActor(user?.uid ?? null);
+    const actor = user !== null && user.registered !== false ? user.uid : null;
+    requireApplication().accountData.setActor(actor);
     setAuthenticatedUser(user);
   });
 }

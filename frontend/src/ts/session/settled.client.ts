@@ -20,7 +20,8 @@ export function useSessionSettled(
   const matches = (): boolean =>
     enabled() &&
     session.isSuccess &&
-    account.actor() === (session.data.user?.uid ?? null);
+    account.actor() ===
+      (session.data.user?.registered === true ? session.data.user.uid : null);
   createEffect(
     on(
       () =>
