@@ -73,6 +73,7 @@ it("updates Query and routes after login/logout without loading legacy snapshots
   expect(mocks.setUser).toHaveBeenLastCalledWith(user);
   state = { user: null, signUpEnabled: true };
   await actions.logout();
+  expect(mocks.session).toHaveBeenCalledOnce();
   expect(client.getQueryData(sessionKey)).toEqual(state);
   expect(mocks.setUser).toHaveBeenLastCalledWith(null);
   expect(invalidated).toHaveBeenCalledTimes(2);
