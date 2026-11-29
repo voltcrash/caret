@@ -1,70 +1,35 @@
-import { captureAccount } from "../app/account-scope";
-import { onCleanup } from "solid-js";
-import { createAppOwned } from "../app/application";
-import type { SessionState } from "@caret/schemas/auth-session";
-import { sessionKey, sessionOptions } from "./session/session";
-import { getQueryClient } from "../data/queries";
-
+import type { QueryClient } from "@tanstack/solid-query";
 import { getAuthClient } from "./session/client.client";
 export { getAuthClient };
 import type { AuthUser } from "./auth-types";
 export type { AuthUser, SocialProvider } from "./auth-types";
-import { getAuthenticatedUser, setUserState } from "./session/state.client";
+import { getAuthenticatedUser } from "./session/state.client";
 export { getAuthenticatedUser };
-
-const authState = createAppOwned(() => {
-  const state = { revision: 0, available: false };
-  onCleanup(() => {
-    state.revision++;
-  });
-  return state;
-});
-
 import { checkAuthResult } from "./session/result";
 export { checkAuthResult };
+import {
+  isSessionAuthAvailable,
+  refreshSessionState,
+  setSessionAuthAvailable,
+  signOutSession,
+} from "./session/service.client";
 
 /** Refresh the canonical session after profile or authentication changes. */
 export async function refreshSession(): Promise<AuthUser | null> {
-  const state = authState();
-  const revision = ++state.revision;
-  const lease = captureAccount();
-  const assertCurrent = (): void => {
-    lease.assertCurrent();
-    if (state.revision !== revision) {
-      throw new DOMException("Session changed", "AbortError");
-    }
-  };
-  const client = getQueryClient();
-  await client.cancelQueries({ queryKey: sessionKey });
-  assertCurrent();
-  const session = await client.query({ ...sessionOptions(), staleTime: 0 });
-  assertCurrent();
-  setUserState(session.user);
-  return session.user;
+  return await refreshSessionState();
 }
 
 export function isAuthAvailable(): boolean {
-  return authState().available;
+  return isSessionAuthAvailable();
 }
+
 /** The session owner reports availability once the session query settles. */
 export function setAuthAvailable(available: boolean): void {
-  authState().available = available;
+  setSessionAuthAvailable(available);
 }
-export async function signOut(client = getQueryClient()): Promise<void> {
-  const state = authState();
-  state.revision++;
-  const lease = captureAccount();
-  checkAuthResult(
-    await getAuthClient().signOut({ fetchOptions: { signal: lease.signal } }),
-  );
-  if (!lease.isCurrent()) return;
-  await client.cancelQueries({ queryKey: sessionKey });
-  if (!lease.isCurrent()) return;
-  // The session owner must see the guest state before account data is disposed.
-  client.setQueryData<SessionState>(sessionKey, (session) =>
-    session === undefined ? session : { ...session, user: null },
-  );
-  setUserState(null);
+
+export async function signOut(client?: QueryClient): Promise<void> {
+  await signOutSession(client === undefined ? undefined : { queryClient: client });
 }
 
 export { requestOAuth } from "./session/popup.client";

@@ -5,6 +5,7 @@ import { useRouter } from "@tanstack/solid-router";
 import { createEffect, onCleanup, onMount } from "solid-js";
 
 import { getAuthClient } from "../../ts/session/client.client";
+import { bindSessionRouterInvalidator } from "../../ts/session/service.client";
 import { sessionOptions, sessionKey } from "../../ts/session/session";
 import {
   getAuthenticatedUser,
@@ -28,6 +29,9 @@ export function AuthRuntime() {
     if (changed) void router.invalidate();
   });
   onMount(() => {
+    const releaseInvalidator = bindSessionRouterInvalidator(
+      async () => await router.invalidate(),
+    );
     const unsubscribe = getAuthClient().useSession.subscribe((state) => {
       if (state.isPending || state.isRefetching || state.error !== null) return;
       const current = getAuthenticatedUser();
@@ -41,7 +45,10 @@ export function AuthRuntime() {
         queryKey: sessionKey,
       });
     });
-    onCleanup(unsubscribe);
+    onCleanup(() => {
+      releaseInvalidator();
+      unsubscribe();
+    });
   });
   return <OAuthRuntime />;
 }

@@ -13,6 +13,7 @@ vi.mock("../../../src/ts/session/client.client", () => ({
 
 import { requireApplication } from "../../../src/app/application";
 import { refreshSession, signOut } from "../../../src/ts/auth-client";
+import { bindSessionRouterInvalidator } from "../../../src/ts/session/service.client";
 import { sessionKey } from "../../../src/ts/session/session";
 import {
   getAuthenticatedUser,
@@ -73,4 +74,28 @@ it("keeps the session and account when the server rejects sign-out", async () =>
       ?.user,
   ).toEqual(user);
   expect(getAuthenticatedUser()).toEqual(user);
+});
+
+it("serializes concurrent session mutations and invalidates the bound router", async () => {
+  const invalidate = vi.fn(async () => undefined);
+  const release = bindSessionRouterInvalidator(invalidate);
+  let resolveSignOut!: () => void;
+  signOutRequest.mockImplementation(
+    async () =>
+      await new Promise((resolve) => {
+        resolveSignOut = () =>
+          resolve({ data: { success: true }, error: null });
+      }),
+  );
+  try {
+    const pending = signOut();
+    await expect(refreshSession()).rejects.toThrow(
+      "Another authentication request is in progress",
+    );
+    resolveSignOut();
+    await pending;
+    expect(invalidate).toHaveBeenCalledOnce();
+  } finally {
+    release();
+  }
 });
