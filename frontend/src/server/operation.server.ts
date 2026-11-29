@@ -46,6 +46,14 @@ function invocation(request: RequestContext): Invocation {
   };
 }
 
+/** Run request-wide admission gates once per request and share across SSR calls. */
+export async function admitRequest(
+  request: RequestContext,
+  call: Invocation = invocation(request),
+): Promise<PolicyScope> {
+  return await (request.admission ??= admit(call));
+}
+
 /**
  * One operation through the shared policy runner and its registered service.
  * Identical for SSR and direct RPC; no loopback HTTP. Responses are validated
@@ -61,7 +69,7 @@ export async function callOperation<K extends OperationId>(
   // request-wide gates run once per request.
   let scope: PolicyScope | undefined;
   try {
-    const admitted = await (request.admission ??= admit(call));
+    const admitted = await admitRequest(request, call);
     // `execute` replaces `scope.actor` per operation; keep the shared one intact.
     scope = { ...admitted };
     assertAvailable(call, scope, id.startsWith("configuration."));
