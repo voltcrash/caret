@@ -6,11 +6,7 @@ import { applyReducedMotion } from "#shared/utils/misc.ts";
 import { getTypingTestElement } from "#features/typing/state/test-dom.ts";
 import { isTestActive } from "#shared/states/test.ts";
 import { getBailedOut } from "#features/typing/state/run-flags.ts";
-import {
-  getTestSession,
-  forceReleaseAllKeys,
-  cleanupData,
-} from "../events/data";
+import { getTestSession } from "../events/data";
 import { captureCompletionSnapshot, type CompletionSnapshot } from "./snapshot";
 import { prepareResultScreen } from "../../state/result";
 import * as TestUI from "../test/ui";
@@ -42,9 +38,7 @@ export async function finish(difficultyFailed = false): Promise<void> {
         TestTimer.clear();
         if (getBailedOut()) getTestSession().bailout(now);
         getTestSession().end(now);
-        forceReleaseAllKeys();
-        cleanupData();
-        snapshot = captureCompletionSnapshot();
+        snapshot = captureCompletionSnapshot(getTestSession().finalize());
         TestUI.onTestFinish();
         operation.send("STOPPED");
       }

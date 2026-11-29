@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
   current: true,
   clear: vi.fn(),
   end: vi.fn(),
+  finalize: vi.fn(),
   complete: vi.fn(
     async (_failed: boolean, _lease: { isCurrent: () => boolean }) => undefined,
   ),
@@ -43,9 +44,7 @@ vi.mock("../../../src/features/typing/runtime/test/ui", () => ({
   onTestFinish: vi.fn(),
 }));
 vi.mock("../../../src/features/typing/runtime/events/data", () => ({
-  getTestSession: () => ({ end: mocks.end }),
-  forceReleaseAllKeys: vi.fn(),
-  cleanupData: vi.fn(),
+  getTestSession: () => ({ end: mocks.end, finalize: mocks.finalize }),
 }));
 vi.mock("../../../src/features/typing/runtime/test/timer", () => ({
   clear: mocks.clear,
@@ -104,6 +103,7 @@ it("stops timing before any download/animation and ignores duplicate finishes", 
   expect(isResultCalculating()).toBe(true);
   await finish();
   expect(mocks.end).toHaveBeenCalledOnce();
+  expect(mocks.finalize).toHaveBeenCalledOnce();
   expect(mocks.complete).not.toHaveBeenCalled();
   fade.resolve(undefined);
   await finished;

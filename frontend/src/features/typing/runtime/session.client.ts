@@ -359,10 +359,11 @@ export const getEngineSession = createAppOwned(() => {
         command({ op: "end", now, date: Date.now() });
       }
     },
-    finalize: (now = performance.now()): void => {
+    finalize: (now = performance.now()): WebLog => {
       command({ op: "finalize", now });
+      const log = toWebLog(live().log());
       inputs.clear();
-      for (const event of live().log().events.map(toWebEvent)) {
+      for (const event of log.events) {
         if (event.type === "input") {
           inputs.set(event.data.wordIndex, event.data.inputValue);
           if (
@@ -373,6 +374,7 @@ export const getEngineSession = createAppOwned(() => {
           }
         }
       }
+      return log;
     },
     abandon: (now: number): { acc: number; seconds: number } => {
       owner.invalidateSession();

@@ -186,6 +186,7 @@ vi.mock("../../src/features/typing/runtime/events/data", () => ({
       generate: mocks.generate,
       complete: mocks.complete,
       end: vi.fn(),
+      finalize: vi.fn(),
       abandon: () => ({ acc: mocks.inputAccuracy, seconds: 0 }),
       finish: (_now: number, reason?: string) => {
         mocks.finishReason = reason;
@@ -202,8 +203,6 @@ vi.mock("../../src/features/typing/runtime/events/data", () => ({
   resetTestEvents: () => {
     mocks.finishReason = undefined;
   },
-  cleanupData: vi.fn(),
-  forceReleaseAllKeys: vi.fn(),
   buildEventLog: () => ({
     events: [],
     context: { targetWords: mocks.generatedWords },
