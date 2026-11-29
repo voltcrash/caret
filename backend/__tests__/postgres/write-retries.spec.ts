@@ -188,6 +188,9 @@ describe("receipt-protected PostgreSQL commits", () => {
       await commitBatch([
         statement("INSERT INTO public_stats(id) VALUES('recent-receipt')"),
       ]);
+      const beforeMaintenance = await statement(
+        "SELECT count(*) AS n FROM write_receipts",
+      ).first<number>("n");
       await scheduled(MAINTENANCE_CRON);
       expect(
         await statement(
@@ -203,7 +206,7 @@ describe("receipt-protected PostgreSQL commits", () => {
         await statement(
           "SELECT count(*) AS n FROM write_receipts",
         ).first<number>("n"),
-      ).toBeGreaterThan(0);
+      ).toBe((beforeMaintenance ?? 0) - 1);
     });
   });
 });

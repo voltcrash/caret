@@ -14,6 +14,8 @@ type BatchCommit =
   | { status: "recovered"; results?: undefined };
 
 export type CommitBatchOptions = {
+  /** Skip write_receipts for batches whose statements are naturally safe to replay. */
+  idempotent?: boolean;
   /** Inspect each query result in order inside the transaction; throwing rolls it back. */
   onResult?: (index: number, result: QueryResult) => void;
 };
@@ -23,21 +25,27 @@ export async function commitBatch(
   queries: PreparedQuery[],
   options?: CommitBatchOptions,
 ): Promise<BatchCommit> {
-  const receipt = newId();
-  const receiptQuery = statement(
-    "INSERT INTO write_receipts(id,created_at) VALUES(?,?)",
-    receipt,
-    Date.now(),
-  );
+  const idempotent = options?.idempotent === true;
+  const receipt = idempotent ? undefined : newId();
+  const receiptQuery =
+    receipt === undefined
+      ? undefined
+      : statement(
+          "INSERT INTO write_receipts(id,created_at) VALUES(?,?)",
+          receipt,
+          Date.now(),
+        );
   return await retryIdempotentWrite(async () => {
     try {
       const sql = runtime().sql;
       const results = await sql.transaction(async (client) => {
-        await client.query({
-          text: receiptQuery.sql,
-          values: receiptQuery.values,
-          types: queryTypes,
-        });
+        if (receiptQuery !== undefined) {
+          await client.query({
+            text: receiptQuery.sql,
+            values: receiptQuery.values,
+            types: queryTypes,
+          });
+        }
         const results: QueryResult[] = [];
         for (const [index, query] of queries.entries()) {
           const raw: PgQueryResult<Record<string, unknown>> =
@@ -60,6 +68,7 @@ export async function commitBatch(
         results,
       };
     } catch (error) {
+      if (receipt === undefined) throw error;
       const pg = postgresError(error);
       const duplicateReceipt =
         pg?.code === "23505" && pg.constraint === "write_receipts_pkey";
