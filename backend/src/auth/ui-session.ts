@@ -17,14 +17,16 @@ export async function readUiSession(
   ) {
     return null;
   }
-  const accounts = await (
-    await auth.$context
-  ).internalAdapter.findAccounts(session.user.id);
+  const { internalAdapter } = await auth.$context;
+  const [accounts, registered] = await Promise.all([
+    internalAdapter.findAccounts(session.user.id),
+    exists(session.user.id),
+  ]);
   return UiSessionSchema.parse({
     uid: session.user.id,
     email: session.user.email,
     displayName: session.user.name,
-    registered: await exists(session.user.id),
+    registered,
     providerData: accounts
       .filter(
         ({ providerId }) => providerId === "google" || providerId === "github",
