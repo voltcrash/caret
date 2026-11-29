@@ -146,6 +146,28 @@ export async function applyConfig(
   if (failure !== undefined) throw failure.error;
 }
 
+/**
+ * Group multiple config mutations into one reactive batch and one settled
+ * config event so listeners (restarts, themes, fonts) react once at the end.
+ */
+export function batchConfigChanges(
+  apply: () => void,
+  options?: { restart?: boolean },
+): void {
+  batch(() => {
+    configEvent.dispatch({ key: "fullConfigChange", partial: true });
+    try {
+      apply();
+    } finally {
+      configEvent.dispatch({
+        key: "fullConfigChangeFinished",
+        partial: true,
+        skipRestart: options?.restart === false,
+      });
+    }
+  });
+}
+
 export async function resetConfig(): Promise<void> {
   resetPendingConfigSync({});
   await applyConfig(getDefaultConfig());

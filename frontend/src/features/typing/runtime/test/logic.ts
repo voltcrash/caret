@@ -347,72 +347,74 @@ export function useTestLogicEvents(): void {
     }),
   );
 
-  configEvent.useListener(({ key, newValue, previousValue, nosave }) => {
-    // Account sync reapplies every setter, including unchanged language values.
-    // Compare the settled batch, never its temporary reset to defaults.
-    if (key === "fullConfigChange") {
-      beforeFullConfig = restartSettings();
-      return;
-    }
-    if (key === "fullConfigChangeFinished") {
-      const changed =
-        beforeFullConfig !== undefined &&
-        beforeFullConfig !== restartSettings();
-      beforeFullConfig = undefined;
-      if (changed && isTypingRouteActive()) void restart();
-      return;
-    }
-    if (isTypingRouteActive()) {
-      if (key === "language") {
-        //automatically enable lazy mode for arabic
-        if (
-          (newValue as string)?.startsWith("arabic") &&
-          LazyModeState.getArabicPref()
-        ) {
-          setConfig("lazyMode", true, {
-            nosave: true,
-          });
+  configEvent.useListener(
+    ({ key, newValue, previousValue, nosave, skipRestart }) => {
+      // Account sync reapplies every setter, including unchanged language values.
+      // Compare the settled batch, never its temporary reset to defaults.
+      if (key === "fullConfigChange") {
+        beforeFullConfig = restartSettings();
+        return;
+      }
+      if (key === "fullConfigChangeFinished") {
+        const changed =
+          beforeFullConfig !== undefined &&
+          beforeFullConfig !== restartSettings();
+        beforeFullConfig = undefined;
+        if (changed && !skipRestart && isTypingRouteActive()) void restart();
+        return;
+      }
+      if (isTypingRouteActive()) {
+        if (key === "language") {
+          //automatically enable lazy mode for arabic
+          if (
+            (newValue as string)?.startsWith("arabic") &&
+            LazyModeState.getArabicPref()
+          ) {
+            setConfig("lazyMode", true, {
+              nosave: true,
+            });
+          }
+          if (beforeFullConfig === undefined && newValue !== previousValue) {
+            void restart();
+          }
         }
-        if (beforeFullConfig === undefined && newValue !== previousValue) {
+        if (key === "difficulty" && !nosave && beforeFullConfig === undefined) {
           void restart();
         }
-      }
-      if (key === "difficulty" && !nosave && beforeFullConfig === undefined) {
-        void restart();
-      }
-      if (
-        key === "customLayoutfluid" &&
-        beforeFullConfig === undefined &&
-        peekConfig().funbox.includes("layoutfluid")
-      ) {
-        void restart();
-      }
+        if (
+          key === "customLayoutfluid" &&
+          beforeFullConfig === undefined &&
+          peekConfig().funbox.includes("layoutfluid")
+        ) {
+          void restart();
+        }
 
-      if (
-        key === "keymapMode" &&
-        newValue === "next" &&
-        peekConfig().mode !== "zen"
-      ) {
-        setTimeout(() => {
-          highlight(
-            nthElementFromArray(
-              Array.from(TestWords.words.getCurrent()?.text ?? ""),
-              0,
-            ) as string,
-          );
-        }, 0);
+        if (
+          key === "keymapMode" &&
+          newValue === "next" &&
+          peekConfig().mode !== "zen"
+        ) {
+          setTimeout(() => {
+            highlight(
+              nthElementFromArray(
+                Array.from(TestWords.words.getCurrent()?.text ?? ""),
+                0,
+              ) as string,
+            );
+          }, 0);
+        }
+        if (
+          (key === "language" || key === "funbox") &&
+          peekConfig().funbox.includes("zipf")
+        ) {
+          zipfCheck()();
+        }
       }
-      if (
-        (key === "language" || key === "funbox") &&
-        peekConfig().funbox.includes("zipf")
-      ) {
-        zipfCheck()();
+      if (key === "lazyMode" && !nosave) {
+        if (peekConfig().language.startsWith("arabic")) {
+          LazyModeState.setArabicPref(newValue);
+        }
       }
-    }
-    if (key === "lazyMode" && !nosave) {
-      if (peekConfig().language.startsWith("arabic")) {
-        LazyModeState.setArabicPref(newValue);
-      }
-    }
-  });
+    },
+  );
 }

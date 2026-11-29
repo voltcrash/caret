@@ -7,8 +7,8 @@ import {
   showSuccessNotification,
 } from "#shared/states/notifications.ts";
 import * as CustomText from "./content/custom-text";
-import * as Funbox from "./funbox/funbox";
 
+import { batchConfigChanges } from "#shared/config/lifecycle.ts";
 import { setConfig } from "#shared/config/setters.ts";
 import { peekConfig } from "#shared/config/store.ts";
 import { configEvent } from "#shared/events/config.ts";
@@ -97,51 +97,8 @@ export async function setup(challengeName: ChallengeName): Promise<boolean> {
       showNoticeNotification("Challenge not found or missing settings");
       return false;
     }
-    setConfig("funbox", []);
-    if (settings.type === "customTime") {
-      setConfig("time", settings.parameters.time, {
-        nosave: true,
-      });
-      setConfig("mode", "time", {
-        nosave: true,
-      });
-      setConfig("difficulty", "normal", {
-        nosave: true,
-      });
-      if (challengeName === "englishMaster") {
-        setConfig("language", "english_10k", {
-          nosave: true,
-        });
-        setConfig("numbers", true, {
-          nosave: true,
-        });
-        setConfig("punctuation", true, {
-          nosave: true,
-        });
-      }
-    } else if (settings.type === "customWords") {
-      setConfig("words", settings.parameters.words, {
-        nosave: true,
-      });
-      setConfig("mode", "words", {
-        nosave: true,
-      });
-      setConfig("difficulty", "normal", {
-        nosave: true,
-      });
-    } else if (settings.type === "customText") {
-      CustomText.setText(settings.parameters.text.split(" "));
-      CustomText.setMode(settings.parameters.mode);
-      CustomText.setLimitValue(settings.parameters.limit);
-      CustomText.setLimitMode(settings.parameters.limitMode);
-      CustomText.setPipeDelimiter(settings.parameters.isPipeDelimiter);
-      setConfig("mode", "custom", {
-        nosave: true,
-      });
-      setConfig("difficulty", "normal", {
-        nosave: true,
-      });
-    } else if (settings.type === "script") {
+    let scriptWords: string[] | undefined;
+    if (settings.type === "script") {
       showLoaderBar();
       const response = await fetch(`/challenges/${settings.parameters.script}`);
       if (!isCurrent()) return false;
@@ -154,81 +111,136 @@ export async function setup(challengeName: ChallengeName): Promise<boolean> {
       let text = scriptdata.trim();
       text = text.replace(/[\n\r\t ]/gm, " ");
       text = text.replace(/ +/gm, " ");
-      CustomText.setText(text.split(" "));
-      CustomText.setMode("repeat");
-      CustomText.setLimitMode("word");
-      CustomText.setPipeDelimiter(false);
-      setConfig("mode", "custom", {
-        nosave: true,
-      });
-      setConfig("difficulty", "normal", {
-        nosave: true,
-      });
-      if (settings.parameters.theme !== undefined) {
-        setConfig("theme", settings.parameters.theme);
-      }
-      if (settings.parameters.funboxes !== undefined) {
-        void Funbox.activate(settings.parameters.funboxes);
-      }
-    } else if (settings.type === "accuracy") {
-      setConfig("time", 0, {
-        nosave: true,
-      });
-      setConfig("mode", "time", {
-        nosave: true,
-      });
-      setConfig("difficulty", "master", {
-        nosave: true,
-      });
-    } else if (settings.type === "funbox") {
-      setConfig("difficulty", "normal", {
-        nosave: true,
-      });
-      if (settings.parameters.mode === "words") {
-        setConfig("words", settings.parameters.mode2, {
-          nosave: true,
-        });
-      } else if (settings.parameters.mode === "time") {
-        setConfig("time", settings.parameters.mode2, {
-          nosave: true,
-        });
-      }
-      setConfig("mode", settings.parameters.mode, {
-        nosave: true,
-      });
-      if (settings.parameters.difficulty !== undefined) {
-        setConfig("difficulty", settings.parameters.difficulty, {
-          nosave: true,
-        });
-      }
-
-      if (
-        !setConfig("funbox", [settings.parameters.funbox], {
-          nosave: true,
-        })
-      ) {
-        throw new Error("Can't load challenge with current config");
-      }
-    } else if (settings.type === "other") {
-      if (challengeName === "wingdings") {
-        // Ten Words of Pain: 10-word Master mode test using the Wingdings custom font, no keymap
-        setConfig("mode", "words", {
-          nosave: true,
-        });
-        setConfig("words", 10, {
-          nosave: true,
-        });
-        setConfig("difficulty", "master", {
-          nosave: true,
-        });
-        setConfig("fontFamily", "Wingdings", {
-          nosave: true,
-        });
-        setConfig("keymapMode", "off", {
-          nosave: true,
-        });
-      }
+      scriptWords = text.split(" ");
     }
+
+    batchConfigChanges(
+      () => {
+        setConfig("funbox", [], { nosave: true });
+        if (settings.type === "customTime") {
+          setConfig("time", settings.parameters.time, {
+            nosave: true,
+          });
+          setConfig("mode", "time", {
+            nosave: true,
+          });
+          setConfig("difficulty", "normal", {
+            nosave: true,
+          });
+          if (challengeName === "englishMaster") {
+            setConfig("language", "english_10k", {
+              nosave: true,
+            });
+            setConfig("numbers", true, {
+              nosave: true,
+            });
+            setConfig("punctuation", true, {
+              nosave: true,
+            });
+          }
+        } else if (settings.type === "customWords") {
+          setConfig("words", settings.parameters.words, {
+            nosave: true,
+          });
+          setConfig("mode", "words", {
+            nosave: true,
+          });
+          setConfig("difficulty", "normal", {
+            nosave: true,
+          });
+        } else if (settings.type === "customText") {
+          CustomText.setText(settings.parameters.text.split(" "));
+          CustomText.setMode(settings.parameters.mode);
+          CustomText.setLimitValue(settings.parameters.limit);
+          CustomText.setLimitMode(settings.parameters.limitMode);
+          CustomText.setPipeDelimiter(settings.parameters.isPipeDelimiter);
+          setConfig("mode", "custom", {
+            nosave: true,
+          });
+          setConfig("difficulty", "normal", {
+            nosave: true,
+          });
+        } else if (settings.type === "script") {
+          CustomText.setText(scriptWords ?? []);
+          CustomText.setMode("repeat");
+          CustomText.setLimitMode("word");
+          CustomText.setPipeDelimiter(false);
+          setConfig("mode", "custom", {
+            nosave: true,
+          });
+          setConfig("difficulty", "normal", {
+            nosave: true,
+          });
+          if (settings.parameters.theme !== undefined) {
+            setConfig("theme", settings.parameters.theme, { nosave: true });
+          }
+          if (settings.parameters.funboxes !== undefined) {
+            setConfig("funbox", settings.parameters.funboxes, {
+              nosave: true,
+            });
+          }
+        } else if (settings.type === "accuracy") {
+          setConfig("time", 0, {
+            nosave: true,
+          });
+          setConfig("mode", "time", {
+            nosave: true,
+          });
+          setConfig("difficulty", "master", {
+            nosave: true,
+          });
+        } else if (settings.type === "funbox") {
+          setConfig("difficulty", "normal", {
+            nosave: true,
+          });
+          if (settings.parameters.mode === "words") {
+            setConfig("words", settings.parameters.mode2, {
+              nosave: true,
+            });
+          } else if (settings.parameters.mode === "time") {
+            setConfig("time", settings.parameters.mode2, {
+              nosave: true,
+            });
+          }
+          setConfig("mode", settings.parameters.mode, {
+            nosave: true,
+          });
+          if (settings.parameters.difficulty !== undefined) {
+            setConfig("difficulty", settings.parameters.difficulty, {
+              nosave: true,
+            });
+          }
+
+          if (
+            !setConfig("funbox", [settings.parameters.funbox], {
+              nosave: true,
+            })
+          ) {
+            throw new Error("Can't load challenge with current config");
+          }
+        } else if (settings.type === "other") {
+          if (challengeName === "wingdings") {
+            // Ten Words of Pain: 10-word Master mode test using the Wingdings custom font, no keymap
+            setConfig("mode", "words", {
+              nosave: true,
+            });
+            setConfig("words", 10, {
+              nosave: true,
+            });
+            setConfig("difficulty", "master", {
+              nosave: true,
+            });
+            setConfig("fontFamily", "Wingdings", {
+              nosave: true,
+            });
+            setConfig("keymapMode", "off", {
+              nosave: true,
+            });
+          }
+        }
+      },
+      { restart: false },
+    );
     notitext = settings.message;
 
     if (notitext === undefined) {

@@ -423,13 +423,37 @@ function prefersColorSchemeDark(): boolean {
   return window.matchMedia?.("(prefers-color-scheme: dark)").matches;
 }
 
+const THEME_BATCH_KEYS = new Set<string>([
+  "theme",
+  "customTheme",
+  "customThemeColors",
+  "customBackground",
+  "customBackgroundSize",
+  "customBackgroundFilter",
+  "autoSwitchTheme",
+  "themeLight",
+  "themeDark",
+  "randomTheme",
+  "favThemes",
+]);
+
 export function useThemeEvents(): void {
-  configEvent.useListener(async ({ key, newValue, nosave }) => {
+  let themeBatchDirty = false;
+  let backgroundSizeDirty = false;
+  configEvent.useListener(async ({ key, newValue, nosave, partial }) => {
     if (key === "fullConfigChange") {
       state.ignoreConfigEvent = true;
+      themeBatchDirty = false;
+      backgroundSizeDirty = false;
+      return;
     }
     if (key === "fullConfigChangeFinished") {
       state.ignoreConfigEvent = false;
+      const shouldApply = !partial || themeBatchDirty;
+      const shouldApplyBgSize = backgroundSizeDirty;
+      themeBatchDirty = false;
+      backgroundSizeDirty = false;
+      if (!shouldApply) return;
 
       await clearRandom();
       await clearPreview(false);
@@ -448,11 +472,18 @@ export function useThemeEvents(): void {
         }
       }
       await applyCustomBackground();
+      if (shouldApplyBgSize) applyCustomBackgroundSize();
+      updateThemeIndicator();
+      return;
     }
 
     // this is here to prevent calling set / preview multiple times during a full config loading
     // once the full config is loaded, we can apply everything once
-    if (state.ignoreConfigEvent) return;
+    if (state.ignoreConfigEvent) {
+      if (THEME_BATCH_KEYS.has(key)) themeBatchDirty = true;
+      if (key === "customBackgroundSize") backgroundSizeDirty = true;
+      return;
+    }
 
     if (
       key === "randomTheme" ||

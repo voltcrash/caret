@@ -21,18 +21,22 @@ export function FontRuntime(): JSXElement {
   };
   const ready = () => preferencesReadiness().state().status === "ready";
   let fullConfigChange = false;
-  configEvent.useListener(({ key }) => {
+  let fontBatchDirty = false;
+  configEvent.useListener(({ key, partial }) => {
     if (key === "fullConfigChange") {
       fullConfigChange = true;
+      fontBatchDirty = false;
     } else if (key === "fullConfigChangeFinished") {
       fullConfigChange = false;
-      if (ready()) apply();
-    } else if (
-      !fullConfigChange &&
-      ready() &&
-      (key === "fontFamily" || key === "language")
-    ) {
-      apply();
+      const shouldApply = !partial || fontBatchDirty;
+      fontBatchDirty = false;
+      if (ready() && shouldApply) apply();
+    } else if (key === "fontFamily" || key === "language") {
+      if (fullConfigChange) {
+        fontBatchDirty = true;
+      } else if (ready()) {
+        apply();
+      }
     }
   });
   createEffect(() => {
