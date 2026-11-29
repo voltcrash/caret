@@ -66,6 +66,31 @@ describe("typing lifecycle transitions", () => {
     expect(controller.state().phase).toBe("waitingPreferences");
   });
 
+  it("allows RESTART to supersede preparing phases and cancels the prior operation", () => {
+    const controller = ready();
+    controller.send({ type: "RESTART" });
+    const exiting = controller.capture();
+    expect(controller.send({ type: "RESTART" })).toBe(true);
+    expect(exiting.isCurrent()).toBe(false);
+    expect(exiting.signal.aborted).toBe(true);
+    expect(controller.state().phase).toBe("preparing.exiting");
+
+    expect(controller.send({ type: "EXIT_DONE" })).toBe(true);
+    const loading = controller.capture();
+    expect(controller.send({ type: "RESTART" })).toBe(true);
+    expect(loading.isCurrent()).toBe(false);
+    expect(loading.signal.aborted).toBe(true);
+    expect(controller.state().phase).toBe("preparing.exiting");
+
+    expect(controller.send({ type: "EXIT_DONE" })).toBe(true);
+    expect(controller.send({ type: "PREPARED" })).toBe(true);
+    const entering = controller.capture();
+    expect(controller.send({ type: "RESTART" })).toBe(true);
+    expect(entering.isCurrent()).toBe(false);
+    expect(entering.signal.aborted).toBe(true);
+    expect(controller.state().phase).toBe("preparing.exiting");
+  });
+
   it("retries only the failed completion phase and invalidates its old replies", async () => {
     const controller = ready();
     for (const type of [

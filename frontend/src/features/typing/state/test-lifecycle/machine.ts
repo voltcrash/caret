@@ -160,6 +160,9 @@ export function transitionLifecycle(
     if (
       ![
         "waitingPreferences",
+        "preparing.exiting",
+        "preparing.loading",
+        "preparing.entering",
         "ready",
         "running",
         "result",
@@ -174,7 +177,12 @@ export function transitionLifecycle(
       testId: token.testId + 1,
       operationId: token.operationId + 1,
       phase: "preparing.exiting",
-      source: state.phase === "result" ? "resultPage" : "testPage",
+      source:
+        state.phase === "preparing.exiting"
+          ? state.source
+          : state.phase === "result"
+            ? "resultPage"
+            : "testPage",
     };
   }
   if (event.type === "WORDS_HIDDEN" && state.phase === "completing.loading") {

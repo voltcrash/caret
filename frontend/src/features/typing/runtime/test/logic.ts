@@ -151,7 +151,12 @@ export async function restart(options = {} as RestartOptions): Promise<void> {
     return;
   }
 
-  if (isTestRestarting() || isResultCalculating()) {
+  if (isResultCalculating()) {
+    options.event?.preventDefault();
+    return;
+  }
+  // Keep rapid keypress guard for quick restarts; explicit/config restarts supersede preparing.*.
+  if (isTestRestarting() && options.isQuickRestart) {
     options.event?.preventDefault();
     return;
   }
