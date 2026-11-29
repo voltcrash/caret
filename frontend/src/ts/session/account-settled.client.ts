@@ -1,9 +1,11 @@
 import { useQuery } from "@tanstack/solid-query";
 import { createMemo } from "solid-js";
 
+import { requireApplication } from "../../app/application";
+import { accountQueryCache } from "../../app/query-cache.client";
 import { createAppSignal } from "../../app/state";
-import { useSessionSettled } from "./settled.client";
 import { sessionOptions } from "./session";
+import { sessionMatchesActor } from "./settled.client";
 
 /** Registered actor whose initial account load (snapshot, collections, server preferences) finished. */
 const [getLoadedAccount, setLoadedAccount] = createAppSignal<string | null>(
@@ -19,12 +21,16 @@ export { setLoadedAccount };
 export function useAccountSettled(
   enabled: () => boolean = () => true,
 ): () => boolean | undefined {
+  const account = requireApplication().accountData;
+  const cache = accountQueryCache();
   const session = useQuery(() => ({ ...sessionOptions(), enabled: enabled() }));
-  const settled = useSessionSettled(enabled);
   return createMemo(() => {
-    if (!settled()) return undefined;
+    if (!sessionMatchesActor(account.actor(), session, enabled())) {
+      return undefined;
+    }
     const user = session.data?.user;
     if (user?.registered !== true) return false;
+    if (!cache.ready()) return undefined;
     return getLoadedAccount() === user.uid ? true : undefined;
   });
 }

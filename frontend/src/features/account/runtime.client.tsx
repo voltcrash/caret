@@ -3,12 +3,13 @@ import { createEffect, createMemo, on, onCleanup } from "solid-js";
 
 import { requireApplication } from "../../app/application";
 import { canPrefetch } from "../../app/network.client";
+import { accountQueryCache } from "../../app/query-cache.client";
 import { loadUser, type AccountLoad } from "../../ts/auth";
 import { setAuthAvailable } from "../../ts/auth-client";
 import * as Sentry from "../../ts/sentry";
 import { setLoadedAccount } from "../../ts/session/account-settled.client";
 import { sessionOptions } from "../../ts/session/session";
-import { useSessionSettled } from "../../ts/session/settled.client";
+import { sessionMatchesActor } from "../../ts/session/settled.client";
 import { preloadAccount } from "./page";
 
 /**
@@ -19,8 +20,27 @@ import { preloadAccount } from "./page";
  */
 export function AccountRuntime(): null {
   const account = requireApplication().accountData;
+  const cache = accountQueryCache();
   const session = useQuery(() => sessionOptions());
-  const settled = useSessionSettled();
+  const matches = (): boolean =>
+    sessionMatchesActor(account.actor(), session, true);
+  createEffect(
+    on(
+      () =>
+        matches()
+          ? session.data?.user?.registered === true
+            ? session.data.user.uid
+            : null
+          : undefined,
+      (actor) => {
+        if (actor === undefined) return;
+        if (actor === null) void cache.clear();
+        else void cache.restore();
+      },
+    ),
+  );
+  const settled = (): boolean =>
+    matches() && (session.data?.user?.registered !== true || cache.ready());
   createEffect(() => {
     if (session.isSuccess) setAuthAvailable(!import.meta.env.CARET_OFFLINE);
   });
