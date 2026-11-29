@@ -9,8 +9,8 @@ import {
 } from "../ts/states/test";
 
 // Touch focus follows an explicit tap and can precede the first IME input.
-export const [hasTouchTypingFocus, setTouchTypingFocus] =
-  createAppSignal(false);
+const [hasTouchTypingFocus, setTouchTypingFocus] = createAppSignal(false);
+export { setTouchTypingFocus };
 
 /** Late account preferences must not change an in-progress typing session. */
 export async function waitForTestIdle(
