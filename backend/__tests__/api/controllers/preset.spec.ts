@@ -84,6 +84,36 @@ describe("PresetController", () => {
 
       expect(getPresetsMock).toHaveBeenCalledWith(uid);
     });
+    it("migrates legacy preset configs while preserving tags", async () => {
+      const preset = {
+        _id: newId(),
+        uid: uid,
+        name: "legacy",
+        config: {
+          theme: "nord",
+          smoothCaret: true,
+          tags: ["0123456789abcdef01234567"],
+        },
+      };
+      getPresetsMock.mockResolvedValue([preset] as any);
+
+      const { body } = await mockApp
+        .get("/presets")
+        .set("Authorization", `Bearer ${uid}`)
+        .expect(200);
+
+      expect(body.data).toMatchObject([
+        {
+          _id: preset._id,
+          name: "legacy",
+          config: {
+            theme: "nord",
+            smoothCaret: "medium",
+            tags: ["0123456789abcdef01234567"],
+          },
+        },
+      ]);
+    });
   });
 
   describe("add preset", () => {

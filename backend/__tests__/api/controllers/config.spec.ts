@@ -35,6 +35,46 @@ describe("ConfigController", () => {
 
       expect(getConfigMock).toHaveBeenCalledWith(uid);
     });
+    it("migrates legacy stored config fields", async () => {
+      getConfigMock.mockResolvedValue({
+        _id: newId(),
+        uid: uid,
+        config: {
+          theme: "nord",
+          swapEscAndTab: true,
+          smoothCaret: true,
+          fontSize: "125",
+        } as any,
+      });
+
+      const { body } = await mockApp
+        .get("/configs")
+        .set("Authorization", `Bearer ${uid}`)
+        .expect(200);
+
+      expect(body.data).toMatchObject({
+        theme: "nord",
+        quickRestart: "esc",
+        smoothCaret: "medium",
+        fontSize: 1.25,
+      });
+    });
+    it("returns 500 for malformed wrapped config objects", async () => {
+      getConfigMock.mockResolvedValue({
+        _id: newId(),
+        uid: uid,
+        config: { config: { theme: "nord" } } as any,
+      });
+
+      const { body } = await mockApp
+        .get("/configs")
+        .set("Authorization", `Bearer ${uid}`)
+        .expect(500);
+
+      expect(body.message).toBe(
+        "Config data is not in the correct format. Please refresh the page or contact support.",
+      );
+    });
   });
   describe("update config", () => {
     const saveConfigMock = vi.spyOn(ConfigDal, "saveConfig");
