@@ -5,11 +5,13 @@ import { Download, download } from "../../../src/ts/components/common/Download";
 
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
 
-it("downloads from a connected anchor with the requested name, then revokes its URL", () => {
+it("downloads from a connected anchor with the requested name, then revokes its URL after a delay", () => {
+  vi.useFakeTimers();
   const createObjectURL = vi.fn(() => "blob:download");
   const revokeObjectURL = vi.fn();
   vi.spyOn(URL, "createObjectURL").mockImplementation(createObjectURL);
@@ -27,6 +29,8 @@ it("downloads from a connected anchor with the requested name, then revokes its 
   download({ filename: "saved.txt", data });
   expect(createObjectURL).toHaveBeenCalledWith(data);
   expect(click).toHaveBeenCalledOnce();
+  expect(revokeObjectURL).not.toHaveBeenCalled();
+  vi.advanceTimersByTime(1000);
   expect(revokeObjectURL).toHaveBeenCalledWith("blob:download");
   unmount();
   expect(() => download({ filename: "saved.txt", data })).toThrow(
