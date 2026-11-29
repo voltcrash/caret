@@ -365,8 +365,7 @@ describe("result controller test", () => {
       const resultIdString = result._id;
       const tagIds = [newId(), newId()];
       const partialUser = { tags: [] };
-      getResultMock.mockResolvedValue(result);
-      updateTagsMock.mockResolvedValue({} as any);
+      updateTagsMock.mockResolvedValue({ ...result, tags: tagIds });
       getUserPartialMock.mockResolvedValue(partialUser as any);
       checkIfTagPbMock.mockResolvedValue([]);
 
@@ -384,11 +383,14 @@ describe("result controller test", () => {
       });
 
       expect(updateTagsMock).toHaveBeenCalledWith(uid, resultIdString, tagIds);
-      expect(getResultMock).toHaveBeenCalledWith(uid, resultIdString);
+      expect(getResultMock).not.toHaveBeenCalled();
       expect(getUserPartialMock).toHaveBeenCalledWith(uid, "update tags", [
         "tags",
       ]);
-      expect(checkIfTagPbMock).toHaveBeenCalledWith(uid, partialUser, result);
+      expect(checkIfTagPbMock).toHaveBeenCalledWith(uid, partialUser, {
+        ...result,
+        tags: tagIds,
+      });
     });
     it("should apply defaults on missing data", async () => {
       //GIVEN
@@ -405,8 +407,7 @@ describe("result controller test", () => {
       const resultIdString = result._id;
       const tagIds = [newId(), newId()];
       const partialUser = { tags: [] };
-      getResultMock.mockResolvedValue(partialResult);
-      updateTagsMock.mockResolvedValue({} as any);
+      updateTagsMock.mockResolvedValue({ ...partialResult, tags: tagIds });
       getUserPartialMock.mockResolvedValue(partialUser as any);
       checkIfTagPbMock.mockResolvedValue([]);
 
@@ -424,7 +425,7 @@ describe("result controller test", () => {
       });
 
       expect(updateTagsMock).toHaveBeenCalledWith(uid, resultIdString, tagIds);
-      expect(getResultMock).toHaveBeenCalledWith(uid, resultIdString);
+      expect(getResultMock).not.toHaveBeenCalled();
       expect(getUserPartialMock).toHaveBeenCalledWith(uid, "update tags", [
         "tags",
       ]);

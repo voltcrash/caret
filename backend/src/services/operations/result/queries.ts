@@ -116,8 +116,7 @@ export async function updateTags(
   const { tagIds, resultId } = input.body;
 
   return await atomicUser(uid, async () => {
-    await ResultDAL.updateTags(uid, resultId, tagIds);
-    const result = await ResultDAL.getResult(uid, resultId);
+    const result = await ResultDAL.updateTags(uid, resultId, tagIds);
 
     if (!qualifiesForRanked(context, result.verification)) {
       return new ApiResponse("Result tags updated", { tagPbs: [] });
