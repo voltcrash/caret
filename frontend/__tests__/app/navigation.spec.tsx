@@ -33,7 +33,7 @@ vi.mock("../../src/ts/states/test", () => ({
   isResultCalculating: () => state.calculating,
   isTestActive: () => state.active,
 }));
-vi.mock("../../src/features/typing/runtime/session.client", () => ({
+vi.mock("../../src/ts/typing-host", () => ({
   isNoQuitActive: () => state.noQuit,
 }));
 vi.mock("../../src/ts/states/notifications", () => ({
