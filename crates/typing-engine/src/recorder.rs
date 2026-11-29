@@ -22,7 +22,7 @@ impl Recorded {
 }
 
 /// Sort rank among events sharing a timestamp: releases before presses before input.
-fn rank(kind: &str) -> u8 {
+pub(crate) fn rank(kind: &str) -> u8 {
     match kind {
         "keyup" => 0,
         "keydown" => 1,

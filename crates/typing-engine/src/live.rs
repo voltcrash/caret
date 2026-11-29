@@ -78,13 +78,7 @@ impl Live {
     pub fn record(&mut self, kind: &str, now: f64, data: &Value, targets: &[Text], korean: bool) {
         let stamp = Stamp {
             at: round2(now),
-            rank: match kind {
-                "keyup" => 0,
-                "keydown" => 1,
-                "input" => 2,
-                "composition" => 3,
-                _ => 4,
-            },
+            rank: crate::recorder::rank(kind),
             sequence: self.sequence,
         };
         self.sequence += 1;

@@ -58,10 +58,7 @@ impl Generator {
         self.repeating
     }
     pub fn custom_limit(&self) -> Option<crate::results::Limit> {
-        self.custom.as_ref().map(|custom| crate::results::Limit {
-            mode: custom.limit.mode.clone(),
-            value: custom.limit.value,
-        })
+        self.custom.as_ref().map(|custom| custom.limit.clone())
     }
     pub fn new(
         config: GenerationConfig,

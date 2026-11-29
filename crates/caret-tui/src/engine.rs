@@ -90,10 +90,7 @@ impl EngineHost {
         Ok(serde_json::from_value(self.session().log())?)
     }
     pub fn custom_limit(&self) -> Option<typing_engine::results::Limit> {
-        self.custom.as_ref().map(|c| typing_engine::results::Limit {
-            mode: c.limit.mode.clone(),
-            value: c.limit.value,
-        })
+        self.custom.as_ref().map(|c| c.limit.clone())
     }
     pub fn restart(&mut self, repeat: bool, now: f64, date: f64) -> Result<()> {
         let mut same = repeat;
