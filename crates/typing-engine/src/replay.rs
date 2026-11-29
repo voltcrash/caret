@@ -78,15 +78,19 @@ pub fn words(log: &Log, zen: bool) -> Vec<Text> {
     }
 }
 pub fn steps(log: &Log, zen: bool) -> Vec<Step> {
-    let mut final_inputs: Vec<Option<Text>> = vec![];
-    for event in &log.events {
-        if event.kind == "input"
-            && let Some(index) = word_index(event)
-        {
-            if final_inputs.len() <= index {
-                final_inputs.resize(index + 1, None);
+    let mut final_inputs: Vec<Option<Text>> = if zen {
+        vec![]
+    } else {
+        vec![None; log.context.target_words.len()]
+    };
+    if !zen {
+        for event in &log.events {
+            if event.kind == "input"
+                && let Some(index) = word_index(event)
+                && index < final_inputs.len()
+            {
+                final_inputs[index] = Some(input_value(&event.data));
             }
-            final_inputs[index] = Some(input_value(&event.data));
         }
     }
     let mut steps = vec![];
