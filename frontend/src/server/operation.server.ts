@@ -18,13 +18,6 @@ import type { OperationId } from "@caret/backend/policies/operations";
 import { edgeCacheControl } from "@caret/backend/policies/edge-cache";
 import type { OperationResult } from "../data/operation-result";
 import type { ServiceContext as RequestContext } from "./context.server";
-import { migrateConfig } from "@caret/web-shared/config/migrate";
-import { PartialConfigSchema } from "@caret/schemas/configs";
-import ApiError from "@caret/backend/errors";
-import {
-  GetPresetResponseSchema,
-  type GetPresetResponse,
-} from "@caret/contracts/presets";
 
 function invocation(request: RequestContext): Invocation {
   // SSR documents carry a nonce and the viewer's state; never share them.
@@ -73,43 +66,11 @@ export async function callOperation<K extends OperationId>(
     scope = { ...admitted };
     assertAvailable(call, scope, id.startsWith("configuration."));
     const outcome = await execute(call, scope, id, input, {
-      // Historical stored preferences must pass their existing migration before
-      // the modern strict response schema. HTTP keeps its original raw format.
-      validateResponse: id !== "configs.get" && id !== "presets.get",
+      validateResponse: true,
     });
     if (!outcome.ok) {
       if (request.rpc) setResponseStatus(outcome.status);
       return outcome;
-    }
-    if (id === "presets.get") {
-      const presets = outcome.data as GetPresetResponse["data"];
-      const data = presets.map((preset) => ({
-        ...preset,
-        config: PartialConfigSchema.safeParse(preset.config).success
-          ? preset.config
-          : { ...migrateConfig(preset.config), tags: preset.config.tags },
-      }));
-      return {
-        ...outcome,
-        status: 200,
-        data: GetPresetResponseSchema.parse({ message: outcome.message, data })
-          .data as OperationData<K>,
-      };
-    }
-    if (id === "configs.get" && outcome.data !== null) {
-      if (typeof outcome.data === "object" && "config" in outcome.data) {
-        throw new ApiError(
-          500,
-          "Config data is not in the correct format. Please refresh the page or contact support.",
-        );
-      }
-      return {
-        ...outcome,
-        status: 200,
-        data: PartialConfigSchema.parse(
-          migrateConfig(outcome.data as object),
-        ) as OperationData<K>,
-      };
     }
     return { ...outcome, status: 200 };
   } catch (error) {
