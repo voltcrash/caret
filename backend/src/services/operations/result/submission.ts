@@ -14,6 +14,8 @@ import { AddResultRequest, AddResultResponse } from "@caret/contracts/results";
 
 import type { ServiceContext, OperationInput } from "../../context";
 
+import { getCurrentDayTimestamp } from "@caret/util/date-and-time";
+import { addLog } from "../../../dal/logs";
 import { validateSubmission } from "./validation";
 import { applyProgression, type PublicStatsUpdate } from "./progression";
 import * as PublicDAL from "../../../dal/public";
@@ -97,6 +99,7 @@ function rankReads(
 type AtomicSubmissionOutcome = {
   response: AddResultResponse;
   publicStats?: PublicStatsUpdate;
+  dailyTop10Audit?: Record<string, unknown>;
 };
 
 export async function addResult(
@@ -144,6 +147,22 @@ export async function addResult(
   } else {
     // Recovered acknowledgement: read the committed ranks together.
     await Promise.all(ranks.map(async ({ read }) => await read()));
+  }
+  const committedDailyRank = response.data.dailyLeaderboardRank;
+  if (
+    committedDailyRank !== undefined &&
+    committedDailyRank >= 1 &&
+    committedDailyRank <= 10 &&
+    outcome.dailyTop10Audit !== undefined
+  ) {
+    const now = Date.now();
+    const reset = getCurrentDayTimestamp();
+    const limit = 6 * 60 * 60 * 1000;
+    if (now - reset >= limit) {
+      context.background(
+        addLog("daily_leaderboard_top_10_result", outcome.dailyTop10Audit, uid),
+      );
+    }
   }
   return response;
 }

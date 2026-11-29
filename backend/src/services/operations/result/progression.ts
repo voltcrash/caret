@@ -14,8 +14,6 @@ import { addLog } from "../../../dal/logs";
 import { AddResultResponse } from "@caret/contracts/results";
 import { PostResultResponse } from "@caret/schemas/results";
 
-import { getCurrentDayTimestamp } from "@caret/util/date-and-time";
-
 import { getCachedConfiguration } from "../../../init/configuration";
 
 import type { Client } from "@caret/schemas/shared";
@@ -32,6 +30,7 @@ export type PublicStatsUpdate = {
 export type ProgressionResult = {
   response: AddResultResponse;
   publicStats: PublicStatsUpdate;
+  dailyTop10Audit?: Record<string, unknown>;
 };
 
 export async function applyProgression(
@@ -95,7 +94,7 @@ export async function applyProgression(
     completedEvent.client,
   );
 
-  let dailyLeaderboardRank = -1;
+  let dailyLeaderboardEntered = false;
 
   const stopOnLetterTriggered =
     completedEvent.stopOnLetter && completedEvent.acc < 100;
@@ -121,7 +120,7 @@ export async function applyProgression(
     (await UserDAL.checkIfUserIsPremium(user.uid, user)) || undefined;
 
   if (dailyLeaderboard && validResultCriteria) {
-    dailyLeaderboardRank = await dailyLeaderboard.addResult(
+    dailyLeaderboardEntered = await dailyLeaderboard.addResult(
       {
         name: user.name,
         wpm: completedEvent.wpm,
@@ -135,22 +134,6 @@ export async function applyProgression(
       },
       dailyLeaderboardsConfig,
     );
-    if (
-      dailyLeaderboardRank >= 1 &&
-      dailyLeaderboardRank <= 10 &&
-      completedEvent.testDuration <= 120
-    ) {
-      const now = Date.now();
-      const reset = getCurrentDayTimestamp();
-      const limit = 6 * 60 * 60 * 1000;
-      if (now - reset >= limit) {
-        await addLog(
-          "daily_leaderboard_top_10_result",
-          resultAuditSummary(completedEvent),
-          uid,
-        );
-      }
-    }
   }
 
   const streak = offline
@@ -278,8 +261,9 @@ export async function applyProgression(
     streak,
   };
 
-  if (dailyLeaderboardRank !== -1) {
-    data.dailyLeaderboardRank = dailyLeaderboardRank;
+  if (dailyLeaderboardEntered) {
+    // Placeholder: the caller replaces it with the committed rank.
+    data.dailyLeaderboardRank = 0;
   }
 
   if (weeklyXpLeaderboardEntered) {
@@ -294,5 +278,9 @@ export async function applyProgression(
       time: totalDurationTypedSeconds,
       client: completedEvent.client,
     },
+    dailyTop10Audit:
+      dailyLeaderboardEntered && completedEvent.testDuration <= 120
+        ? resultAuditSummary(completedEvent)
+        : undefined,
   };
 }

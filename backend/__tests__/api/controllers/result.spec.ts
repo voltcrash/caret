@@ -365,7 +365,7 @@ describe("result controller test", () => {
       const resultIdString = result._id;
       const tagIds = [newId(), newId()];
       const partialUser = { tags: [] };
-      updateTagsMock.mockResolvedValue({ ...result, tags: tagIds });
+      updateTagsMock.mockResolvedValue(result);
       getUserPartialMock.mockResolvedValue(partialUser as any);
       checkIfTagPbMock.mockResolvedValue([]);
 
@@ -387,10 +387,7 @@ describe("result controller test", () => {
       expect(getUserPartialMock).toHaveBeenCalledWith(uid, "update tags", [
         "tags",
       ]);
-      expect(checkIfTagPbMock).toHaveBeenCalledWith(uid, partialUser, {
-        ...result,
-        tags: tagIds,
-      });
+      expect(checkIfTagPbMock).toHaveBeenCalledWith(uid, partialUser, result);
     });
     it("should apply defaults on missing data", async () => {
       //GIVEN
@@ -557,7 +554,7 @@ describe("result controller test", () => {
       userIncrementXpMock.mockResolvedValue();
       userUpdateTypingStatsMock.mockResolvedValue();
       weeklyXpAddResultMock.mockResolvedValue(true);
-      dailyAddResultMock.mockResolvedValue(-1);
+      dailyAddResultMock.mockResolvedValue(false);
     });
 
     it("should add result", async () => {
@@ -725,7 +722,7 @@ describe("result controller test", () => {
       expect((await request).status).toBe(200);
     });
     it("looks up daily and weekly ranks together after saving", async () => {
-      dailyAddResultMock.mockResolvedValue(3);
+      dailyAddResultMock.mockResolvedValue(true);
       let resolveDaily: (entry: any) => void = () => undefined;
       const dailyRank = vi
         .spyOn(DailyLeaderboard.prototype, "getRank")

@@ -41,34 +41,58 @@ export class DailyLeaderboard {
   private period(): number {
     return this.customTime === -1 ? getCurrentDayTimestamp() : this.customTime;
   }
+  /**
+   * Stage this entry if it improves the user's score and fits inside top `maxResults`.
+   * Resolves true when staged; callers read the committed rank via `rankStatement`/`getRank`.
+   */
   public async addResult(
     entry: DailyLeaderboardEntry,
     config: Configuration["dailyLeaderboards"],
-  ): Promise<number> {
-    if (!config.enabled) return -1;
-    const period = this.period(),
-      score = kogascore(entry.wpm, entry.acc, entry.timestamp);
-    // Both reads are independent of this entry's writes; run them together.
-    const [previous, ahead] = await Promise.all([
-      statement(
-        "SELECT score FROM daily_entries WHERE board=? AND period=? AND uid=?",
-        this.board,
-        period,
-        entry.uid,
-      ).first<number>("score"),
-      statement(
-        "SELECT count(*) AS count FROM daily_entries WHERE board=? AND period=? AND uid<>? AND (score>? OR (score=? AND uid>?))",
-        this.board,
-        period,
-        entry.uid,
-        score,
-        score,
-        entry.uid,
-      ).first<number>("count"),
-    ]);
-    if (previous !== null && previous >= score) return -1;
-    const rank = (ahead ?? 0) + 1;
-    if (rank > config.maxResults) return -1;
+  ): Promise<boolean> {
+    if (!config.enabled || config.maxResults <= 0) return false;
+    const period = this.period();
+    const score = kogascore(entry.wpm, entry.acc, entry.timestamp);
+    // Check existing personal score and the maxResults-th cutoff in one round trip,
+    // without a full count(*) scan across entries ahead of this score.
+    const check = await statement(
+      `SELECT
+        (SELECT score FROM daily_entries WHERE board=? AND period=? AND uid=?) AS previous,
+        cutoff.score AS cutoff_score,
+        cutoff.uid AS cutoff_uid
+       FROM (SELECT 1) AS _
+       LEFT JOIN LATERAL (
+         SELECT score, uid FROM daily_entries
+         WHERE board=? AND period=? AND uid<>?
+         ORDER BY score DESC, uid DESC
+         OFFSET ? LIMIT 1
+       ) AS cutoff ON true`,
+      this.board,
+      period,
+      entry.uid,
+      this.board,
+      period,
+      entry.uid,
+      config.maxResults - 1,
+    ).first<{
+      previous: number | null;
+      cutoff_score: number | null;
+      cutoff_uid: string | null;
+    }>();
+    if (
+      check?.previous !== null &&
+      check?.previous !== undefined &&
+      check.previous >= score
+    ) {
+      return false;
+    }
+    if (
+      check?.cutoff_score !== null &&
+      check?.cutoff_score !== undefined &&
+      (score < check.cutoff_score ||
+        (score === check.cutoff_score && entry.uid <= (check.cutoff_uid ?? "")))
+    ) {
+      return false;
+    }
     await stage(
       statement(
         "INSERT INTO daily_entries(board,period,uid,score,expires_at,data) VALUES(?,?,?,?,?,?) ON CONFLICT(board,period,uid) DO UPDATE SET score=excluded.score,data=excluded.data WHERE excluded.score>daily_entries.score",
@@ -90,7 +114,7 @@ export class DailyLeaderboard {
         config.maxResults,
       ),
     );
-    return rank;
+    return true;
   }
   public async getResults(
     page: number,

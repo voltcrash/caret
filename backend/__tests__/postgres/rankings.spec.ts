@@ -43,15 +43,17 @@ describe("SQL ranking parity", () => {
         timestamp,
       };
       await atomicUser("a", async () => {
-        expect(await board.addResult(entry, config)).toBe(1);
+        expect(await board.addResult(entry, config)).toBe(true);
       });
-      expect(await board.addResult({ ...entry, uid: "b" }, config)).toBe(1);
+      expect(await board.addResult({ ...entry, uid: "b" }, config)).toBe(true);
       const stageSpy = vi.spyOn(Mutation, "stage");
       try {
-        expect(await board.addResult({ ...entry, wpm: 90 }, config)).toBe(-1);
+        expect(await board.addResult({ ...entry, wpm: 90 }, config)).toBe(
+          false,
+        );
         expect(
           await board.addResult({ ...entry, uid: "c", wpm: 80 }, config),
-        ).toBe(-1);
+        ).toBe(false);
         expect(stageSpy).not.toHaveBeenCalled();
       } finally {
         stageSpy.mockRestore();
