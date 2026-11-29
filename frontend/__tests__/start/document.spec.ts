@@ -2,6 +2,11 @@ import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { getDefaultConfig } from "@caret/web-shared/config/default-config";
+import {
+  initialTypingCookie,
+  previewSettings,
+} from "../../src/ts/config/typing-preview-settings";
 import { icons } from "../../src/components/icons/data";
 import { createWorkerd } from "./workerd";
 
@@ -73,6 +78,7 @@ describe("Start document and response policy in workerd", () => {
     expect(response.headers.get("X-Caret-Build")).toBe(
       ((await version.json()) as { version: string }).version,
     );
+    expect(html).not.toContain("__caretEarlyTyping");
     expect(html).toContain("<noscript data-nosnippet>");
     expect(html).toContain('id="nocss"');
     expect(html).toContain("reinstallServiceWorker()");
@@ -94,6 +100,31 @@ describe("Start document and response policy in workerd", () => {
     const next = await mf.dispatchFetch("http://localhost:3000/leaderboards");
     expect(next.headers.get("Content-Security-Policy")).not.toBe(csp);
     await next.text();
+  });
+
+  it("preloads the saved language in the typing document", async () => {
+    const cookie = encodeURIComponent(
+      JSON.stringify({
+        version: 2,
+        seed: 1,
+        key: "a".repeat(64),
+        engineHash: "b".repeat(64),
+        words: ["bonjour"],
+        settings: {
+          ...previewSettings(getDefaultConfig()),
+          language: "french",
+        },
+      }),
+    );
+    const response = await mf.dispatchFetch("http://localhost:3000/", {
+      headers: { cookie: `${initialTypingCookie}=${cookie}` },
+    });
+    const html = await response.text();
+    expect(html).toMatch(
+      /<link[^>]+href="\/languages\/french\.json\?v=[a-f0-9]{16}"/,
+    );
+    expect(html).not.toContain('href="/languages/english.json?');
+    expect(html).toContain("__caretEarlyTyping");
   });
 
   it("serves the document fonts, icon and manifest", async () => {
