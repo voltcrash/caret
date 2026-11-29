@@ -50,4 +50,15 @@ describe("onKeydown synchronous preventDefault", () => {
     onKeydown(event);
     expect(event.defaultPrevented).toBe(true);
   });
+
+  it("prevents double-insert synchronously while a non-default layout is still loading", () => {
+    __testing.replaceConfig({ layout: "dvorak" });
+    const event = new KeyboardEvent("keydown", {
+      key: "a",
+      code: "KeyA",
+      cancelable: true,
+    });
+    onKeydown(event);
+    expect(event.defaultPrevented).toBe(true);
+  });
 });

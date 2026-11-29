@@ -5,6 +5,7 @@ import { getCharFromLayout } from "@caret/web-shared/layout-emulator";
 import { showErrorNotification } from "#shared/states/notifications.ts";
 import {
   inputLayoutObject,
+  isInputLayoutErrored,
   waitForInputLayout,
 } from "#features/typing/state/input-layout.ts";
 
@@ -23,13 +24,20 @@ function emulateFromLayout(
   });
 }
 
-/** Synchronously emulates when the layout is already loaded; returns undefined if still loading. */
+/**
+ * Synchronously emulates when the layout is ready; returns `undefined` while
+ * loading/refreshing, or `null` if the layout failed or no char maps.
+ */
 export function getCharFromEventSync(
   event: KeyboardEvent,
 ): string | null | undefined {
-  const layout = inputLayoutObject();
-  if (layout === undefined) return undefined;
   try {
+    if (isInputLayoutErrored()) {
+      showErrorNotification("Failed to emulate event");
+      return null;
+    }
+    const layout = inputLayoutObject();
+    if (layout === undefined) return undefined;
     return emulateFromLayout(layout, event);
   } catch (e) {
     showErrorNotification("Failed to emulate event", { error: e });

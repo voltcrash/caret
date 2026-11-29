@@ -23,7 +23,8 @@ import { Keycode } from "#shared/constants/keys.ts";
 import { wordsHaveTab } from "#shared/states/test.ts";
 import { setBailedOut } from "#features/typing/state/run-flags.ts";
 import {
-  keymapLayoutObject,
+  isKeymapLayoutErrored,
+  readyKeymapLayout,
   waitForKeymapLayout,
 } from "#features/typing/state/keymap.ts";
 
@@ -81,7 +82,7 @@ function handleOppositeShift(event: KeyboardEvent): void {
     peekConfig().keymapLayout !== "overrideSync"
   ) {
     const apply = (
-      keymapLayout: ReturnType<typeof keymapLayoutObject>,
+      keymapLayout: ReturnType<typeof readyKeymapLayout>,
     ): void => {
       if (keymapLayout === undefined) {
         showErrorNotification("Failed to load keymap layout");
@@ -94,9 +95,18 @@ function handleOppositeShift(event: KeyboardEvent): void {
           : ShiftTracker.isUsingOppositeShift(keycode),
       );
     };
-    const loaded = keymapLayoutObject();
-    if (loaded !== undefined) {
-      apply(loaded);
+    try {
+      if (isKeymapLayoutErrored()) {
+        showErrorNotification("Failed to load keymap layout");
+        return;
+      }
+      const loaded = readyKeymapLayout();
+      if (loaded !== undefined) {
+        apply(loaded);
+        return;
+      }
+    } catch {
+      showErrorNotification("Failed to load keymap layout");
       return;
     }
     void waitForKeymapLayout()
@@ -172,12 +182,20 @@ export function onKeydown(event: KeyboardEvent): void {
         void emulateInsertText({ data: emulatedChar, now });
         return;
       }
-    } else {
+    } else if (
+      !event.ctrlKey &&
+      !event.metaKey &&
+      !event.altKey &&
+      event.key.length === 1
+    ) {
+      // Prevent native physical-key insertion while layout JSON is still loading.
+      event.preventDefault();
       void getCharFromEvent(event).then((char) => {
         if (char !== null) {
           void emulateInsertText({ data: char, now });
         }
       });
+      return;
     }
   }
 

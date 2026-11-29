@@ -25,8 +25,13 @@ const inputLayout = createAppOwned(() =>
   }),
 );
 
-export const inputLayoutObject = (): LayoutObject | undefined =>
-  inputLayout()[0]();
+export const inputLayoutObject = (): LayoutObject | undefined => {
+  const [resource] = inputLayout();
+  return resource.state === "ready" ? resource() : undefined;
+};
+
+export const isInputLayoutErrored = (): boolean =>
+  inputLayout()[0].state === "errored";
 
 /** Resolves once the current input layout has loaded. */
 export async function waitForInputLayout(): Promise<LayoutObject> {
