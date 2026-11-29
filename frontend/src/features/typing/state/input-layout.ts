@@ -25,7 +25,8 @@ const inputLayout = createAppOwned(() =>
   }),
 );
 
-const inputLayoutObject = (): LayoutObject | undefined => inputLayout()[0]();
+export const inputLayoutObject = (): LayoutObject | undefined =>
+  inputLayout()[0]();
 
 /** Resolves once the current input layout has loaded. */
 export async function waitForInputLayout(): Promise<LayoutObject> {
