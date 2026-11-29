@@ -1,5 +1,6 @@
 import { createEffect, createRoot } from "solid-js";
 
+import { captureApplication, currentApplication } from "./application";
 import type { NavigateOptions } from "./navigate";
 import { showNoticeNotification } from "../ts/states/notifications";
 import {
@@ -21,14 +22,24 @@ function inTransition(): boolean {
  */
 export async function transitionSettled(timeoutMs = 3000): Promise<void> {
   if (!inTransition()) return;
+  const signal =
+    currentApplication() === undefined
+      ? undefined
+      : captureApplication().signal;
+  if (signal?.aborted) return;
   await new Promise<void>((resolve) => {
     createRoot((dispose) => {
+      let finished = false;
       const timer = setTimeout(done, timeoutMs);
       function done(): void {
+        if (finished) return;
+        finished = true;
         clearTimeout(timer);
+        signal?.removeEventListener("abort", done);
         dispose();
         resolve();
       }
+      signal?.addEventListener("abort", done, { once: true });
       createEffect(() => {
         if (!inTransition()) done();
       });
