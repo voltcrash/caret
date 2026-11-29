@@ -170,6 +170,9 @@ async function saveResultInternal(
   delete unhashed.hash;
   result.hash = await hashResult(result);
   const pendingHash = queuedHash ?? result.hash;
+  // Compress while IndexedDB persists the retry copy. Both finish before sending.
+  const encoding =
+    eventLog === undefined ? undefined : encodeEventLog(eventLog, result);
   if (!isRetrying) {
     try {
       await queue.add({
@@ -192,8 +195,7 @@ async function saveResultInternal(
       state.canRetry = false;
     }
   }
-  const encodedLog =
-    eventLog === undefined ? undefined : await encodeEventLog(eventLog, result);
+  const encodedLog = await encoding;
   if (!account.isCurrent()) return null;
 
   let response: OperationResult<OperationResponse<"results.add">>;
