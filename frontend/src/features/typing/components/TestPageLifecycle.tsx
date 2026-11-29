@@ -1,5 +1,6 @@
 import { onCleanup, onMount } from "solid-js";
 
+import { setTouchTypingFocus } from "#app/test-idle.client.ts";
 import { isInputElementFocused } from "#features/typing/input/input-element.ts";
 import { peekConfig } from "#shared/config/store.ts";
 import {
@@ -7,6 +8,7 @@ import {
   isTestActive,
   setTestFocusState,
 } from "#shared/states/test.ts";
+import { isCoarsePointer } from "#shared/utils/pointer.ts";
 
 import { bindInputListenersTo } from "../input/listeners";
 import * as Caret from "../runtime/caret";
@@ -17,12 +19,19 @@ export function TestPageLifecycle(props: { input: HTMLTextAreaElement }): null {
     let lostWindowFocus = false;
     const focus = (): void => {
       if (!isInputElementFocused()) return;
+      setTouchTypingFocus(isCoarsePointer());
       if (!getResultVisible() && peekConfig().showOutOfFocusWarning) {
         setTestFocusState("focused");
       }
       Caret.show(true);
     };
     const focusout = (): void => {
+      // Re-tapping the words blurs and refocuses synchronously to reopen the keyboard.
+      queueMicrotask(() => {
+        if (input.isConnected && document.activeElement !== input) {
+          setTouchTypingFocus(false);
+        }
+      });
       if (!isInputElementFocused()) setTestFocusState("unfocused");
       Caret.hide();
     };
@@ -58,6 +67,7 @@ export function TestPageLifecycle(props: { input: HTMLTextAreaElement }): null {
     window.addEventListener("focus", windowFocus);
     document.addEventListener("visibilitychange", visibilityChange);
     onCleanup(() => {
+      setTouchTypingFocus(false);
       input.removeEventListener("focus", focus);
       input.removeEventListener("focusout", focusout);
       window.removeEventListener("blur", windowBlur);
