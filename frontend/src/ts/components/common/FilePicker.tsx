@@ -14,7 +14,14 @@ export function openFilePicker(request: PickRequest): void {
 }
 function Picker(props: PickRequest & { cleanup: () => void }): JSXElement {
   const [ref, input] = useRef<HTMLInputElement>();
-  onMount(() => input()?.click());
+  onMount(() => {
+    const element = input();
+    if (element === undefined) return;
+    const onCancel = (): void => props.cleanup();
+    element.addEventListener("cancel", onCancel);
+    onCleanup(() => element.removeEventListener("cancel", onCancel));
+    element.click();
+  });
   return (
     <input
       aria-label="Choose file"

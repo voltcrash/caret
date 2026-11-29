@@ -1,10 +1,17 @@
 import { z, ZodType } from "zod";
 
 type ZodIssue = z.core.$ZodIssue;
+import { createAppOwned, currentApplication } from "#app/application.ts";
 import { isZodError } from "@caret/util/zod";
 import { showErrorNotification } from "../states/notifications";
 import { tryCatchSync } from "@caret/util/trycatch";
 import { parseWithSchema as parseJsonWithSchema } from "@caret/util/json";
+
+type CacheSlot<T> = {
+  cache?: T;
+  storageDirty: boolean;
+  serializedCache: string | undefined;
+};
 
 export class LocalStorageWithSchema<T> {
   private key: string;
@@ -14,9 +21,11 @@ export class LocalStorageWithSchema<T> {
     value: Record<string, unknown> | unknown[],
     zodIssues?: ZodIssue[],
   ) => T;
-  private cache?: T;
-  private storageDirty = false;
-  private serializedCache: string | undefined;
+  private appSlot: () => CacheSlot<T>;
+  private standaloneSlot: CacheSlot<T> = {
+    storageDirty: false,
+    serializedCache: undefined,
+  };
 
   constructor(options: {
     key: string;
@@ -31,6 +40,16 @@ export class LocalStorageWithSchema<T> {
     this.schema = options.schema;
     this.fallback = options.fallback;
     this.migrate = options.migrate;
+    this.appSlot = createAppOwned<CacheSlot<T>>(() => ({
+      storageDirty: false,
+      serializedCache: undefined,
+    }));
+  }
+
+  private slot(): CacheSlot<T> {
+    return currentApplication() === undefined
+      ? this.standaloneSlot
+      : this.appSlot();
   }
 
   /** A private copy callers may mutate. */
@@ -48,8 +67,9 @@ export class LocalStorageWithSchema<T> {
   }
 
   private load(): T {
-    if (this.cache !== undefined) {
-      return this.cache;
+    const slot = this.slot();
+    if (slot.cache !== undefined) {
+      return slot.cache;
     }
 
     console.debug(`LS ${this.key} Getting value from localStorage`);
@@ -57,16 +77,16 @@ export class LocalStorageWithSchema<T> {
       window.localStorage.getItem(this.key),
     );
     if (readError) {
-      this.storageDirty = true;
+      slot.storageDirty = true;
       console.error(`LS ${this.key} Storage unavailable: ${readError.message}`);
-      this.cache = this.fallback;
-      return this.cache;
+      slot.cache = this.fallback;
+      return slot.cache;
     }
 
     if (value === null) {
       console.debug(`LS ${this.key} No value found, returning fallback`);
-      this.cache = this.fallback;
-      return this.cache;
+      slot.cache = this.fallback;
+      return slot.cache;
     }
 
     let migrated = false;
@@ -80,14 +100,14 @@ export class LocalStorageWithSchema<T> {
             console.debug(
               `LS ${this.key} Migrating from old format to new format`,
             );
-            this.cache = this.migrate(oldData, zodIssues);
-            return structuredClone(this.cache);
+            slot.cache = this.migrate(oldData, zodIssues);
+            return structuredClone(slot.cache);
           } else {
             console.debug(
               `LS ${this.key} No migration function provided, returning fallback`,
             );
-            this.cache = this.fallback;
-            return structuredClone(this.cache);
+            slot.cache = this.fallback;
+            return structuredClone(slot.cache);
           }
         },
       }),
@@ -98,8 +118,8 @@ export class LocalStorageWithSchema<T> {
         `LS ${this.key} Failed to parse from localStorage: ${error.message}`,
       );
       this.repair(this.fallback);
-      this.cache = this.fallback;
-      return this.cache;
+      slot.cache = this.fallback;
+      return slot.cache;
     }
 
     if (migrated || parsed === this.fallback) {
@@ -108,15 +128,16 @@ export class LocalStorageWithSchema<T> {
     }
 
     console.debug(`LS ${this.key} Got value:`, parsed);
-    this.cache = parsed as T;
-    return this.cache;
+    slot.cache = parsed as T;
+    return slot.cache;
   }
 
   private repair(data: T): void {
+    const slot = this.slot();
     const { error } = tryCatchSync(() =>
       window.localStorage.setItem(this.key, JSON.stringify(data)),
     );
-    this.storageDirty = error !== null;
+    slot.storageDirty = error !== null;
     if (error) {
       console.error(
         `LS ${this.key} Repair could not be persisted: ${error.message}`,
@@ -126,17 +147,18 @@ export class LocalStorageWithSchema<T> {
 
   public set(data: T): boolean {
     try {
+      const slot = this.slot();
       console.debug(`LS ${this.key} Parsing to set in localStorage`);
       const parsed = this.schema.parse(data);
       const newValue = JSON.stringify(parsed);
-      this.serializedCache ??= JSON.stringify(this.cache);
-      if (newValue !== this.serializedCache || this.storageDirty) {
+      slot.serializedCache ??= JSON.stringify(slot.cache);
+      if (newValue !== slot.serializedCache || slot.storageDirty) {
         console.debug(`LS ${this.key} Setting in localStorage`);
-        this.cache = parsed;
-        this.serializedCache = newValue;
-        this.storageDirty = true;
+        slot.cache = parsed;
+        slot.serializedCache = newValue;
+        slot.storageDirty = true;
         window.localStorage.setItem(this.key, newValue);
-        this.storageDirty = false;
+        slot.storageDirty = false;
       }
       return true;
     } catch (e) {

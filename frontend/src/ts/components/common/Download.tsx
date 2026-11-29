@@ -19,7 +19,8 @@ export function Download(): JSXElement {
     setTarget({ url, filename: options.filename });
     link()?.click();
     setTarget({ url: "", filename: "" });
-    URL.revokeObjectURL(url);
+    // Defer revocation so the browser can start reading the blob URL after click.
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
   onMount(() => onCleanup(triggerDownload.bind(trigger)));
   return (

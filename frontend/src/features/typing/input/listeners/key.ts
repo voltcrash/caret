@@ -16,7 +16,7 @@ export function bindKeyListeners(inputEl: HTMLTextAreaElement): void {
     await onKeyup(event);
   });
 
-  useInputListener(inputEl, "keydown", async (event) => {
+  useInputListener(inputEl, "keydown", (event) => {
     if (isDebugLogging()) {
       console.debug("wordsInput event keydown", {
         event,
@@ -25,6 +25,6 @@ export function bindKeyListeners(inputEl: HTMLTextAreaElement): void {
       });
     }
 
-    await onKeydown(event);
+    onKeydown(event);
   });
 }

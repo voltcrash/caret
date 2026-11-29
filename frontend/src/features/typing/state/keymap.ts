@@ -66,6 +66,15 @@ const keymapLayout = createAppOwned(() =>
 export const keymapLayoutObject = (): LayoutObject | undefined =>
   keymapLayout()[0]();
 
+/** Synchronously returns the keymap layout only when settled in the ready state. */
+export const readyKeymapLayout = (): LayoutObject | undefined => {
+  const [resource] = keymapLayout();
+  return resource.state === "ready" ? resource() : undefined;
+};
+
+export const isKeymapLayoutErrored = (): boolean =>
+  keymapLayout()[0].state === "errored";
+
 /** Resolves once the current keymap layout has loaded. */
 export async function waitForKeymapLayout(): Promise<LayoutObject> {
   await keymapLayout()[1].promise;

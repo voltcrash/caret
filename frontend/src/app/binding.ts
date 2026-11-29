@@ -1,6 +1,9 @@
+import { createAppOwned, currentApplication } from "./application";
+
 /**
- * A handle a mounted component publishes to imperative callers. Only the value
- * that was bound can clear it, so a remount never loses a newer handle.
+ * A handle a mounted component publishes to imperative callers. Scoped to the
+ * mounted application so remounts and tests never inherit stale handles, and
+ * only the bound value can clear its own slot.
  */
 export type Binding<T> = {
   get: () => T | undefined;
@@ -11,17 +14,20 @@ export type Binding<T> = {
 };
 
 export function createBinding<T>(): Binding<T> {
-  const slot: { value?: T } = {};
+  const slot = createAppOwned(() => ({ value: undefined as T | undefined }));
   return {
-    get: () => slot.value,
+    get: () => (currentApplication() === undefined ? undefined : slot().value),
     require: (message) => {
-      if (slot.value === undefined) throw new Error(message);
-      return slot.value;
+      const value =
+        currentApplication() === undefined ? undefined : slot().value;
+      if (value === undefined) throw new Error(message);
+      return value;
     },
     bind: (value) => {
-      slot.value = value;
+      const entry = slot();
+      entry.value = value;
       return () => {
-        if (slot.value === value) delete slot.value;
+        if (entry.value === value) delete entry.value;
       };
     },
   };

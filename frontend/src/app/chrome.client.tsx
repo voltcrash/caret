@@ -31,7 +31,6 @@ import {
 } from "../ts/states/test";
 import { DevTools } from "./dev-tools.client";
 import { Modals } from "./modals.client";
-import { RouterNavigation } from "./navigation.client";
 import { isChromeReady, isStartupFinished } from "./startup";
 
 /**
@@ -114,7 +113,6 @@ function ChromeRuntime(props: {
   });
   return (
     <>
-      <RouterNavigation />
       <GlobalEvents />
       <HotkeyEvents />
       <BreakpointEvents />
