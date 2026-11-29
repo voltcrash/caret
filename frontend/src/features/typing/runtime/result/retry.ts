@@ -46,7 +46,8 @@ export async function retrySavingResult(): Promise<void> {
     }
     // Most sign-ins have nothing to retry. Load the submitter only for actual work.
     const { saveResult } = await import("./saving");
-    if (!account.isCurrent()) return;
+    // An online save can enqueue while storage or the submitter is loading.
+    if (!account.isCurrent() || pendingResultSaves() > 0) return;
     for (const entry of queue.entries()) {
       if (!account.isCurrent()) return;
       // The current test keeps its original online eligibility on retry.
