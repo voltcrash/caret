@@ -11,8 +11,6 @@ const createCaretAuthClient = () => {
   return createAuthClient({
     baseURL: authURL.href,
     basePath: authURL.pathname,
-    // The canonical session query already refreshes on every focus.
-    sessionOptions: { refetchOnWindowFocus: false },
     fetchOptions: {
       credentials: "include",
       ...(envConfig.devOffline
