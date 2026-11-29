@@ -119,3 +119,18 @@ it("allows forced sign-out to supersede an in-flight refresh", async () => {
   await expect(pendingRefresh).rejects.toThrow();
   expect(getAuthenticatedUser()).toBeNull();
 });
+
+it("completes a guest-to-user refresh even when the actor switches before query resolves", async () => {
+  setUserState(null);
+  requireApplication().queryClient.setQueryData<SessionState>(sessionKey, {
+    user: null,
+    signUpEnabled: false,
+  });
+  sessionRequest.mockImplementation(async () => {
+    // Mirrors AuthRuntime reacting to the fresh session before refreshSession resumes.
+    setUserState(user);
+    return { user, signUpEnabled: false };
+  });
+  await expect(refreshSession()).resolves.toEqual(user);
+  expect(getAuthenticatedUser()).toEqual(user);
+});

@@ -3,7 +3,7 @@ import type { SessionState, UiSession } from "@caret/schemas/auth-session";
 import { onCleanup } from "solid-js";
 
 import { captureAccount } from "../../app/account-scope";
-import { createAppOwned } from "../../app/application";
+import { captureApplication, createAppOwned } from "../../app/application";
 import { createBinding } from "../../app/binding";
 import { getQueryClient } from "../../data/queries";
 import type { SocialProvider } from "../auth-types";
@@ -67,7 +67,9 @@ export async function refreshSessionUnlocked(
 ): Promise<UiSession | null> {
   const state = sessionServiceState();
   const revision = ++state.revision;
-  const lease = captureAccount();
+  // A session refresh may legitimately change the active actor (e.g. guest -> signed-in)
+  // via AuthRuntime reacting to the query cache update; scope the lease to the app, not the prior actor.
+  const lease = captureApplication();
   const assertCurrent = (): void => {
     lease.assertCurrent();
     if (state.revision !== revision) {
