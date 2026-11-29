@@ -12,10 +12,10 @@ import * as ResultDal from "../../../src/dal/result";
 import * as UserDal from "../../../src/dal/user";
 import * as PublicDal from "../../../src/dal/public";
 import * as LogsDal from "../../../src/dal/logs";
-import * as WeeklyXpLeaderboardModule from "../../../src/services/weekly-xp-leaderboard";
-import { WeeklyXpLeaderboard } from "../../../src/services/weekly-xp-leaderboard";
-import * as DailyLeaderboards from "../../../src/utils/daily-leaderboards";
-import { DailyLeaderboard } from "../../../src/utils/daily-leaderboards";
+import * as WeeklyXpLeaderboardModule from "../../../src/dal/weekly-xp-leaderboard";
+import { WeeklyXpLeaderboard } from "../../../src/dal/weekly-xp-leaderboard";
+import * as DailyLeaderboards from "../../../src/dal/daily-leaderboards";
+import { DailyLeaderboard } from "../../../src/dal/daily-leaderboards";
 import { newId } from "../../../src/utils/id";
 import { enableRateLimitExpects } from "../../__testData__/rate-limit";
 import { DBResult } from "../../../src/utils/result";
@@ -365,8 +365,7 @@ describe("result controller test", () => {
       const resultIdString = result._id;
       const tagIds = [newId(), newId()];
       const partialUser = { tags: [] };
-      getResultMock.mockResolvedValue(result);
-      updateTagsMock.mockResolvedValue({} as any);
+      updateTagsMock.mockResolvedValue(result);
       getUserPartialMock.mockResolvedValue(partialUser as any);
       checkIfTagPbMock.mockResolvedValue([]);
 
@@ -384,7 +383,7 @@ describe("result controller test", () => {
       });
 
       expect(updateTagsMock).toHaveBeenCalledWith(uid, resultIdString, tagIds);
-      expect(getResultMock).toHaveBeenCalledWith(uid, resultIdString);
+      expect(getResultMock).not.toHaveBeenCalled();
       expect(getUserPartialMock).toHaveBeenCalledWith(uid, "update tags", [
         "tags",
       ]);
@@ -405,8 +404,7 @@ describe("result controller test", () => {
       const resultIdString = result._id;
       const tagIds = [newId(), newId()];
       const partialUser = { tags: [] };
-      getResultMock.mockResolvedValue(partialResult);
-      updateTagsMock.mockResolvedValue({} as any);
+      updateTagsMock.mockResolvedValue({ ...partialResult, tags: tagIds });
       getUserPartialMock.mockResolvedValue(partialUser as any);
       checkIfTagPbMock.mockResolvedValue([]);
 
@@ -424,7 +422,7 @@ describe("result controller test", () => {
       });
 
       expect(updateTagsMock).toHaveBeenCalledWith(uid, resultIdString, tagIds);
-      expect(getResultMock).toHaveBeenCalledWith(uid, resultIdString);
+      expect(getResultMock).not.toHaveBeenCalled();
       expect(getUserPartialMock).toHaveBeenCalledWith(uid, "update tags", [
         "tags",
       ]);
@@ -556,7 +554,7 @@ describe("result controller test", () => {
       userIncrementXpMock.mockResolvedValue();
       userUpdateTypingStatsMock.mockResolvedValue();
       weeklyXpAddResultMock.mockResolvedValue(true);
-      dailyAddResultMock.mockResolvedValue(-1);
+      dailyAddResultMock.mockResolvedValue(false);
     });
 
     it("should add result", async () => {
@@ -724,7 +722,7 @@ describe("result controller test", () => {
       expect((await request).status).toBe(200);
     });
     it("looks up daily and weekly ranks together after saving", async () => {
-      dailyAddResultMock.mockResolvedValue(3);
+      dailyAddResultMock.mockResolvedValue(true);
       let resolveDaily: (entry: any) => void = () => undefined;
       const dailyRank = vi
         .spyOn(DailyLeaderboard.prototype, "getRank")

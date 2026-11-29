@@ -12,9 +12,9 @@ const DEFAULT_OPTIONS: RequestAuthenticationOptions = {
 };
 
 /** A session younger than this may perform fresh-session operations. */
-export const FRESH_SESSION_MS = 60 * 1000;
+const FRESH_SESSION_MS = 60 * 1000;
 
-export function isPublicOperation(
+function isPublicOperation(
   options: RequestAuthenticationOptions = {},
 ): boolean {
   return (

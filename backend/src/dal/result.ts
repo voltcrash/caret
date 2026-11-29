@@ -78,16 +78,12 @@ export async function updateTags(
   uid: string,
   resultId: string,
   tags: string[],
-): Promise<{
-  acknowledged: boolean;
-  matchedCount: number;
-  modifiedCount: number;
-}> {
+): Promise<DBResult> {
   const allowed = new Set((await getTags(uid)).map((tag) => tag._id));
   if (tags.some((id) => !allowed.has(id))) {
     throw new ApiError(422, "One of the tag id's is not valid");
   }
-  await getResult(uid, resultId);
+  const result = await getResult(uid, resultId);
   await stage(
     statement(
       "UPDATE results SET data=jsonb_set(data,'{tags}',?::jsonb) WHERE id=? AND uid=?",
@@ -96,7 +92,7 @@ export async function updateTags(
       uid,
     ),
   );
-  return { acknowledged: true, matchedCount: 1, modifiedCount: 1 };
+  return { ...result, tags };
 }
 export async function getResult(uid: string, id: string): Promise<DBResult> {
   const row = (

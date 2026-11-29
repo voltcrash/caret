@@ -3,11 +3,11 @@ import { eq } from "drizzle-orm";
 import type { PreparedQuery, QueryResult } from "./query";
 import { users } from "./schema";
 import { database, encode, statement } from "./client";
-import { newId } from "../utils/id";
 import ApiError from "../utils/error";
-import { postgresError } from "./retry";
 import { commitBatch } from "./commit";
 import type { DBUser } from "../dal/user";
+
+class VersionConflictError extends Error {}
 
 type Draft = { uid: string; user: DBUser; statements: PreparedQuery[] };
 const drafts = new AsyncLocalStorage<Draft>();
@@ -56,7 +56,7 @@ function userStatement(user: DBUser, version: number): PreparedQuery {
   );
 }
 
-/** A PostgreSQL transaction is atomic. A CHECK guard makes stale reads roll back every write. */
+/** A PostgreSQL transaction is atomic. Updating the user row with its expected version rolls back every write when stale. */
 export async function atomicUser<T>(
   uid: string,
   action: () => Promise<T>,
@@ -96,20 +96,17 @@ export async function atomicUserWithReads<T>(
     };
     const result = await drafts.run(draft, action);
     const reads = readsFor(result);
-    const guard = newId();
     try {
-      const commit = await commitBatch([
-        statement(
-          "INSERT INTO mutation_guards(id,valid) VALUES (?,(SELECT count(*) FROM (SELECT uid FROM users WHERE uid=? AND version=? FOR UPDATE) AS current_user_version))",
-          guard,
-          uid,
-          row.version,
-        ),
-        userStatement(draft.user, row.version),
-        ...draft.statements,
-        statement("DELETE FROM mutation_guards WHERE id=?", guard),
-        ...reads,
-      ]);
+      const commit = await commitBatch(
+        [userStatement(draft.user, row.version), ...draft.statements, ...reads],
+        {
+          onResult: (index, queryResult) => {
+            if (index === 0 && queryResult.rowCount === 0) {
+              throw new VersionConflictError();
+            }
+          },
+        },
+      );
       return {
         result,
         reads:
@@ -118,8 +115,7 @@ export async function atomicUserWithReads<T>(
             : commit.results.slice(-reads.length),
       };
     } catch (error) {
-      const pg = postgresError(error);
-      if (pg?.code !== "23514" || pg.constraint !== "mutation_version") {
+      if (!(error instanceof VersionConflictError)) {
         throw error;
       }
     }

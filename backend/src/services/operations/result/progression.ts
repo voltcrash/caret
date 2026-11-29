@@ -1,13 +1,12 @@
 import * as ResultDAL from "../../../dal/result";
-import * as PublicDAL from "../../../dal/public";
 import { isDevEnvironment } from "../../../utils/misc";
 
 import { ApiResponse } from "../../../utils/api-response";
 import ApiError from "../../../utils/error";
 
-import { getDailyLeaderboard } from "../../../utils/daily-leaderboards";
+import { getDailyLeaderboard } from "../../../dal/daily-leaderboards";
 import * as UserDAL from "../../../dal/user";
-import * as WeeklyXpLeaderboard from "../../../services/weekly-xp-leaderboard";
+import * as WeeklyXpLeaderboard from "../../../dal/weekly-xp-leaderboard";
 import { canFunboxGetPb } from "../../../utils/pb";
 import { buildDbResult, resultAuditSummary } from "../../../utils/result";
 
@@ -15,16 +14,28 @@ import { addLog } from "../../../dal/logs";
 import { AddResultResponse } from "@caret/contracts/results";
 import { PostResultResponse } from "@caret/schemas/results";
 
-import { getCurrentDayTimestamp } from "@caret/util/date-and-time";
-
 import { getCachedConfiguration } from "../../../init/configuration";
 
+import type { Client } from "@caret/schemas/shared";
 import { qualifiesForRanked, type ValidatedSubmission } from "./context";
 import { calculateXp, type XpResult } from "./xp";
 import { reviewKeyTiming } from "./timing-review";
+
+export type PublicStatsUpdate = {
+  restartCount: number;
+  time: number;
+  client: Client | undefined;
+};
+
+export type ProgressionResult = {
+  response: AddResultResponse;
+  publicStats: PublicStatsUpdate;
+  dailyTop10Audit?: Record<string, unknown>;
+};
+
 export async function applyProgression(
   submission: ValidatedSubmission,
-): Promise<AddResultResponse> {
+): Promise<ProgressionResult> {
   const {
     context,
     uid,
@@ -72,11 +83,6 @@ export async function applyProgression(
     totalDurationTypedSeconds,
     completedEvent.client,
   );
-  await PublicDAL.updateStats(
-    completedEvent.restartCount,
-    totalDurationTypedSeconds,
-    completedEvent.client,
-  );
 
   const dailyLeaderboardsConfig = context.configuration.dailyLeaderboards;
   const dailyLeaderboard = getDailyLeaderboard(
@@ -88,7 +94,7 @@ export async function applyProgression(
     completedEvent.client,
   );
 
-  let dailyLeaderboardRank = -1;
+  let dailyLeaderboardEntered = false;
 
   const stopOnLetterTriggered =
     completedEvent.stopOnLetter && completedEvent.acc < 100;
@@ -114,7 +120,7 @@ export async function applyProgression(
     (await UserDAL.checkIfUserIsPremium(user.uid, user)) || undefined;
 
   if (dailyLeaderboard && validResultCriteria) {
-    dailyLeaderboardRank = await dailyLeaderboard.addResult(
+    dailyLeaderboardEntered = await dailyLeaderboard.addResult(
       {
         name: user.name,
         wpm: completedEvent.wpm,
@@ -128,22 +134,6 @@ export async function applyProgression(
       },
       dailyLeaderboardsConfig,
     );
-    if (
-      dailyLeaderboardRank >= 1 &&
-      dailyLeaderboardRank <= 10 &&
-      completedEvent.testDuration <= 120
-    ) {
-      const now = Date.now();
-      const reset = getCurrentDayTimestamp();
-      const limit = 6 * 60 * 60 * 1000;
-      if (now - reset >= limit) {
-        await addLog(
-          "daily_leaderboard_top_10_result",
-          resultAuditSummary(completedEvent),
-          uid,
-        );
-      }
-    }
   }
 
   const streak = offline
@@ -271,8 +261,9 @@ export async function applyProgression(
     streak,
   };
 
-  if (dailyLeaderboardRank !== -1) {
-    data.dailyLeaderboardRank = dailyLeaderboardRank;
+  if (dailyLeaderboardEntered) {
+    // Placeholder: the caller replaces it with the committed rank.
+    data.dailyLeaderboardRank = 0;
   }
 
   if (weeklyXpLeaderboardEntered) {
@@ -280,5 +271,16 @@ export async function applyProgression(
     data.weeklyXpLeaderboardRank = 0;
   }
 
-  return new ApiResponse("Result saved", data);
+  return {
+    response: new ApiResponse("Result saved", data),
+    publicStats: {
+      restartCount: completedEvent.restartCount,
+      time: totalDurationTypedSeconds,
+      client: completedEvent.client,
+    },
+    dailyTop10Audit:
+      dailyLeaderboardEntered && completedEvent.testDuration <= 120
+        ? resultAuditSummary(completedEvent)
+        : undefined,
+  };
 }

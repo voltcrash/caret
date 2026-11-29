@@ -73,10 +73,9 @@ describe("result PBs, rankings and progression with PostgreSQL", () => {
         ).first("wpm"),
       ).toBe(96);
       expect(
-        await statement(
-          "SELECT sum(count) AS n FROM user_activity WHERE uid=?",
-          account.uid,
-        ).first("n"),
+        Object.values(profile.testActivity ?? {})
+          .flat()
+          .reduce((sum: number, n) => sum + (n ?? 0), 0),
       ).toBe(3);
       expect(
         await statement(

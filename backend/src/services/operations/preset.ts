@@ -4,10 +4,13 @@ import {
   DeletePresetsParams,
   GetPresetResponse,
 } from "@caret/contracts/presets";
+import { migrateConfig } from "@caret/web-shared/config/migrate";
 import * as PresetDAL from "../../dal/preset";
 import { ApiResponse } from "../../utils/api-response";
-import { EditPresetRequest } from "@caret/schemas/presets";
+import { EditPresetRequest, PresetSchema } from "@caret/schemas/presets";
 import type { ServiceContext, OperationInput } from "../context";
+
+const PresetConfigSchema = PresetSchema.shape.config;
 
 export async function getPresets(
   context: ServiceContext,
@@ -15,10 +18,22 @@ export async function getPresets(
 ): Promise<GetPresetResponse> {
   const { uid } = context.actor;
 
-  const data = (await PresetDAL.getPresets(uid)).map((preset) => ({
-    ...preset,
-    uid: undefined,
-  }));
+  const data = (await PresetDAL.getPresets(uid)).map((preset) => {
+    const parsedConfig = PresetConfigSchema.safeParse(preset.config);
+    const config = parsedConfig.success
+      ? parsedConfig.data
+      : PresetConfigSchema.parse({
+          ...migrateConfig({ ...preset.config }),
+          ...(preset.config.tags !== undefined
+            ? { tags: preset.config.tags }
+            : {}),
+        });
+    return {
+      ...preset,
+      config,
+      uid: undefined,
+    };
+  });
 
   return new ApiResponse("Presets retrieved", data);
 }

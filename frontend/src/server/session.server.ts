@@ -1,12 +1,7 @@
 import "@tanstack/solid-start/server-only";
 import { readUiSession } from "@caret/backend/auth/ui-session";
-import { getCachedConfiguration } from "@caret/backend/configuration";
-import {
-  assertGoodAuthentication,
-  badAuthenticationPoints,
-  enforceLimit,
-} from "@caret/backend/policies/rate-limit";
-import { ROOT_LIMIT, SESSION_LIMIT } from "@caret/backend/rate-counter";
+import { enforceLimit } from "@caret/backend/policies/rate-limit";
+import { SESSION_LIMIT } from "@caret/backend/rate-counter";
 import { GUEST } from "@caret/backend/services/context";
 import {
   setResponseHeader,
@@ -15,28 +10,25 @@ import {
 import ApiError from "@caret/backend/errors";
 import type { SessionState } from "@caret/schemas/auth-session";
 import type { ServiceContext } from "./context.server";
+import { admitRequest } from "./operation.server";
 
 export async function readSessionState(
   request: ServiceContext,
 ): Promise<SessionState> {
   try {
-    const client = { ip: request.clientIp };
-    const gate = { actor: GUEST, client };
+    const gate = { actor: GUEST, client: { ip: request.clientIp } };
     // SSR reads share the document response; only a direct call owns headers.
     const header = request.rpc ? setResponseHeader : (): undefined => undefined;
-    // Independent gates run together; the session read waits for all of them.
-    const [configuration, badAuthentication] = await Promise.all([
-      getCachedConfiguration(),
-      badAuthenticationPoints(client.ip),
-      enforceLimit("root", ROOT_LIMIT, gate, header, false),
+    // Share request-wide admission across SSR calls while keeping the session limit parallel.
+    const [scope] = await Promise.all([
+      admitRequest(request),
       enforceLimit("auth.session", SESSION_LIMIT, gate, header, false),
     ]);
-    assertGoodAuthentication(configuration, badAuthentication);
     return {
       user: await readUiSession(request.request.headers),
       signUpEnabled:
-        configuration.users.signUp &&
-        !configuration.maintenance &&
+        scope.configuration.users.signUp &&
+        !scope.configuration.maintenance &&
         request.runtime.env.MAINTENANCE !== "true",
     };
   } catch (error) {

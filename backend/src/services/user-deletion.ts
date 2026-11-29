@@ -11,7 +11,9 @@ export async function deleteUserAccount(
   _configuration: Configuration,
 ): Promise<DeletedUserInfo | undefined> {
   if ((await readUser(uid)) === undefined) {
-    await commitBatch([statement("DELETE FROM auth_users WHERE id=?", uid)]);
+    await commitBatch([statement("DELETE FROM auth_users WHERE id=?", uid)], {
+      idempotent: true,
+    });
     return undefined;
   }
   return await atomicUser(uid, async () => {

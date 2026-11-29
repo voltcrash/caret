@@ -17,9 +17,9 @@ import {
   verifyEventLog,
 } from "../../../anticheat/index";
 import ResultStatusCodes from "../../../constants/result-status-codes";
-import { purgeUserFromDailyLeaderboards } from "../../../utils/daily-leaderboards";
+import { purgeUserFromDailyLeaderboards } from "../../../dal/daily-leaderboards";
 import * as UserDAL from "../../../dal/user";
-import * as WeeklyXpLeaderboard from "../../../services/weekly-xp-leaderboard";
+import * as WeeklyXpLeaderboard from "../../../dal/weekly-xp-leaderboard";
 
 import { addImportantLog, addLog } from "../../../dal/logs";
 import { AddResultRequest } from "@caret/contracts/results";

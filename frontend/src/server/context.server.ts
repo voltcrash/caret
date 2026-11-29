@@ -27,11 +27,10 @@ export function createServiceContext(
     clientIp: clientIp(request.headers, scope.env.MODE === "dev"),
     rpc,
     background: (task: Promise<unknown>): void => {
-      scope.execution?.waitUntil(
-        task.catch((error: unknown) =>
-          console.error("Background task failed", error),
-        ),
+      const handled = task.catch((error: unknown) =>
+        console.error("Background task failed", error),
       );
+      scope.execution?.waitUntil(handled);
     },
   };
 }

@@ -6,16 +6,19 @@ import type { RankingRow } from "../../../db/ranking";
 import ApiError from "../../../utils/error";
 
 import ResultStatusCodes from "../../../constants/result-status-codes";
-import { getDailyLeaderboard } from "../../../utils/daily-leaderboards";
+import { getDailyLeaderboard } from "../../../dal/daily-leaderboards";
 
-import * as WeeklyXpLeaderboard from "../../../services/weekly-xp-leaderboard";
+import * as WeeklyXpLeaderboard from "../../../dal/weekly-xp-leaderboard";
 
 import { AddResultRequest, AddResultResponse } from "@caret/contracts/results";
 
 import type { ServiceContext, OperationInput } from "../../context";
 
+import { getCurrentDayTimestamp } from "@caret/util/date-and-time";
+import { addLog } from "../../../dal/logs";
 import { validateSubmission } from "./validation";
-import { applyProgression } from "./progression";
+import { applyProgression, type PublicStatsUpdate } from "./progression";
+import * as PublicDAL from "../../../dal/public";
 import { getBySubmissionHash } from "../../../dal/result";
 import { storedSubmissionHashes } from "./identity";
 import { ApiResponse } from "../../../utils/api-response";
@@ -93,18 +96,26 @@ function rankReads(
   return reads;
 }
 
+type AtomicSubmissionOutcome = {
+  response: AddResultResponse;
+  publicStats?: PublicStatsUpdate;
+  dailyTop10Audit?: Record<string, unknown>;
+};
+
 export async function addResult(
   context: ServiceContext,
   input: OperationInput<undefined, AddResultRequest>,
 ): Promise<AddResultResponse> {
   const uid = context.actor.uid;
   let ranks: RankRead[] = [];
-  const { result: response, reads } = await atomicUserWithReads(
+  const { result: outcome, reads } = await atomicUserWithReads(
     uid,
     async () => await addResultAtomic(context, input),
-    (outcome) => {
+    (result) => {
       ranks =
-        outcome instanceof ApiError ? [] : rankReads(context, input, outcome);
+        result instanceof ApiError
+          ? []
+          : rankReads(context, input, result.response);
       // Ranks read in the committing batch see its writes: no extra trip.
       return ranks.map(({ query }) => query);
     },
@@ -117,7 +128,19 @@ export async function addResult(
   });
   // Rejections before progression may commit their audit/strike writes. Throw
   // only after that batch succeeds; thrown errors inside atomicUser roll back.
-  if (response instanceof ApiError) throw response;
+  if (outcome instanceof ApiError) throw outcome;
+  const { response, publicStats } = outcome;
+  if (publicStats !== undefined) {
+    // Best-effort post-commit increment (no write receipt) so the global counter
+    // neither double-counts on retry nor adds cross-user row locks to user commits.
+    context.background(
+      PublicDAL.updateStats(
+        publicStats.restartCount,
+        publicStats.time,
+        publicStats.client,
+      ),
+    );
+  }
   if (reads !== undefined) {
     ranks.forEach(({ apply }, index) => {
       apply((reads[index]?.results[0] as RankingRow | undefined) ?? null);
@@ -126,13 +149,29 @@ export async function addResult(
     // Recovered acknowledgement: read the committed ranks together.
     await Promise.all(ranks.map(async ({ read }) => await read()));
   }
+  const committedDailyRank = response.data.dailyLeaderboardRank;
+  if (
+    committedDailyRank !== undefined &&
+    committedDailyRank >= 1 &&
+    committedDailyRank <= 10 &&
+    outcome.dailyTop10Audit !== undefined
+  ) {
+    const now = Date.now();
+    const reset = getCurrentDayTimestamp();
+    const limit = 6 * 60 * 60 * 1000;
+    if (now - reset >= limit) {
+      context.background(
+        addLog("daily_leaderboard_top_10_result", outcome.dailyTop10Audit, uid),
+      );
+    }
+  }
   return response;
 }
 
 async function addResultAtomic(
   context: ServiceContext,
   input: OperationInput<undefined, AddResultRequest>,
-): Promise<AddResultResponse | ApiError> {
+): Promise<AtomicSubmissionOutcome | ApiError> {
   if (input.body.acknowledgeDuplicate) {
     // Server-computed hashes only: the client hash is not verified yet.
     const saved = await getBySubmissionHash(
@@ -140,17 +179,19 @@ async function addResultAtomic(
       storedSubmissionHashes(input.body.result, context.actor.uid),
     );
     if (saved !== undefined) {
-      return new ApiResponse("Result already saved", {
-        verification: saved.verification,
-        insertedId: saved._id,
-        isPb: saved.isPb ?? false,
-        tagPbs: [],
-        xp: 0,
-        dailyXpBonus: false,
-        xpBreakdown: {},
-        streak: 0,
-        alreadySaved: true,
-      });
+      return {
+        response: new ApiResponse("Result already saved", {
+          verification: saved.verification,
+          insertedId: saved._id,
+          isPb: saved.isPb ?? false,
+          tagPbs: [],
+          xp: 0,
+          dailyXpBonus: false,
+          xpBreakdown: {},
+          streak: 0,
+          alreadySaved: true,
+        }),
+      };
     }
   }
   const validated = await validateSubmission(context, input);
