@@ -31,10 +31,11 @@ describe("animateAsync", () => {
     expect(animation?.pending).toBe(false);
     expect(typeof animation?.startTime).toBe("number");
 
-    await new Promise<void>((resolve) =>
-      requestAnimationFrame(() => resolve()),
-    );
-    expect(parseFloat(getComputedStyle(element).opacity)).toBeLessThan(1);
+    await expect
+      .poll(() => parseFloat(getComputedStyle(element).opacity), {
+        timeout: 500,
+      })
+      .toBeLessThan(1);
 
     animation?.finish();
     await pending;

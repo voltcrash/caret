@@ -138,7 +138,15 @@ switch (process.argv[2]) {
       );
       break;
     }
-    const bindingVersion = "0.2.130";
+    const cargoToml = readFileSync(resolve(root, "Cargo.toml"), "utf8");
+    const bindingVersion = /^wasm-bindgen\s*=\s*"=?([^"]+)"/m.exec(
+      cargoToml,
+    )?.[1];
+    if (bindingVersion === undefined) {
+      throw new Error(
+        "Unable to read pinned wasm-bindgen version from Cargo.toml",
+      );
+    }
     const installed = spawnSync("wasm-bindgen", ["--version"], {
       encoding: "utf8",
     });
@@ -192,14 +200,36 @@ switch (process.argv[2]) {
         // Audit has no retained handles. Permit replacing a trapped instance;
         // browser session bindings must never reset beneath live handles.
         const glue = resolve(staging, "audit.js");
+        const glueSource = readFileSync(glue, "utf8");
+        if (!/\blet\b[^;]*\bwasm\b/.test(glueSource)) {
+          throw new Error(
+            "Generated audit.js no longer declares mutable `wasm`",
+          );
+        }
+        const cachedMemories = [
+          ...new Set(
+            [
+              ...glueSource.matchAll(/\blet\s+(cached[A-Za-z0-9_]*Memory0)\b/g),
+            ].map((match) => match[1]),
+          ),
+        ];
+        if (cachedMemories.length === 0) {
+          throw new Error(
+            "Generated audit.js no longer declares cached*Memory0 bindings",
+          );
+        }
+        const resetStatements = [
+          "wasm = undefined;",
+          ...cachedMemories.map((binding) => `${binding} = null;`),
+        ].join(" ");
         writeFileSync(
           glue,
-          `${readFileSync(glue, "utf8")}\nexport function resetBindings() { wasm = undefined; cachedUint8ArrayMemory0 = null; }\n`,
+          `${glueSource}\nexport function isInitialized() { return wasm !== undefined; }\nexport function resetBindings() { ${resetStatements} }\n`,
         );
         const declarations = resolve(staging, "audit.d.ts");
         writeFileSync(
           declarations,
-          `${readFileSync(declarations, "utf8")}\nexport function resetBindings(): void;\n`,
+          `${readFileSync(declarations, "utf8")}\nexport function isInitialized(): boolean;\nexport function resetBindings(): void;\n`,
         );
       }
       run(process.execPath, [

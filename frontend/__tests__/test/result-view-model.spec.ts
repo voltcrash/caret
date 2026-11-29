@@ -258,12 +258,18 @@ describe("result view model", () => {
       ]);
     });
 
-    it("allows higher wpm for words 10", () => {
-      const stats = buildResultStats(
+    it("allows higher wpm for words 10 and flags words 25 above 350", () => {
+      const words10 = buildResultStats(
         completedEvent({ mode: "words", mode2: "10", wpm: 400, rawWpm: 400 }),
         options({ testInvalid: true }),
       );
-      expect(stats.other).toEqual(["invalid"]);
+      expect(words10.other).toEqual(["invalid"]);
+
+      const words25 = buildResultStats(
+        completedEvent({ mode: "words", mode2: "25", wpm: 400, rawWpm: 400 }),
+        options({ testInvalid: true }),
+      );
+      expect(words25.other).toEqual(["invalid (wpm,raw)"]);
     });
   });
 

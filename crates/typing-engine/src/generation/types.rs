@@ -17,12 +17,7 @@ pub struct Language {
 }
 
 pub type GenerationConfig = crate::Config;
-
-#[derive(Clone, Debug, Deserialize, TS)]
-pub struct CustomLimit {
-    pub mode: String,
-    pub value: f64,
-}
+pub type CustomLimit = crate::results::Limit;
 
 #[derive(Clone, Debug, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]

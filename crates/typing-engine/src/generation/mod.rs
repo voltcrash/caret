@@ -28,7 +28,7 @@ pub struct Generator {
     repeating: bool,
     generated: usize,
     punctuation: crate::punctuation::Punctuation,
-    rules: crate::language_rules::LanguageRules,
+    rules: &'static crate::language_rules::LanguageRules,
     arrows: crate::generated_funboxes::Arrows,
     pseudolang: Option<crate::generated_funboxes::Pseudolang>,
     pub weak_spot: crate::weak_spot::WeakSpot,
@@ -58,10 +58,7 @@ impl Generator {
         self.repeating
     }
     pub fn custom_limit(&self) -> Option<crate::results::Limit> {
-        self.custom.as_ref().map(|custom| crate::results::Limit {
-            mode: custom.limit.mode.clone(),
-            value: custom.limit.value,
-        })
+        self.custom.as_ref().map(|custom| custom.limit.clone())
     }
     pub fn new(
         config: GenerationConfig,
@@ -291,7 +288,7 @@ impl Generator {
             repeating: false,
             generated: 0,
             punctuation: crate::punctuation::Punctuation::default(),
-            rules: crate::language_rules::LanguageRules::new()?,
+            rules: crate::language_rules::LanguageRules::global(),
             arrows: crate::generated_funboxes::Arrows::default(),
             pseudolang: None,
             weak_spot: crate::weak_spot::WeakSpot::default(),

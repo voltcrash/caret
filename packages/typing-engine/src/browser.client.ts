@@ -72,25 +72,21 @@ import type { PolicyResponse } from "../generated/types/PolicyResponse";
 export type { PolicyQuery, PolicyResponse };
 import type { Random } from "../generated/types/Random";
 export type { Random };
-const BINDING_VERSION = 1;
+import { versions } from "./versions";
 
 export { encodeText, decodeText, toEngineLog, toWebLog } from "./text";
 import { encodeText } from "./text";
 
 let warmedModule: Promise<WebAssembly.Module> | undefined;
 
-async function compileWasm(signal?: AbortSignal): Promise<WebAssembly.Module> {
-  signal?.throwIfAborted();
-  const response = await fetch(wasmUrl, { signal });
+async function compileWasm(): Promise<WebAssembly.Module> {
+  const response = await fetch(wasmUrl);
   if (!response.ok) {
     throw new Error(`Typing engine download failed: ${response.status}`);
   }
-  const compiled =
-    typeof WebAssembly.compileStreaming === "function"
-      ? await WebAssembly.compileStreaming(response)
-      : await WebAssembly.compile(await response.arrayBuffer());
-  signal?.throwIfAborted();
-  return compiled;
+  return typeof WebAssembly.compileStreaming === "function"
+    ? await WebAssembly.compileStreaming(response)
+    : await WebAssembly.compile(await response.arrayBuffer());
 }
 
 /** Begin downloading and compiling Wasm early; failures clear so retries stay fresh. */
@@ -117,38 +113,32 @@ export async function loadEngine(signal?: AbortSignal): Promise<{
   // Compile asynchronously, then use wasm-bindgen's synchronous guard. Two
   // concurrent async initializers could otherwise replace memory under handles.
   signal?.throwIfAborted();
-  const pending = warmedModule;
-  warmedModule = undefined;
-  let compiled: WebAssembly.Module;
-  if (pending !== undefined) {
-    compiled = await new Promise<WebAssembly.Module>((resolve, reject) => {
-      const abortError = (): Error =>
-        signal?.reason instanceof Error
-          ? signal.reason
-          : new DOMException("Aborted", "AbortError");
-      if (signal?.aborted) {
-        reject(abortError());
-        return;
-      }
-      const onAbort = (): void => reject(abortError());
-      signal?.addEventListener("abort", onAbort, { once: true });
-      pending.then(
-        (mod) => {
-          signal?.removeEventListener("abort", onAbort);
-          resolve(mod);
-        },
-        (error: unknown) => {
-          signal?.removeEventListener("abort", onAbort);
-          reject(error instanceof Error ? error : new Error(String(error)));
-        },
-      );
-    });
-  } else {
-    compiled = await compileWasm(signal);
-  }
+  const pending = warmupEngineWasm();
+  const compiled = await new Promise<WebAssembly.Module>((resolve, reject) => {
+    const abortError = (): Error =>
+      signal?.reason instanceof Error
+        ? signal.reason
+        : new DOMException("Aborted", "AbortError");
+    if (signal?.aborted) {
+      reject(abortError());
+      return;
+    }
+    const onAbort = (): void => reject(abortError());
+    signal?.addEventListener("abort", onAbort, { once: true });
+    pending.then(
+      (mod) => {
+        signal?.removeEventListener("abort", onAbort);
+        resolve(mod);
+      },
+      (error: unknown) => {
+        signal?.removeEventListener("abort", onAbort);
+        reject(error instanceof Error ? error : new Error(String(error)));
+      },
+    );
+  });
   signal?.throwIfAborted();
   const module = initSync({ module: compiled });
-  if (binding_version() !== BINDING_VERSION) {
+  if (binding_version() !== versions.binding) {
     throw new EngineFailure({
       code: "bindingMismatch",
       message: "Typing engine binding version mismatch",
@@ -221,7 +211,7 @@ export class BrowserSession {
           new WasmSession(
             JSON.stringify(config),
             JSON.stringify(words),
-            BINDING_VERSION,
+            versions.binding,
           ),
       );
   }
@@ -326,7 +316,7 @@ export function benchmarkBoundary(): { jsonMs: number[] } {
 
 export class BrowserContent {
   private handle: WasmContent | undefined = invoke(
-    () => new WasmContent(BINDING_VERSION),
+    () => new WasmContent(versions.binding),
   );
   private live(): WasmContent {
     if (this.handle === undefined) {
@@ -459,7 +449,7 @@ export class BrowserReplay {
   private handle: WasmReplay | undefined;
   constructor(log: Log, zen: boolean) {
     this.handle = invoke(
-      () => new WasmReplay(JSON.stringify(log), zen, BINDING_VERSION),
+      () => new WasmReplay(JSON.stringify(log), zen, versions.binding),
     );
   }
   private live(): WasmReplay {

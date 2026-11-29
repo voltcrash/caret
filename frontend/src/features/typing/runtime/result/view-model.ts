@@ -184,20 +184,12 @@ function buildOther(
   if (options.testInvalid) {
     let invalid = "invalid";
     const extra: string[] = [];
-    if (
-      result.wpm < 0 ||
-      (result.wpm > 350 && result.mode !== "words" && result.mode2 !== "10") ||
-      (result.wpm > 420 && result.mode === "words" && result.mode2 === "10")
-    ) {
+    const speedLimit =
+      result.mode === "words" && result.mode2 === "10" ? 420 : 350;
+    if (result.wpm < 0 || result.wpm > speedLimit) {
       extra.push("wpm");
     }
-    if (
-      result.rawWpm < 0 ||
-      (result.rawWpm > 350 &&
-        result.mode !== "words" &&
-        result.mode2 !== "10") ||
-      (result.rawWpm > 420 && result.mode === "words" && result.mode2 === "10")
-    ) {
+    if (result.rawWpm < 0 || result.rawWpm > speedLimit) {
       extra.push("raw");
     }
     if (result.acc < 75 || result.acc > 100) {

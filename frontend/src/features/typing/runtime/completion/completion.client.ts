@@ -174,7 +174,15 @@ export function createCompletion(
       },
     });
     const afkDetected = validity.afk;
-    const invalidReason = validity.reason as InvalidResultReason | null;
+    const bailedOutTooShort =
+      bailedOut &&
+      (completedEvent.mode === "time" ||
+        completedEvent.mode === "words" ||
+        completedEvent.mode === "custom") &&
+      completedEvent.testDuration < 15;
+    const invalidReason =
+      (validity.reason as InvalidResultReason | null) ??
+      (bailedOutTooShort ? "too short" : null);
     const tooShort = invalidReason === "too short";
     if (invalidReason === "failed") {
       showNoticeNotification(`Test failed - ${failReason}`, {

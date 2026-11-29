@@ -2,7 +2,7 @@
 //! use JS Array.from code-point iteration, including its indexing mismatch.
 use crate::{
     Text,
-    stats::{Log, input, text, word_index},
+    stats::{Log, input_value, text, word_index},
 };
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -78,6 +78,21 @@ pub fn words(log: &Log, zen: bool) -> Vec<Text> {
     }
 }
 pub fn steps(log: &Log, zen: bool) -> Vec<Step> {
+    let mut final_inputs: Vec<Option<Text>> = if zen {
+        vec![]
+    } else {
+        vec![None; log.context.target_words.len()]
+    };
+    if !zen {
+        for event in &log.events {
+            if event.kind == "input"
+                && let Some(index) = word_index(event)
+                && index < final_inputs.len()
+            {
+                final_inputs[index] = Some(input_value(&event.data));
+            }
+        }
+    }
     let mut steps = vec![];
     let mut previous = None;
     for event in &log.events {
@@ -91,13 +106,9 @@ pub fn steps(log: &Log, zen: bool) -> Vec<Step> {
             && previous != index
         {
             let action = if index > previous {
-                let events: Vec<_> = log
-                    .events
-                    .iter()
-                    .filter(|e| word_index(e) == Some(previous))
-                    .collect();
-                let typed = input(&events);
-                if zen || log.context.target_words.get(previous) == Some(&typed) {
+                let typed = final_inputs.get(previous).and_then(|value| value.as_ref());
+                let target = log.context.target_words.get(previous);
+                if zen || target.is_some_and(|t| typed.map_or(t.is_empty(), |v| v == t)) {
                     Action::SubmitCorrectWord
                 } else {
                     Action::SubmitErrorWord

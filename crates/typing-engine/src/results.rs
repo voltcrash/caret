@@ -241,9 +241,12 @@ pub fn invalid_reason(log: &Log, input: &Validity) -> Option<&'static str> {
         return Some("repeated");
     }
     let invalid_speed = |speed: f64| {
-        speed < 0.0
-            || (speed > 350.0 && mode != "words" && result.mode2 != "10")
-            || (speed > 420.0 && mode == "words" && result.mode2 == "10")
+        let limit = if mode == "words" && result.mode2 == "10" {
+            420.0
+        } else {
+            350.0
+        };
+        speed < 0.0 || speed > limit
     };
     if invalid_speed(result.wpm) {
         return Some("wpm");

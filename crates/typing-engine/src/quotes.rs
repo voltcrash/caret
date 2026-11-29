@@ -253,13 +253,7 @@ impl Quotes {
     }
 }
 pub fn remove_language_size(language: &str) -> String {
-    let mut parts: Vec<_> = language.split('_').collect();
-    if parts.last().is_some_and(|part| {
-        part.ends_with('k') && part[..part.len() - 1].chars().all(|c| c.is_ascii_digit())
-    }) {
-        parts.pop();
-    }
-    parts.join("_")
+    crate::text::base_language(language).to_string()
 }
 fn normalize(text: Text) -> Text {
     let mut units = vec![];
@@ -284,14 +278,13 @@ fn normalize(text: Text) -> Text {
         }
         index += 1;
     }
-    let whitespace = |unit: &u16| matches!(*unit, 9..=13 | 32 | 0xa0 | 0x1680 | 0x2000..=0x200a | 0x2028 | 0x2029 | 0x202f | 0x205f | 0x3000 | 0xfeff);
     let start = units
         .iter()
-        .position(|unit| !whitespace(unit))
+        .position(|unit| !crate::text::js_whitespace(*unit))
         .unwrap_or(units.len());
     let end = units
         .iter()
-        .rposition(|unit| !whitespace(unit))
+        .rposition(|unit| !crate::text::js_whitespace(*unit))
         .map_or(start, |index| index + 1);
     Text(units[start..end].to_vec())
 }

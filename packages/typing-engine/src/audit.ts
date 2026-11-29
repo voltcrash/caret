@@ -2,8 +2,10 @@ import {
   initSync,
   binding_version,
   audit as rawAudit,
+  isInitialized,
   resetBindings,
 } from "../generated/audit.js";
+import { versions } from "./versions";
 import type { AuditQuery } from "../generated/types/AuditQuery";
 import type { AuditResponse } from "../generated/types/AuditResponse";
 import type { ChallengeResult } from "../generated/types/ChallengeResult";
@@ -35,8 +37,6 @@ export type {
 /** The grid key timings sit on, when there is one. */
 export type QuantumFit = Quantum | null;
 
-const BINDING_VERSION = 1;
-
 type Answer<O extends AuditQuery["op"]> = Extract<
   AuditResponse,
   { op: O }
@@ -65,7 +65,7 @@ export type Audit = {
  */
 export function createAudit(module: WebAssembly.Module): Audit {
   initSync({ module });
-  if (binding_version() !== BINDING_VERSION) {
+  if (binding_version() !== versions.binding) {
     throw new EngineFailure({
       code: "bindingMismatch",
       message: "Typing audit binding version mismatch",
@@ -73,9 +73,9 @@ export function createAudit(module: WebAssembly.Module): Audit {
     });
   }
   const query = <Q extends AuditQuery>(input: Q): Answer<Q["op"]> => {
-    // Audit has no retained handles. Every entry can recreate an instance
-    // after any audit operation traps, including review/statistics calls.
-    initSync({ module });
+    // Audit has no retained handles. Recreate an instance only after a trap
+    // or external resetBindings() cleared the Wasm module binding.
+    if (!isInitialized()) initSync({ module });
     try {
       return invoke(
         () =>

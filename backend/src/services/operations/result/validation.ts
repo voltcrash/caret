@@ -8,6 +8,7 @@ import Logger from "../../../utils/logger";
 import ApiError from "../../../utils/error";
 import { isTestTooShort } from "../../../utils/validation";
 import {
+  TELEMETRY_CUTOFF_SECONDS,
   getResultFailure,
   getKeyDataFailure,
   getBotFailure,
@@ -339,7 +340,7 @@ export async function validateSubmission(
   // The fixed-timing signature is independent of the selected test mode.
   if (
     completedEvent.wpm > context.configuration.anticheat.botCheckMinWpm &&
-    completedEvent.testDuration < 122 &&
+    completedEvent.testDuration <= TELEMETRY_CUTOFF_SECONDS &&
     (user.verified === false || user.verified === undefined) &&
     user.lbOptOut !== true
   ) {
