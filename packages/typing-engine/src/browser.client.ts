@@ -79,18 +79,14 @@ import { encodeText } from "./text";
 
 let warmedModule: Promise<WebAssembly.Module> | undefined;
 
-async function compileWasm(signal?: AbortSignal): Promise<WebAssembly.Module> {
-  signal?.throwIfAborted();
-  const response = await fetch(wasmUrl, { signal });
+async function compileWasm(): Promise<WebAssembly.Module> {
+  const response = await fetch(wasmUrl);
   if (!response.ok) {
     throw new Error(`Typing engine download failed: ${response.status}`);
   }
-  const compiled =
-    typeof WebAssembly.compileStreaming === "function"
-      ? await WebAssembly.compileStreaming(response)
-      : await WebAssembly.compile(await response.arrayBuffer());
-  signal?.throwIfAborted();
-  return compiled;
+  return typeof WebAssembly.compileStreaming === "function"
+    ? await WebAssembly.compileStreaming(response)
+    : await WebAssembly.compile(await response.arrayBuffer());
 }
 
 /** Begin downloading and compiling Wasm early; failures clear so retries stay fresh. */
