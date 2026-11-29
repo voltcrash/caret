@@ -695,7 +695,8 @@ test("owned Wasm loading retries failed downloads and preserves concurrent handl
     intact: true,
     rejected: true,
   });
-  expect(downloads).toBe(6);
+  // 1 aborted attempt + 1 shared download across concurrent loadEngine() callers.
+  expect(downloads).toBe(2);
 });
 
 test("browser Wasm preserves learning, pace clocks and language normalization", async ({
