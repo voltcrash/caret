@@ -9,8 +9,8 @@ import {
 import { setup } from "../../__testData__/controller-test";
 import { newId } from "../../../src/utils/id";
 import * as LeaderboardDal from "../../../src/dal/leaderboards";
-import * as DailyLeaderboards from "../../../src/utils/daily-leaderboards";
-import * as WeeklyXpLeaderboard from "../../../src/services/weekly-xp-leaderboard";
+import * as DailyLeaderboards from "../../../src/dal/daily-leaderboards";
+import * as WeeklyXpLeaderboard from "../../../src/dal/weekly-xp-leaderboard";
 import * as Configuration from "../../../src/init/configuration";
 import { XpLeaderboardEntry } from "@caret/schemas/leaderboards";
 

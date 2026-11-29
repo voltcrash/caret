@@ -6,9 +6,9 @@ import type { RankingRow } from "../../../db/ranking";
 import ApiError from "../../../utils/error";
 
 import ResultStatusCodes from "../../../constants/result-status-codes";
-import { getDailyLeaderboard } from "../../../utils/daily-leaderboards";
+import { getDailyLeaderboard } from "../../../dal/daily-leaderboards";
 
-import * as WeeklyXpLeaderboard from "../../../services/weekly-xp-leaderboard";
+import * as WeeklyXpLeaderboard from "../../../dal/weekly-xp-leaderboard";
 
 import { AddResultRequest, AddResultResponse } from "@caret/contracts/results";
 

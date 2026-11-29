@@ -2,8 +2,8 @@ import type { Client } from "@caret/schemas/shared";
 import { ApiResponse } from "../../utils/api-response";
 import * as LeaderboardsDAL from "../../dal/leaderboards";
 import ApiError from "../../utils/error";
-import * as DailyLeaderboards from "../../utils/daily-leaderboards";
-import * as WeeklyXpLeaderboard from "../../services/weekly-xp-leaderboard";
+import * as DailyLeaderboards from "../../dal/daily-leaderboards";
+import * as WeeklyXpLeaderboard from "../../dal/weekly-xp-leaderboard";
 import {
   DailyLeaderboardQuery,
   GetDailyLeaderboardQuery,

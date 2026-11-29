@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vite-plus/test";
 import { BASE_CONFIGURATION } from "../../src/constants/base-configuration";
-import { getDailyLeaderboard } from "../../src/utils/daily-leaderboards";
+import { getDailyLeaderboard } from "../../src/dal/daily-leaderboards";
 
 describe("getDailyLeaderboard", () => {
   const config = BASE_CONFIGURATION.dailyLeaderboards;

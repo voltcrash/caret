@@ -4,9 +4,9 @@ import { isDevEnvironment } from "../../../utils/misc";
 import { ApiResponse } from "../../../utils/api-response";
 import ApiError from "../../../utils/error";
 
-import { getDailyLeaderboard } from "../../../utils/daily-leaderboards";
+import { getDailyLeaderboard } from "../../../dal/daily-leaderboards";
 import * as UserDAL from "../../../dal/user";
-import * as WeeklyXpLeaderboard from "../../../services/weekly-xp-leaderboard";
+import * as WeeklyXpLeaderboard from "../../../dal/weekly-xp-leaderboard";
 import { canFunboxGetPb } from "../../../utils/pb";
 import { buildDbResult, resultAuditSummary } from "../../../utils/result";
 

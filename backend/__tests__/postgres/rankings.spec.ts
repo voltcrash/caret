@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import { createTestRuntime, seedUser } from "./helpers";
 import { withRuntime } from "../../src/runtime/env";
-import { DailyLeaderboard } from "../../src/utils/daily-leaderboards";
-import { WeeklyXpLeaderboard } from "../../src/services/weekly-xp-leaderboard";
+import { DailyLeaderboard } from "../../src/dal/daily-leaderboards";
+import { WeeklyXpLeaderboard } from "../../src/dal/weekly-xp-leaderboard";
 import { BASE_CONFIGURATION } from "../../src/constants/base-configuration";
 import { statement } from "../../src/db/client";
 import * as Mutation from "../../src/db/mutation";

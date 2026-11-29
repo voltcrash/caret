@@ -1,4 +1,4 @@
-import { matchesAPattern, kogascore, omit } from "./misc";
+import { matchesAPattern, kogascore, omit } from "../utils/misc";
 import type {
   Configuration,
   ValidModeRule,

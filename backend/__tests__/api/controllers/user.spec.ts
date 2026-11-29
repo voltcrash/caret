@@ -16,7 +16,7 @@ import * as UserDal from "../../../src/dal/user";
 import * as AuthUtils from "../../../src/utils/auth";
 import * as BlocklistDal from "../../../src/dal/blocklist";
 import * as ReportDal from "../../../src/dal/report";
-import * as DailyLeaderboards from "../../../src/utils/daily-leaderboards";
+import * as DailyLeaderboards from "../../../src/dal/daily-leaderboards";
 import * as LeaderboardDal from "../../../src/dal/leaderboards";
 import * as Captcha from "../../../src/utils/captcha";
 import * as LogDal from "../../../src/dal/logs";

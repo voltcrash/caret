@@ -18,8 +18,8 @@ import {
 import ApiError from "../../utils/error";
 import { addImportantLog, countLogs, getLogs } from "../../dal/logs";
 import type { ServiceContext, OperationInput } from "../context";
-import { purgeUserFromDailyLeaderboards } from "../../utils/daily-leaderboards";
-import { purgeUserFromXpLeaderboards } from "../../services/weekly-xp-leaderboard";
+import { purgeUserFromDailyLeaderboards } from "../../dal/daily-leaderboards";
+import { purgeUserFromXpLeaderboards } from "../../dal/weekly-xp-leaderboard";
 import { deleteUserAccount } from "../../services/user-deletion";
 import { atomicUser } from "../../db/mutation";
 

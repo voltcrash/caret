@@ -6,8 +6,8 @@ import * as AdminUuidDal from "../../../src/dal/admin-uids";
 import * as UserDal from "../../../src/dal/user";
 import * as ReportDal from "../../../src/dal/report";
 import * as LogsDal from "../../../src/dal/logs";
-import * as DailyLeaderboards from "../../../src/utils/daily-leaderboards";
-import * as WeeklyXpLeaderboard from "../../../src/services/weekly-xp-leaderboard";
+import * as DailyLeaderboards from "../../../src/dal/daily-leaderboards";
+import * as WeeklyXpLeaderboard from "../../../src/dal/weekly-xp-leaderboard";
 import * as UserDeletion from "../../../src/services/user-deletion";
 
 import { enableRateLimitExpects } from "../../__testData__/rate-limit";
