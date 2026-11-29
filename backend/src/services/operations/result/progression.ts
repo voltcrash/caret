@@ -1,5 +1,4 @@
 import * as ResultDAL from "../../../dal/result";
-import * as PublicDAL from "../../../dal/public";
 import { isDevEnvironment } from "../../../utils/misc";
 
 import { ApiResponse } from "../../../utils/api-response";
@@ -19,12 +18,25 @@ import { getCurrentDayTimestamp } from "@caret/util/date-and-time";
 
 import { getCachedConfiguration } from "../../../init/configuration";
 
+import type { Client } from "@caret/schemas/shared";
 import { qualifiesForRanked, type ValidatedSubmission } from "./context";
 import { calculateXp, type XpResult } from "./xp";
 import { reviewKeyTiming } from "./timing-review";
+
+export type PublicStatsUpdate = {
+  restartCount: number;
+  time: number;
+  client: Client | undefined;
+};
+
+export type ProgressionResult = {
+  response: AddResultResponse;
+  publicStats: PublicStatsUpdate;
+};
+
 export async function applyProgression(
   submission: ValidatedSubmission,
-): Promise<AddResultResponse> {
+): Promise<ProgressionResult> {
   const {
     context,
     uid,
@@ -68,11 +80,6 @@ export async function applyProgression(
     completedEvent.testDuration + completedEvent.incompleteTestSeconds - afk;
   await UserDAL.updateTypingStats(
     uid,
-    completedEvent.restartCount,
-    totalDurationTypedSeconds,
-    completedEvent.client,
-  );
-  await PublicDAL.updateStats(
     completedEvent.restartCount,
     totalDurationTypedSeconds,
     completedEvent.client,
@@ -280,5 +287,12 @@ export async function applyProgression(
     data.weeklyXpLeaderboardRank = 0;
   }
 
-  return new ApiResponse("Result saved", data);
+  return {
+    response: new ApiResponse("Result saved", data),
+    publicStats: {
+      restartCount: completedEvent.restartCount,
+      time: totalDurationTypedSeconds,
+      client: completedEvent.client,
+    },
+  };
 }
