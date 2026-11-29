@@ -1,4 +1,5 @@
 import { captureTypingPresentation } from "../../scope";
+import { resultFadeMs } from "../completion/transition";
 import { getTypingLifecycle } from "#features/typing/state/test-lifecycle/controller.ts";
 import { updateTags } from "./tags";
 export { updateSavedResultId, updateTagsAfterEdit } from "./tags";
@@ -222,7 +223,7 @@ export async function update(
   void Funbox.clear();
 
   getTypingLifecycle().send({ type: "RESULT_READY" });
-  await showResultScreen(Misc.applyReducedMotion(125));
+  await showResultScreen(Misc.applyReducedMotion(resultFadeMs));
   if (!lease.isCurrent()) return;
 
   clearWords();

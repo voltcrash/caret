@@ -9,6 +9,7 @@ import { getBailedOut } from "#features/typing/state/run-flags.ts";
 import { getTestSession } from "../events/data";
 import { captureCompletionSnapshot, type CompletionSnapshot } from "./snapshot";
 import { prepareResultScreen } from "../../state/result";
+import { resultFadeMs } from "./transition";
 import * as TestUI from "../test/ui";
 import * as TestTimer from "../test/timer";
 
@@ -50,7 +51,7 @@ export async function finish(difficultyFailed = false): Promise<void> {
             (async () => {
               await animateAsync(getTypingTestElement(), {
                 opacity: 0,
-                duration: applyReducedMotion(125),
+                duration: applyReducedMotion(resultFadeMs),
               });
               if (!lease.isCurrent()) return;
               const element = getTypingTestElement();
