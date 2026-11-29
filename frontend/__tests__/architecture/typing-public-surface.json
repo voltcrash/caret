@@ -5,7 +5,7 @@
   "page",
   "page.client",
   "runtime/funbox/list",
-  "runtime/result/saving",
+  "runtime/result/retry",
   "runtime/today-tracker",
   "state/glarses-mode",
   "state/modifiers"

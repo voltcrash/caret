@@ -70,8 +70,8 @@ import { init } from "../initialization";
 import { finish } from "../completion/finish";
 export { finish } from "../completion/finish";
 export async function retrySavingResult(): Promise<void> {
-  const saving = await import("../result/saving");
-  await saving.retrySavingResult();
+  const retry = await import("../result/retry");
+  await retry.retrySavingResult();
 }
 export function startTest(now: number): boolean {
   if (!isTypingRouteActive() || isUpdateReserved()) {

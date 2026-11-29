@@ -10,9 +10,9 @@ import type { CompletedEvent } from "@caret/schemas/results";
 import { bindTypingActivity } from "../../src/features/typing/scope";
 import {
   saveResult,
-  retrySavingResult,
   discardPendingResults,
 } from "../../src/features/typing/runtime/result/saving";
+import { retrySavingResult } from "../../src/features/typing/runtime/result/retry";
 import { resultOutbox } from "../../src/features/typing/history/outbox.client";
 import { requireApplication } from "../../src/app/application";
 import { showConfetti } from "../../src/features/typing/runtime/result/screen";

@@ -44,9 +44,9 @@ export function AccountRuntime(): null {
       }
       const lease = account.capture();
       const retryPending = (): void => {
-        void import("../typing/runtime/result/saving")
-          .then(async (saving) => {
-            if (lease.isCurrent()) await saving.retrySavingResult();
+        void import("../typing/runtime/result/retry")
+          .then(async (retry) => {
+            if (lease.isCurrent()) await retry.retrySavingResult();
           })
           .catch(() => undefined);
       };
