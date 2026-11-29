@@ -90,7 +90,7 @@ describe("PostgreSQL user mutations", () => {
             statement("INSERT INTO mutation_guards(id,valid) VALUES('fail',0)"),
           );
         }),
-      ).rejects.toThrow(/Concurrent update/);
+      ).rejects.toThrow(/mutation_version/);
       expect((await UserDAL.getUser("concurrent", "test")).xp).toBe(60);
     });
   });
