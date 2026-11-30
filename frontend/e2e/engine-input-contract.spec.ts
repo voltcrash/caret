@@ -61,10 +61,16 @@ test.describe("minimum burst progression", () => {
     await page.waitForTimeout(100);
     await page.keyboard.insertText(`${first.slice(1)} `);
     await expect(page.locator("#result")).toBeVisible();
-    await expect(page.locator("#words .word.active")).toHaveAttribute(
-      "data-wordindex",
-      "1",
+    const log = await page.evaluate(() =>
+      (window as unknown as { lastEventLog: () => EventLog }).lastEventLog(),
     );
+    const inputs = log.events.filter((event) => event.type === "input");
+    // The completed test's DOM caret marker can disappear before this assertion.
+    expect(inputs.at(-1)?.data).toMatchObject({
+      wordIndex: 0,
+      data: " ",
+      commitsWord: true,
+    });
     await expect(page.locator("#result")).toContainText("failed (min burst)");
   });
 });

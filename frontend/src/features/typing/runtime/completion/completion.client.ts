@@ -70,7 +70,10 @@ export function createCompletion(
   difficultyFailed: boolean,
 ): {
   build: (lease: { isCurrent: () => boolean }) => Promise<void>;
-  present: (lease: { isCurrent: () => boolean }) => Promise<void>;
+  present: (
+    lease: { isCurrent: () => boolean },
+    onReady?: () => void,
+  ) => Promise<void>;
   saved: () => Promise<void>;
 } {
   let presentation:
@@ -334,11 +337,14 @@ export function createCompletion(
   };
   return {
     build,
-    present: async (lease: { isCurrent: () => boolean }): Promise<void> => {
+    present: async (
+      lease: { isCurrent: () => boolean },
+      onReady?: () => void,
+    ): Promise<void> => {
       if (presentation === undefined) throw new Error("Result is not built");
       const Result = await import("../result/screen");
       if (!lease.isCurrent()) return;
-      await Result.update(...presentation(), lease);
+      await Result.update(...presentation(), lease, onReady);
     },
     saved: async (): Promise<void> => {
       await saving;

@@ -147,15 +147,10 @@ vi.mock(
     getIncompleteSeconds: () => 0,
   }),
 );
-vi.mock(
-  "../../src/features/typing/state/composition",
-  async (importOriginal) => ({
-    ...(await importOriginal<
-      typeof import("../../src/features/typing/state/composition")
-    >()),
-    setKoreanStatus: mocks.korean,
-  }),
-);
+vi.mock("../../src/ts/states/composition", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../src/ts/states/composition")>()),
+  setKoreanStatus: mocks.korean,
+}));
 vi.mock("../../src/ts/states/core", () => ({
   getCustomTextIndicator: () => undefined,
   isAuthenticated: () => mocks.user !== null,
@@ -431,14 +426,26 @@ describe("test lifecycle state", () => {
     expect(mocks.addResult).toHaveBeenCalledOnce();
   });
 
-  it("ignores a second restart while the first fade is pending", async () => {
+  it("ignores a quick restart while the first fade is pending", async () => {
     const fade = Promise.withResolvers<undefined>();
     vi.mocked(TestUI.fadeOutForRestart).mockReturnValueOnce(fade.promise);
     const first = restart();
     const event = { preventDefault: vi.fn() } as unknown as KeyboardEvent;
-    await restart({ event });
+    await restart({ event, isQuickRestart: true });
     expect(event.preventDefault).toHaveBeenCalledOnce();
     expect(mocks.generate).not.toHaveBeenCalled();
+    fade.resolve(undefined);
+    await first;
+    expect(mocks.generate).toHaveBeenCalledOnce();
+    expect(isTestRestarting()).toBe(false);
+  });
+
+  it("supersedes a pending fade on a non-quick restart and drops the stale preparation", async () => {
+    const fade = Promise.withResolvers<undefined>();
+    vi.mocked(TestUI.fadeOutForRestart).mockReturnValueOnce(fade.promise);
+    const first = restart();
+    const second = restart();
+    await second;
     fade.resolve(undefined);
     await first;
     expect(mocks.generate).toHaveBeenCalledOnce();
@@ -592,11 +599,21 @@ describe("test lifecycle state", () => {
         });
       }
       const event = { preventDefault: vi.fn() } as unknown as KeyboardEvent;
-      await restart({ event });
+      await restart({
+        event,
+        isQuickRestart: guard === "restarting",
+      });
       expect(event.preventDefault).toHaveBeenCalledOnce();
       expect(mocks.generate).not.toHaveBeenCalled();
     },
   );
+
+  it("allows non-quick restarts to supersede an in-flight preparation", async () => {
+    resetTypingLifecycle("preparing.loading");
+    await restart();
+    expect(mocks.generate).toHaveBeenCalledOnce();
+    expect(isTestRestarting()).toBe(false);
+  });
 
   it("keeps failed Wasm loading out of the typing loop and retries on restart", async () => {
     mocks.engineLoad.mockRejectedValueOnce(

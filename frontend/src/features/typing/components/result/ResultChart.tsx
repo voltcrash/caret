@@ -1,12 +1,24 @@
 import type {
   CartesianScaleOptions,
+  Chart,
   ChartData,
+  ChartDataset,
   ChartOptions,
+  PluginChartOptions,
   TooltipItem,
 } from "chart.js";
+import type { AnnotationOptions } from "chartjs-plugin-annotation";
 
 import { typedKeys } from "@caret/util/objects";
-import { For, JSXElement, onCleanup, Show } from "solid-js";
+import {
+  createEffect,
+  createSignal,
+  For,
+  JSXElement,
+  Show,
+  untrack,
+} from "solid-js";
+import { unwrap } from "solid-js/store";
 
 import type { FaSolidIcon } from "#shared/types/font-awesome.d.ts";
 
@@ -16,6 +28,7 @@ import { Fa } from "#shared/components/common/Fa.tsx";
 import { Theme } from "#shared/constants/themes.ts";
 import { getWordIndexesForSecond } from "#shared/engine/analysis.client.ts";
 import { createDebouncedEffectOn } from "#shared/hooks/effects.ts";
+import { getResultVisible } from "#shared/states/test.ts";
 import { getTheme } from "#shared/states/theme.ts";
 import * as Arrays from "#shared/utils/arrays.ts";
 import { cn } from "#shared/utils/cn.ts";
@@ -23,14 +36,28 @@ import { blendTwoHexColors } from "#shared/utils/colors.ts";
 import { applyReducedMotion } from "#shared/utils/misc.ts";
 
 import { toggleResultChartLegend } from "../../runtime/result/screen";
-import {
-  getResultChart,
-  getResultChartDataset,
-  resultState,
-  setResultChart,
-  type ResultChartLegendId,
-  type ResultChartType,
-} from "../../state/result";
+import { resultState, type ResultChartLegendId } from "../../state/result";
+
+type ResultChartType = Chart<"line" | "scatter", number[]>;
+type ResultChartDatasetId = "wpm" | "raw" | "error" | "burst";
+
+function dataset(
+  chart: ResultChartType,
+  id: ResultChartDatasetId,
+): ChartDataset<"line" | "scatter", number[]> {
+  const found = chart.data.datasets.find((x) => x.yAxisID === id);
+  if (found === undefined) {
+    throw new Error(`Result chart dataset ${id} not found`);
+  }
+  return found;
+}
+
+function scale(
+  chart: ResultChartType,
+  id: "x" | ResultChartDatasetId,
+): CartesianScaleOptions {
+  return chart.options.scales?.[id] as CartesianScaleOptions;
+}
 
 type LegendButton = {
   id: "scale" | ResultChartLegendId;
@@ -52,33 +79,36 @@ function updateColors(chart: ResultChartType, colors: Theme): void {
   const gridcolor = colors.subAlt;
 
   for (const scaleKey of typedKeys(chart.scales)) {
-    const scale = chart.options.scales?.[scaleKey] as CartesianScaleOptions;
-    scale.grid.color = gridcolor;
-    scale.grid.tickColor = gridcolor;
-    scale.border.color = gridcolor;
-    scale.ticks.color = colors.sub;
-    scale.title.color = colors.sub;
+    const scaleOption = chart.options.scales?.[scaleKey] as
+      | CartesianScaleOptions
+      | undefined;
+    if (scaleOption === undefined) continue;
+    scaleOption.grid.color = gridcolor;
+    scaleOption.grid.tickColor = gridcolor;
+    scaleOption.border.color = gridcolor;
+    scaleOption.ticks.color = colors.sub;
+    scaleOption.title.color = colors.sub;
   }
 
-  const wpm = getResultChartDataset("wpm");
+  const wpm = dataset(chart, "wpm");
   wpm.backgroundColor = "transparent";
   wpm.borderColor = colors.main;
   wpm.pointBackgroundColor = colors.main;
   wpm.pointBorderColor = colors.main;
 
-  const raw = getResultChartDataset("raw");
+  const raw = dataset(chart, "raw");
   raw.backgroundColor = "transparent";
   raw.borderColor = `${colors.main}99`;
   raw.pointBackgroundColor = `${colors.main}99`;
   raw.pointBorderColor = `${colors.main}99`;
 
-  const error = getResultChartDataset("error");
+  const error = dataset(chart, "error");
   error.backgroundColor = colors.error;
   error.borderColor = colors.error;
   error.pointBackgroundColor = colors.error;
   error.pointBorderColor = colors.error;
 
-  const burst = getResultChartDataset("burst");
+  const burst = dataset(chart, "burst");
   burst.backgroundColor = blendTwoHexColors(
     colors.subAlt,
     `${colors.subAlt}00`,
@@ -95,7 +125,7 @@ export function ResultChart(props: {
   onHighlightWords: (first: number, last: number) => void;
   onHoverChange: (hovering: boolean) => void;
 }): JSXElement {
-  let chart: ResultChartType | undefined;
+  const [chart, setChart] = createSignal<ResultChartType>();
   let prevTi: TooltipItem<"line" | "scatter"> | undefined;
 
   const data: ChartData<"line" | "scatter", number[]> = {
@@ -315,14 +345,71 @@ export function ResultChart(props: {
     },
   };
 
-  createDebouncedEffectOn(125, getTheme, (theme) => {
-    if (chart !== undefined) updateColors(chart, theme);
+  createEffect(() => {
+    const instance = chart();
+    if (instance === undefined) return;
+    // Track only revision and result visibility so multi-step updates never paint an intermediate frame.
+    const revision = resultState.chart.revision;
+    const visible = getResultVisible();
+
+    untrack(() => {
+      const state = resultState.chart;
+      const visibility = resultState.chartLegend.visibility;
+      void revision;
+
+      instance.data.labels = [...state.labels];
+
+      const wpm = dataset(instance, "wpm");
+      wpm.data = [...state.wpm];
+      wpm.label = state.wpmLabel;
+
+      const raw = dataset(instance, "raw");
+      raw.data = [...state.raw];
+      raw.hidden = !visibility.raw;
+
+      const burst = dataset(instance, "burst");
+      burst.data = [...state.burst];
+      burst.hidden = !visibility.burst;
+
+      const error = dataset(instance, "error");
+      error.data = [...state.errors];
+      error.hidden = !visibility.errors;
+
+      const wpmScale = scale(instance, "wpm");
+      wpmScale.title.text = state.wpmAxisTitle;
+      wpmScale.min = state.min;
+      wpmScale.max = state.max;
+
+      const rawScale = scale(instance, "raw");
+      rawScale.min = state.min;
+      rawScale.max = state.max;
+
+      const burstScale = scale(instance, "burst");
+      burstScale.min = state.min;
+      burstScale.max = state.max;
+
+      const errorScale = scale(instance, "error");
+      if (state.errorMax !== undefined) {
+        errorScale.max = state.errorMax;
+      }
+
+      ((instance.options as PluginChartOptions<"line" | "scatter">).plugins
+        .annotation.annotations as AnnotationOptions<"line">[]) = unwrap(
+        state.annotations,
+      ).map((annotation) => ({ ...annotation }));
+
+      if (state.updateMode === "resize") {
+        instance.update("resize");
+      } else {
+        instance.update();
+      }
+      if (visible) instance.resize();
+    });
   });
 
-  onCleanup(() => {
-    if (chart !== undefined && getResultChart() === chart) {
-      setResultChart(undefined);
-    }
+  createDebouncedEffectOn(125, getTheme, (theme) => {
+    const instance = chart();
+    if (instance !== undefined) updateColors(instance, theme);
   });
 
   const isActive = (id: LegendButton["id"]): boolean =>
@@ -388,8 +475,8 @@ export function ResultChart(props: {
         data={data}
         options={options}
         onChartInit={(c) => {
-          chart = c;
-          setResultChart(c);
+          updateColors(c, getTheme());
+          setChart(c);
         }}
         onMouseEnter={() => props.onHoverChange(true)}
         onMouseLeave={() => props.onHoverChange(false)}

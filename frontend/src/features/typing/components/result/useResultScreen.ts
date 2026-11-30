@@ -1,9 +1,8 @@
 import { createBinding } from "#app/binding.ts";
 import { captureTypingPresentation } from "../../scope";
-import { Accessor, createEffect, onCleanup, onMount } from "solid-js";
+import { Accessor, onCleanup, onMount } from "solid-js";
 
 import { animateAsync } from "#shared/anim.ts";
-import { getIsScreenshotting } from "#shared/states/core.ts";
 import { updateClassNames } from "#shared/utils/cn.ts";
 
 const show = createBinding<(duration: number) => Promise<void>>();
@@ -32,17 +31,6 @@ export function useResultScreen(
       result?.focus({ preventScroll: true });
     };
     const release = show.bind(showScreen);
-    createEffect(() => {
-      const result = element();
-      const screenshotting = getIsScreenshotting();
-      if (result) {
-        result.className = updateClassNames(
-          result.className,
-          "noBalloons",
-          screenshotting,
-        );
-      }
-    });
     onCleanup(release);
   });
 }

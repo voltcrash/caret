@@ -115,16 +115,6 @@ vi.mock(
     getActiveWordIndex: () => mockState.activeWordIndex,
   }),
 );
-vi.mock(
-  "../../../../../src/features/typing/state/composition",
-  async (importOriginal) => ({
-    ...(await importOriginal<
-      typeof import("../../../../../src/features/typing/state/composition")
-    >()),
-    getKoreanStatus: () => false,
-  }),
-);
-
 vi.mock("../../../../../src/features/typing/input/state", () => ({
   isCorrectShiftUsed: () => mockState.correctShiftUsed,
   getIncorrectShiftsInARow: () => 0,
@@ -166,6 +156,7 @@ vi.mock("../../../../../src/ts/states/notifications", async (original) => ({
 vi.mock("../../../../../src/ts/states/composition", () => ({
   getComposing: () => false,
   getData: () => "",
+  getKoreanStatus: () => false,
 }));
 import { onInsertText } from "../../../../../src/features/typing/input/handlers/insert-text";
 import {

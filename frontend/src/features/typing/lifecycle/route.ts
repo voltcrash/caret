@@ -1,3 +1,4 @@
+import { createEffect, createRoot } from "solid-js";
 import { setIsScreenshotting } from "#shared/states/core.ts";
 import { setScreenshotWatermark } from "../state/result";
 import { preferencesReadiness } from "#app/readiness.ts";
@@ -7,7 +8,6 @@ import { hideLoaderBar } from "#shared/states/loader-bar.ts";
 import { resetModifierState } from "../state/modifiers";
 import { setFocus, setTestFocusState } from "#shared/states/test.ts";
 import { resetIncompleteTests } from "#features/typing/state/incomplete-tests.ts";
-import { setCompositionText } from "#features/typing/state/composition.ts";
 import * as Composition from "#shared/states/composition.ts";
 import {
   cancelPendingAnimationFrame,
@@ -29,6 +29,7 @@ import * as TestUI from "../runtime/test/ui";
 import { restart } from "../runtime/test/logic";
 import { resetAltGrState } from "../runtime/layout-emulator";
 import { getTypingLifecycle } from "#features/typing/state/test-lifecycle/controller.ts";
+import { isPreparing } from "#features/typing/state/test-lifecycle/machine.ts";
 import {
   disposeEarlyTyping,
   replayEarlyTyping,
@@ -49,13 +50,35 @@ function applyPostReadyFocus(early: {
     TestUI.focusWords();
     return;
   }
+  const active = document.activeElement;
   if (
     !isCoarsePointer() &&
-    (document.activeElement === null ||
-      document.activeElement === document.body)
+    (active === null || active === document.body || active.tagName === "MAIN")
   ) {
     TestUI.focusWords(true);
   }
+}
+
+/** Wait when a superseding restart replaces startup preparation before replay. */
+async function waitForPreparationSettled(mount: {
+  isCurrent: () => boolean;
+}): Promise<void> {
+  const lifecycle = getTypingLifecycle();
+  if (!mount.isCurrent() || !isPreparing(lifecycle.state())) return;
+  await new Promise<void>((resolve) => {
+    createRoot((dispose) => {
+      let finished = false;
+      const done = (): void => {
+        if (finished) return;
+        finished = true;
+        dispose();
+        resolve();
+      };
+      createEffect(() => {
+        if (!mount.isCurrent() || !isPreparing(lifecycle.state())) done();
+      });
+    });
+  });
 }
 
 /** Returning always starts a new test; never resumes detached engine/DOM state. */
@@ -71,14 +94,20 @@ export async function enterTypingRoute(): Promise<void> {
     if (!mount.activate()) return;
     resetIncompleteTests();
     await restart({ noAnim: true });
-    if (!mount.isCurrent()) return;
+    await waitForPreparationSettled(mount);
+    if (!mount.isCurrent() || lifecycle.state().phase.startsWith("error.")) {
+      return;
+    }
     try {
       early = replayEarlyTyping();
     } catch (replayError) {
       console.error("Early typing replay failed; resetting test", replayError);
       early = { replayed: false, tapped: false };
       await restart({ noAnim: true });
-      if (!mount.isCurrent()) return;
+      await waitForPreparationSettled(mount);
+      if (!mount.isCurrent() || lifecycle.state().phase.startsWith("error.")) {
+        return;
+      }
     }
     initialized = true;
   } catch (error) {
@@ -118,9 +147,8 @@ export function exitTypingRoute(): void {
   window.speechSynthesis?.cancel();
   resetModifierState();
   resetAltGrState();
-  Composition.setComposing(false);
-  Composition.setData("");
-  setCompositionText("");
+  Composition.resetComposition();
+  Composition.setKoreanStatus(false);
   setIsScreenshotting(false);
   setScreenshotWatermark(undefined);
   setFocus(false);

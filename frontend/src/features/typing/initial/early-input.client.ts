@@ -3,6 +3,7 @@ import type {
   EarlyTypingBridge,
   EarlyTypingWindow,
 } from "#app/early-typing-bootstrap.ts";
+import { isEarlyTypingConfigCompatible } from "#app/early-typing-config.ts";
 import { peekConfig } from "#shared/config/store.ts";
 import type { Keycode } from "#shared/constants/keys.ts";
 import { getBrowserEngine } from "#shared/engine/owner.client.ts";
@@ -35,33 +36,7 @@ export function disposeEarlyTyping(): void {
 }
 
 function isConfigCompatible(): boolean {
-  const c = peekConfig();
-  return (
-    (c.mode === "time" || c.mode === "words") &&
-    !isLanguageRightToLeft() &&
-    c.funbox.length === 0 &&
-    c.layout === "default" &&
-    c.difficulty === "normal" &&
-    c.minWpm === "off" &&
-    c.minAcc === "off" &&
-    c.minBurst === "off" &&
-    c.caretStyle === "default" &&
-    c.stopOnError === "off" &&
-    c.confidenceMode === "off" &&
-    !c.freedomMode &&
-    !c.blindMode &&
-    !c.hideExtraLetters &&
-    !c.strictSpace &&
-    !c.britishEnglish &&
-    !c.lazyMode &&
-    !c.quickEnd &&
-    !c.showAllLines &&
-    c.indicateTypos === "off" &&
-    c.highlightMode === "letter" &&
-    c.typedEffect === "keep" &&
-    c.oppositeShiftMode === "off" &&
-    c.tapeMode === "off"
-  );
+  return isEarlyTypingConfigCompatible(peekConfig(), isLanguageRightToLeft());
 }
 
 function wordsMatchPrefix(earlyWords: readonly string[]): boolean {

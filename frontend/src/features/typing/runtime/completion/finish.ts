@@ -83,9 +83,16 @@ export async function finish(difficultyFailed = false): Promise<void> {
           lifecycle.state().phase,
         )
       ) {
-        await operation.wait(work.present(lease), 15_000);
+        await operation.wait(
+          work.present(lease, () => {
+            operation.send("RESULT_READY");
+          }),
+          15_000,
+        );
         if (!lease.isCurrent()) return;
-        operation.send("RESULT_READY");
+        if (lifecycle.state().phase === "completing.presenting") {
+          operation.send("RESULT_READY");
+        }
         operation.send("PRESENTED");
       }
       // The caller may await the original save, but saving never gates the UI.

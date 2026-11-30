@@ -9,6 +9,8 @@ type ConfigEventKey =
 export type ConfigEventData = {
   nosave?: boolean;
   fullConfig?: Config;
+  partial?: boolean;
+  skipRestart?: boolean;
 } & {
   [K in ConfigEventKey]?: K extends keyof Config
     ? { key: K; newValue: Config[K]; previousValue: Config[K] }

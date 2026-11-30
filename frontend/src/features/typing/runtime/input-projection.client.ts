@@ -122,7 +122,7 @@ export function useEngineInputProjection(): void {
           ) &&
           !isTestActive()
         ) {
-          TestLogic.startTest(command.now);
+          TestLogic.onEngineStarted(command.now);
         }
         if (
           command.op === "insert" ||
@@ -168,7 +168,6 @@ export function useEngineInputProjection(): void {
               data.inputType === "insertText" ||
               data.inputType === "insertCompositionText"
             ) {
-              setActiveWordIndex(data.wordIndex);
               if (peekConfig().keymapMode === "react") {
                 flash(data.data, data.correct);
               }
@@ -219,13 +218,13 @@ export function useEngineInputProjection(): void {
             (inserted.data.inputType === "insertText" ||
               inserted.data.inputType === "insertCompositionText")
           ) {
-            setActiveWordIndex(last?.data.wordIndex ?? inserted.data.wordIndex);
             TestUI.afterTestTextInput(
               inserted.data.correct,
               update.visualInputOverride === undefined
                 ? undefined
                 : decodeText(update.visualInputOverride),
               inserted.data.commitsWord === true,
+              last?.data.wordIndex ?? inserted.data.wordIndex,
             );
           }
           // Preserve the old render queue order: typed letters, commit styling,
@@ -233,17 +232,17 @@ export function useEngineInputProjection(): void {
           for (const event of inputs) {
             const data = event.data;
             if ("commitsWord" in data && data.commitsWord === true) {
-              setActiveWordIndex(data.wordIndex);
               TestUI.beforeTestWordChange(
                 "forward",
                 peekConfig().mode === "zen" ||
                   session.getInputForWord(data.wordIndex) ===
                     TestWords.words.get(data.wordIndex)?.textWithCommit,
+                data.wordIndex,
               );
               for (const funbox of getActiveFunboxesWithFunction(
                 "handleSpace",
               )) {
-                funbox.functions.handleSpace();
+                funbox.functions.handleSpace(data.wordIndex);
               }
               if (peekConfig().liveBurstStyle !== "off") {
                 lastBurst = session.wordBurst(data.wordIndex, command.now);
@@ -251,8 +250,7 @@ export function useEngineInputProjection(): void {
             }
           }
           if (update.state.wordIndex < previous) {
-            setActiveWordIndex(previous);
-            TestUI.beforeTestWordChange("back", null);
+            TestUI.beforeTestWordChange("back", null, previous);
           }
           setActiveWordIndex(update.state.wordIndex);
           setInputElementValue(

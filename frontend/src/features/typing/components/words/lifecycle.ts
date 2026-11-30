@@ -23,14 +23,13 @@ import { getResultElement } from "../../state/result";
 import { setTestFocusState } from "#shared/states/test.ts";
 import { getActiveWordIndex } from "#features/typing/state/active-word.ts";
 import { setCurrentLiveStats } from "#features/typing/state/live-stats.ts";
-import { setCompositionText } from "#features/typing/state/composition.ts";
 import {
   getWordsElement as getWordsEl,
   getTypingTestElement,
 } from "#features/typing/state/test-dom.ts";
 import { setWordsInputStyle } from "../../state/words-layout";
 import * as Caret from "../../runtime/caret";
-import { getCurrentInput } from "../../runtime/events/data";
+import { getCurrentInput, getInputForWord } from "../../runtime/events/data";
 import { getLiveCachedAccuracy } from "../../runtime/events/live-cache";
 import * as Focus from "../../runtime/focus";
 import * as LayoutfluidFunboxTimer from "../../runtime/funbox/layoutfluid-funbox-timer";
@@ -45,6 +44,7 @@ import * as MonkeyPower from "../MonkeyPower";
 function afterAnyTestInput(
   type: "textInput" | "delete" | "compositionUpdate",
   correctInput: boolean | null,
+  wordIndex = getActiveWordIndex(),
 ): void {
   if (!isReplayingEarlyTyping()) {
     if (type === "textInput" || type === "compositionUpdate") {
@@ -69,7 +69,9 @@ function afterAnyTestInput(
 
   if (peekConfig().keymapMode === "next") {
     const keyToHighlight =
-      TestWords.words.getCurrent()?.textWithCommit[getCurrentInput().length];
+      TestWords.words.get(wordIndex)?.textWithCommit[
+        getInputForWord(wordIndex).length
+      ];
     if (keyToHighlight !== undefined) {
       highlight(keyToHighlight);
     }
@@ -77,73 +79,82 @@ function afterAnyTestInput(
 
   Focus.set(true);
   Caret.stopAnimation();
-  Caret.updatePosition();
+  Caret.updatePosition(false, wordIndex);
 }
 
 export function afterTestTextInput(
   correct: boolean,
   inputOverride?: string,
   goingToNextWord = false,
+  wordIndex = getActiveWordIndex(),
 ): void {
   void MonkeyPower.addPower(correct);
 
-  let input = inputOverride ?? getCurrentInput();
+  let input = inputOverride ?? getInputForWord(wordIndex);
   if (goingToNextWord) {
     input = input.replace(/ $/, "");
   }
 
   void updateWordLetters({
     input,
-    wordIndex: getActiveWordIndex(),
+    wordIndex,
     compositionData: CompositionState.getData(),
   });
 
-  afterAnyTestInput("textInput", correct);
+  afterAnyTestInput("textInput", correct, wordIndex);
 }
 
 export function afterTestCompositionUpdate(): void {
+  const wordIndex = getActiveWordIndex();
   void updateWordLetters({
-    input: getCurrentInput(),
-    wordIndex: getActiveWordIndex(),
+    input: getInputForWord(wordIndex),
+    wordIndex,
     compositionData: CompositionState.getData(),
   });
   // correct needs to be true to get the normal click sound
-  afterAnyTestInput("compositionUpdate", true);
+  afterAnyTestInput("compositionUpdate", true, wordIndex);
 }
 
 export function afterTestDelete(): void {
+  const wordIndex = getActiveWordIndex();
   void updateWordLetters({
-    input: getCurrentInput(),
-    wordIndex: getActiveWordIndex(),
+    input: getInputForWord(wordIndex),
+    wordIndex,
     compositionData: CompositionState.getData(),
   });
-  afterAnyTestInput("delete", null);
+  afterAnyTestInput("delete", null, wordIndex);
 }
 
 export function beforeTestWordChange(
   direction: "forward",
   correct: boolean,
+  wordIndex?: number,
 ): void;
 
-export function beforeTestWordChange(direction: "back", correct: null): void;
+export function beforeTestWordChange(
+  direction: "back",
+  correct: null,
+  wordIndex?: number,
+): void;
 
 export function beforeTestWordChange(
   direction: "forward" | "back",
   correct: boolean | null,
+  wordIndex = getActiveWordIndex(),
 ): void {
   if (direction === "back") {
     void updateWordLetters({
-      input: getCurrentInput(),
-      wordIndex: getActiveWordIndex(),
+      input: getInputForWord(wordIndex),
+      wordIndex,
       compositionData: CompositionState.getData(),
     });
   }
 
   if (direction === "forward") {
     if (peekConfig().blindMode) {
-      highlightAllLettersAsCorrect(getActiveWordIndex());
+      highlightAllLettersAsCorrect(wordIndex);
     } else if (correct === false) {
-      highlightBadWord(getActiveWordIndex());
+      highlightBadWord(wordIndex);
     }
   }
 }
@@ -281,9 +292,6 @@ export function onTestRestart(source: "testPage" | "resultPage"): void {
   lineState.currentTestLine = 0;
   lineState.currentLinesJumping = 0;
   lineState.lineTransition = false;
-  if (peekConfig().compositionDisplay === "below") {
-    setCompositionText(" ");
-  }
   void SoundController.clearAllSounds();
   cancelPendingAnimationFramesStartingWith("test-ui");
   showWords();

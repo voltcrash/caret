@@ -1,5 +1,4 @@
 import { createMemo, JSXElement, onCleanup, onMount } from "solid-js";
-import { spread } from "solid-js/web";
 
 import { isTypingReady } from "#app/startup.ts";
 import { isInputElementFocused } from "#features/typing/input/input-element.ts";
@@ -42,6 +41,7 @@ import { TestPageLifecycle } from "./TestPageLifecycle";
 import { TypingEvents } from "./TypingEvents";
 import { Words } from "./Words";
 import { Caret } from "./words/Caret";
+import { getWordsFontSize } from "./words/font";
 import { useWordsWrapperSizing } from "./words/wrapper-sizing";
 
 export function TestPage(
@@ -65,21 +65,6 @@ export function TestPage(
     onCleanup(setTestElements(refs));
     useWordsInputScroll(refs.wordsWrapper, refs.wordsInput);
     useWordsWrapperSizing(refs.wordsWrapper);
-    spread(
-      refs.wordsWrapper,
-      {
-        get class() {
-          return cn(
-            refs.wordsWrapper.className
-              .split(/\s+/)
-              .filter((name) => name !== "hidden"),
-            !isWordsWrapperVisible() && "hidden",
-          );
-        },
-      },
-      false,
-      true,
-    );
   });
 
   return (
@@ -107,6 +92,7 @@ export function TestPage(
           id="typingTest"
           ref={(el) => (refs.typingTest = el)}
           class="content-grid full-width-padding relative mx-auto w-full"
+          style={{ "font-size": getWordsFontSize(getConfig.fontSize) }}
         >
           <CapsWarning />
           <FunboxTimers />
@@ -119,6 +105,13 @@ export function TestPage(
             class={cn(
               "content-grid full-width relative [overflow:visible_clip] [--c-dot--error:var(--error-color)] [--c-dot:var(--text-color)] pointer-coarse:select-none pointer-coarse:[-webkit-touch-callout:none]",
               "[&.tape]:overflow-hidden [&.tape]:[mask-image:linear-gradient(90deg,transparent_1%,black_10%,black_90%,transparent_99%)]",
+              !isWordsWrapperVisible() && "hidden",
+              getConfig.tapeMode !== "off" && "tape",
+              getConfig.blindMode && "blind",
+              (getConfig.indicateTypos === "below" ||
+                getConfig.indicateTypos === "both") &&
+                "indicateTyposBelow",
+              getConfig.hideExtraLetters && "hideExtraLetters",
             )}
             style={{ height: getWordsWrapperHeight() }}
             translate="no"
@@ -148,7 +141,11 @@ export function TestPage(
               class={cn(
                 "full-width pointer-events-none absolute -z-1 mx-auto block h-[1em] w-0 cursor-default resize-none overflow-hidden rounded-none border-none p-0 text-[1em] [caret-color:transparent] opacity-0 [contain:strict] outline-none [text-wrap-mode:nowrap]",
               )}
-              style={getWordsInputStyle()}
+              style={{
+                ...getWordsInputStyle(),
+                // under 16px ios zooms the page in when the input is focused
+                "font-size": `max(16px, ${getWordsFontSize(getConfig.fontSize)})`,
+              }}
               autocomplete="off"
               autoCapitalize="off"
               inputMode="text"

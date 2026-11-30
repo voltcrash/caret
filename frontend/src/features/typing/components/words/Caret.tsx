@@ -1,7 +1,7 @@
 import { JSXElement, onCleanup, onMount } from "solid-js";
 
 import { areTestElementsMounted } from "#features/typing/state/test-dom.ts";
-import { peekConfig } from "#shared/config/store.ts";
+import { getConfig, peekConfig } from "#shared/config/store.ts";
 import { configEvent } from "#shared/events/config.ts";
 import { cn } from "#shared/utils/cn.ts";
 
@@ -11,6 +11,7 @@ import {
 } from "../../runtime/caret";
 import { setCaret as setPaceCaret } from "../../runtime/pace-caret";
 import { CaretController } from "./caret-controller";
+import { getWordsFontSize } from "./font";
 
 export function Caret(props: {
   pace?: boolean;
@@ -59,6 +60,7 @@ export function Caret(props: {
         element = el;
         props.ref(el);
       }}
+      style={{ "font-size": getWordsFontSize(getConfig.fontSize) }}
       class={cn(
         "full-width default absolute top-0 left-0 h-[1.2em] origin-top-left rounded-(--roundness) will-change-[translate,transform]",
         props.pace

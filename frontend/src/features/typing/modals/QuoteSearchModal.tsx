@@ -2,6 +2,7 @@ import { createForm } from "@tanstack/solid-form";
 import {
   untrack,
   JSXElement,
+  createMemo,
   createSignal,
   createEffect,
   For,
@@ -301,7 +302,7 @@ export function QuoteSearchModal(): JSXElement {
     return [...exactTerms, ...indexedTerms];
   };
 
-  const filteredQuotes = (): Quote[] => {
+  const filteredQuotes = createMemo<Quote[]>(() => {
     favVersion();
 
     let result = searchResults().quotes;
@@ -334,7 +335,7 @@ export function QuoteSearchModal(): JSXElement {
     }
 
     return result;
-  };
+  });
 
   const totalPages = (): number =>
     Math.max(1, Math.ceil(filteredQuotes().length / PAGE_SIZE));

@@ -16,11 +16,7 @@ import {
   getRawHistory,
   getTimerBoundaryLabels,
 } from "#shared/engine/analysis.client.ts";
-import {
-  getResultChart,
-  getResultChartDataset,
-  getResultChartScale,
-} from "../../state/result";
+import { resultState, setResultState } from "../../state/result";
 
 const chartOptions = appObject(
   createAppOwned(() => ({ smoothedBurst: true, fakeChartData: false })),
@@ -31,7 +27,11 @@ export function toggleSmoothedBurst(): void {
   showSuccessNotification(chartOptions.smoothedBurst ? "on" : "off");
   if (getResultVisible()) {
     void updateChartData().then(() => {
-      getResultChart().update("resize");
+      setResultState("chart", (chart) => ({
+        ...chart,
+        updateMode: "resize",
+        revision: chart.revision + 1,
+      }));
     });
   }
 }
@@ -41,7 +41,11 @@ export function toggleUserFakeChartData(): void {
   showSuccessNotification(chartOptions.fakeChartData ? "on" : "off");
   if (getResultVisible()) {
     void updateChartData().then(() => {
-      getResultChart().update("resize");
+      setResultState("chart", (chart) => ({
+        ...chart,
+        updateMode: "resize",
+        revision: chart.revision + 1,
+      }));
     });
   }
 }
@@ -53,15 +57,16 @@ export async function updateChartData(): Promise<void> {
   const eventLog = getLastEventLog();
   const { chartData } = currentResult();
   if (chartData === "toolong" || eventLog === null) {
-    getResultChartDataset("wpm").data = [];
-    getResultChartDataset("raw").data = [];
-    getResultChartDataset("burst").data = [];
-    getResultChartDataset("error").data = [];
+    setResultState("chart", {
+      wpm: [],
+      raw: [],
+      burst: [],
+      errors: [],
+    });
     return;
   }
 
   const typingSpeedUnit = getTypingSpeedUnit(peekConfig().typingSpeedUnit);
-  getResultChartScale("wpm").title.text = typingSpeedUnit.fullUnitString;
 
   const labels = getTimerBoundaryLabels(eventLog, false);
 
@@ -101,7 +106,7 @@ export async function updateChartData(): Promise<void> {
       id: "funbox-label",
       type: "line",
       scaleID: "wpm",
-      value: getResultChartScale("wpm").min,
+      value: resultState.chart.min,
       borderColor: "transparent",
       borderWidth: 1,
       borderDash: [2, 2],
@@ -124,17 +129,16 @@ export async function updateChartData(): Promise<void> {
     });
   }
 
-  getResultChart().data.labels = labels;
-
-  getResultChartDataset("wpm").data = chartData1;
-  getResultChartDataset("wpm").label = peekConfig().typingSpeedUnit;
-
-  getResultChartDataset("raw").data = chartData2;
-
-  getResultChartDataset("burst").data = chartData3;
-
-  getResultChartDataset("error").data = chartData.err;
-  getResultChartScale("error").max = Math.max(...chartData.err);
+  setResultState("chart", {
+    labels,
+    wpmLabel: peekConfig().typingSpeedUnit,
+    wpmAxisTitle: typingSpeedUnit.fullUnitString,
+    wpm: chartData1,
+    raw: chartData2,
+    burst: chartData3,
+    errors: [...chartData.err],
+    errorMax: Math.max(...chartData.err),
+  });
 
   if (chartOptions.fakeChartData) {
     applyFakeChartData();

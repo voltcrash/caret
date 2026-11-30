@@ -1,6 +1,6 @@
 import { createBinding } from "#app/binding.ts";
 import { peekConfig } from "#shared/config/store.ts";
-import { getCurrentInput } from "./events/data";
+import { getInputForWord } from "./events/data";
 import {
   isDirectionReversed,
   isLanguageRightToLeft,
@@ -34,10 +34,14 @@ export function resetPosition(): void {
   });
 }
 
-export function updatePosition(noAnim = false): void {
+export function updatePosition(
+  noAnim = false,
+  wordIndex = getActiveWordIndex(),
+): void {
   getCaret().goTo({
-    wordIndex: getActiveWordIndex(),
-    letterIndex: getCurrentInput().length + CompositionState.getData().length,
+    wordIndex,
+    letterIndex:
+      getInputForWord(wordIndex).length + CompositionState.getData().length,
     isLanguageRightToLeft: isLanguageRightToLeft(),
     isDirectionReversed: isDirectionReversed(),
     animate: peekConfig().smoothCaret !== "off" && !noAnim,

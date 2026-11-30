@@ -1,17 +1,15 @@
 import { setClass } from "./elements";
 import { hasClassName } from "#shared/utils/cn.ts";
 import { peekConfig } from "#shared/config/store.ts";
+import { setIsJoiningScript } from "#features/typing/state/direction.ts";
 import { setResultState } from "../../state/result";
 import { getWordsElement as getWordsEl } from "#features/typing/state/test-dom.ts";
 
 export function setJoiningClass(isEnabled: boolean): void {
   const joiningScript =
     isEnabled || peekConfig().mode === "custom" || peekConfig().mode === "zen";
-  if (joiningScript) {
-    setClass(getWordsEl(), "joiningScript", true);
-  } else {
-    setClass(getWordsEl(), "joiningScript", false);
-  }
+  setIsJoiningScript(joiningScript);
+  setClass(getWordsEl(), "joiningScript", joiningScript);
   setResultState("joiningScript", joiningScript);
 }
 

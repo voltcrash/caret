@@ -1,6 +1,5 @@
 import { captureTypingPresentation } from "../../scope";
 import { resultFadeMs } from "../completion/transition";
-import { getTypingLifecycle } from "#features/typing/state/test-lifecycle/controller.ts";
 import { updateTags } from "./tags";
 export { updateSavedResultId, updateTagsAfterEdit } from "./tags";
 import { updateResultChartDataVisibility } from "./chart-visibility";
@@ -29,9 +28,8 @@ import {
   setCurrentResult,
   resetResultAnnotations,
 } from "./context";
-import { clearWords, clearWordsBlur } from "../test/ui";
+import { clearWords } from "../test/ui";
 import { showResultScreen } from "../../components/result/useResultScreen";
-import type { PluginChartOptions } from "chart.js";
 
 import { peekConfig } from "#shared/config/store.ts";
 
@@ -54,7 +52,6 @@ import * as TodayTracker from "../today-tracker";
 import * as Focus from "../focus";
 import * as CustomText from "../content/custom-text";
 import * as Funbox from "../funbox/funbox";
-import type { AnnotationOptions } from "chartjs-plugin-annotation";
 import { CompletedEvent } from "@caret/schemas/results";
 
 import { canQuickRestart as canQuickRestartFn } from "../quick-restart";
@@ -62,15 +59,10 @@ import { canQuickRestart as canQuickRestartFn } from "../quick-restart";
 import { blurInputElement } from "#features/typing/input/input-element.ts";
 import * as ConnectionState from "#shared/states/connection.ts";
 
-import { getCurrentQuote } from "#shared/states/test.ts";
+import { isLanguageRightToLeft } from "#features/typing/state/direction.ts";
 import { isTestInvalid } from "#features/typing/state/run-flags.ts";
 
-import {
-  getResultChart,
-  resultState,
-  prepareResultChart,
-  setResultState,
-} from "../../state/result";
+import { resultState, setResultState } from "../../state/result";
 import { buildResultStats } from "./view-model";
 
 export function updateTodayTracker(): void {
@@ -101,6 +93,7 @@ export async function update(
   randomQuote: Quote | null,
   dontSave: boolean,
   lease = captureTypingPresentation(),
+  onReady?: () => void,
 ): Promise<void> {
   if (!lease.isCurrent()) return;
   resetResultAnnotations();
@@ -118,7 +111,7 @@ export async function update(
     words: [],
   });
   setResultState("quote", { rateVisible: false, rated: false, rating: "" });
-  clearWordsBlur();
+  setResultState("rightToLeft", isLanguageRightToLeft());
   blurInputElement();
 
   if (!ConnectionState.get()) {
@@ -141,10 +134,6 @@ export async function update(
   updateQuoteFavorite(randomQuote);
   if (resultState.tags.savedResultId === undefined) await updateCrown(dontSave);
   if (!lease.isCurrent()) return;
-  // Establish pending save UI before loading the chart. A fast acknowledgement
-  // must not be overwritten by late result initialization.
-  await prepareResultChart();
-  if (!lease.isCurrent()) return;
   await updateChartData();
   if (!lease.isCurrent()) return;
   await updateChartPBLine();
@@ -155,10 +144,12 @@ export async function update(
   updateMinMaxChartValues();
   applyMinMaxChartValues();
 
-  ((getResultChart().options as PluginChartOptions<"line" | "scatter">).plugins
-    .annotation.annotations as AnnotationOptions<"line">[]) =
-    resultAnnotations();
-  getResultChart().resize();
+  setResultState("chart", (chart) => ({
+    ...chart,
+    annotations: [...resultAnnotations()],
+    updateMode: "resize",
+    revision: chart.revision + 1,
+  }));
 
   const noStress = GlarsesMode.get();
   setResultState({
@@ -178,7 +169,7 @@ export async function update(
     if (!isAuthenticated()) {
       setResultState("quote", { rateVisible: false, reportVisible: false });
     } else {
-      updateRateQuote(getCurrentQuote());
+      updateRateQuote(randomQuote);
       setResultState("quote", "reportVisible", true);
     }
   }
@@ -222,10 +213,9 @@ export async function update(
   }
   void Funbox.clear();
 
-  getTypingLifecycle().send({ type: "RESULT_READY" });
+  onReady?.();
   await showResultScreen(Misc.applyReducedMotion(resultFadeMs));
   if (!lease.isCurrent()) return;
 
   clearWords();
-  getResultChart().resize();
 }

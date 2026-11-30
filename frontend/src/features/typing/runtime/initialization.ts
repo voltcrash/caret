@@ -33,7 +33,7 @@ import {
   setIsLanguageRightToLeft,
 } from "#features/typing/state/direction.ts";
 import { resetActiveWordIndex } from "#features/typing/state/active-word.ts";
-import { setKoreanStatus } from "#features/typing/state/composition.ts";
+import { setKoreanStatus } from "#shared/states/composition.ts";
 
 import * as TestWords from "./test/words";
 

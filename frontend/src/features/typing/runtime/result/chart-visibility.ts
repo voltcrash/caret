@@ -8,12 +8,7 @@ import { setConfig } from "#shared/config/setters.ts";
 import { isAuthenticated } from "#shared/states/core.ts";
 import { LocalStorageWithSchema } from "#shared/utils/local-storage-with-schema.ts";
 import { z } from "zod";
-import {
-  getResultChart,
-  getResultChartDataset,
-  setResultState,
-  type ResultChartLegendId,
-} from "../../state/result";
+import { setResultState, type ResultChartLegendId } from "../../state/result";
 
 const resultChartDataVisibility = new LocalStorageWithSchema({
   key: "resultChartDataVisibility",
@@ -37,9 +32,6 @@ const resultChartDataVisibility = new LocalStorageWithSchema({
 
 export function updateResultChartDataVisibility(): void {
   const vis = resultChartDataVisibility.get();
-  getResultChartDataset("raw").hidden = !vis.raw;
-  getResultChartDataset("burst").hidden = !vis.burst;
-  getResultChartDataset("error").hidden = !vis.errors;
 
   for (const annotation of resultAnnotations()) {
     if (annotation.id === "lpb") {
@@ -76,5 +68,10 @@ export function toggleResultChartLegend(
   updateResultChartDataVisibility();
   updateMinMaxChartValues();
   applyMinMaxChartValues();
-  getResultChart().update();
+  setResultState("chart", (chart) => ({
+    ...chart,
+    annotations: [...resultAnnotations()],
+    updateMode: "default",
+    revision: chart.revision + 1,
+  }));
 }

@@ -8,8 +8,7 @@ import {
 import { Portal } from "solid-js/web";
 
 import { getConfig } from "../../ts/config/store";
-import { isTestRestarting, getTestInitError } from "../../ts/states/test";
-import { isCoarsePointer } from "../../ts/utils/pointer";
+import { isTestRestarting } from "../../ts/states/test";
 import { FunboxEffects } from "./components/FunboxEffects";
 import { BarTimerProgress } from "./components/live-stats/BarTimerProgress";
 import { MonkeyPower } from "./components/MonkeyPower";
@@ -17,7 +16,6 @@ import { TestPage } from "./components/TestPage";
 import { bindTypingRouteHost } from "./host.client";
 import { enterTypingRoute, exitTypingRoute } from "./lifecycle/route";
 import { TypingRuntime } from "./runtime.client";
-import { focusWords } from "./runtime/test/ui";
 import { mountTypingScope } from "./scope";
 import { useUrlSettings } from "./url-settings.client";
 
@@ -40,7 +38,6 @@ export default function TypingPage(): JSXElement {
       .then(() => {
         if (phase() !== "entering") return;
         setPhase("entered");
-        if (!isCoarsePointer() && getTestInitError() === null) focusWords();
       })
       .catch((error: unknown) =>
         console.error("Typing initialization failed", error),

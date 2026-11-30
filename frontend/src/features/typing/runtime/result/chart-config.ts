@@ -12,11 +12,9 @@ import {
   resultAnnotations,
   resetResultAnnotations,
 } from "./context";
-import type { PluginChartOptions } from "chart.js";
 import { configEvent } from "#shared/events/config.ts";
-import type { AnnotationOptions } from "chartjs-plugin-annotation";
 import { getResultVisible } from "#shared/states/test.ts";
-import { getResultChart, setResultState } from "../../state/result";
+import { setResultState } from "../../state/result";
 import { buildSpeedStats } from "./view-model";
 
 export function subscribeResultConfigChanges(): void {
@@ -44,11 +42,12 @@ export function subscribeResultConfigChanges(): void {
       updateMinMaxChartValues();
       applyMinMaxChartValues();
 
-      ((getResultChart().options as PluginChartOptions<"line" | "scatter">)
-        .plugins.annotation.annotations as AnnotationOptions<"line">[]) =
-        resultAnnotations();
-      getResultChart().update();
-      getResultChart().resize();
+      setResultState("chart", (chart) => ({
+        ...chart,
+        annotations: [...resultAnnotations()],
+        updateMode: "default",
+        revision: chart.revision + 1,
+      }));
     }
   });
 }

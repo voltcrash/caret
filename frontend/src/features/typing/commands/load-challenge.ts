@@ -14,10 +14,11 @@ const subgroup: CommandsSubgroup = {
       display: challenge.display,
       exec: async (): Promise<void> => {
         await navigate("/");
-        await ChallengeController.setup(challenge.name);
-        void TestLogic.restart({
-          nosave: true,
-        });
+        if (await ChallengeController.setup(challenge.name)) {
+          void TestLogic.restart({
+            nosave: true,
+          });
+        }
       },
     })),
 };

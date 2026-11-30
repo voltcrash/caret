@@ -39,7 +39,6 @@ import {
   setIsRepeated,
 } from "#features/typing/state/repeat.ts";
 import { pushIncompleteTest } from "#features/typing/state/incomplete-tests.ts";
-import { setKoreanStatus } from "#features/typing/state/composition.ts";
 import * as TestWords from "./words";
 import { configEvent } from "#shared/events/config.ts";
 import * as AnalyticsController from "#shared/controllers/analytics-controller.ts";
@@ -73,7 +72,7 @@ export async function retrySavingResult(): Promise<void> {
   const retry = await import("../result/retry");
   await retry.retrySavingResult();
 }
-export function startTest(now: number): boolean {
+function beginTestStart(): boolean {
   if (!isTypingRouteActive() || isUpdateReserved()) {
     return false;
   }
@@ -89,8 +88,10 @@ export function startTest(now: number): boolean {
   if (!getTypingLifecycle().send({ type: "START" })) return false;
   beginGuestScore();
   TestTimer.clear();
-  getTestSession().start(now);
+  return true;
+}
 
+function finishTestStart(now: number): void {
   for (const fb of getActiveFunboxesWithFunction("start")) {
     fb.functions.start();
   }
@@ -105,6 +106,20 @@ export function startTest(now: number): boolean {
   } catch (e) {}
   TestTimer.start(now);
   TestUI.onTestStart();
+}
+
+/** Post-projection host side effects after the engine already started the test. */
+export function onEngineStarted(now: number): boolean {
+  if (!beginTestStart()) return false;
+  finishTestStart(now);
+  return true;
+}
+
+/** Start both lifecycle and engine explicitly (e.g. IME compositionstart). */
+export function startTest(now: number): boolean {
+  if (!beginTestStart()) return false;
+  getTestSession().start(now);
+  finishTestStart(now);
   return true;
 }
 
@@ -151,7 +166,12 @@ export async function restart(options = {} as RestartOptions): Promise<void> {
     return;
   }
 
-  if (isTestRestarting() || isResultCalculating()) {
+  if (isResultCalculating()) {
+    options.event?.preventDefault();
+    return;
+  }
+  // Keep rapid keypress guard for quick restarts; explicit/config restarts supersede preparing.*.
+  if (isTestRestarting() && options.isQuickRestart) {
     options.event?.preventDefault();
     return;
   }
@@ -229,10 +249,9 @@ export async function restart(options = {} as RestartOptions): Promise<void> {
     Replay.pauseReplay();
     setBailedOut(false);
     PaceCaret.reset();
-    setKoreanStatus(false);
+    CompositionState.setKoreanStatus(false);
     clearQuoteStats();
-    CompositionState.setComposing(false);
-    CompositionState.setData("");
+    CompositionState.resetComposition();
     Strings.clearWordDirectionCache();
     testLogicState.testReinitCount = 0;
     testLogicState.lastInitError = null;
@@ -342,72 +361,74 @@ export function useTestLogicEvents(): void {
     }),
   );
 
-  configEvent.useListener(({ key, newValue, previousValue, nosave }) => {
-    // Account sync reapplies every setter, including unchanged language values.
-    // Compare the settled batch, never its temporary reset to defaults.
-    if (key === "fullConfigChange") {
-      beforeFullConfig = restartSettings();
-      return;
-    }
-    if (key === "fullConfigChangeFinished") {
-      const changed =
-        beforeFullConfig !== undefined &&
-        beforeFullConfig !== restartSettings();
-      beforeFullConfig = undefined;
-      if (changed && isTypingRouteActive()) void restart();
-      return;
-    }
-    if (isTypingRouteActive()) {
-      if (key === "language") {
-        //automatically enable lazy mode for arabic
-        if (
-          (newValue as string)?.startsWith("arabic") &&
-          LazyModeState.getArabicPref()
-        ) {
-          setConfig("lazyMode", true, {
-            nosave: true,
-          });
+  configEvent.useListener(
+    ({ key, newValue, previousValue, nosave, skipRestart }) => {
+      // Account sync reapplies every setter, including unchanged language values.
+      // Compare the settled batch, never its temporary reset to defaults.
+      if (key === "fullConfigChange") {
+        beforeFullConfig = restartSettings();
+        return;
+      }
+      if (key === "fullConfigChangeFinished") {
+        const changed =
+          beforeFullConfig !== undefined &&
+          beforeFullConfig !== restartSettings();
+        beforeFullConfig = undefined;
+        if (changed && !skipRestart && isTypingRouteActive()) void restart();
+        return;
+      }
+      if (isTypingRouteActive()) {
+        if (key === "language") {
+          //automatically enable lazy mode for arabic
+          if (
+            (newValue as string)?.startsWith("arabic") &&
+            LazyModeState.getArabicPref()
+          ) {
+            setConfig("lazyMode", true, {
+              nosave: true,
+            });
+          }
+          if (beforeFullConfig === undefined && newValue !== previousValue) {
+            void restart();
+          }
         }
-        if (beforeFullConfig === undefined && newValue !== previousValue) {
+        if (key === "difficulty" && !nosave && beforeFullConfig === undefined) {
           void restart();
         }
-      }
-      if (key === "difficulty" && !nosave && beforeFullConfig === undefined) {
-        void restart();
-      }
-      if (
-        key === "customLayoutfluid" &&
-        beforeFullConfig === undefined &&
-        peekConfig().funbox.includes("layoutfluid")
-      ) {
-        void restart();
-      }
+        if (
+          key === "customLayoutfluid" &&
+          beforeFullConfig === undefined &&
+          peekConfig().funbox.includes("layoutfluid")
+        ) {
+          void restart();
+        }
 
-      if (
-        key === "keymapMode" &&
-        newValue === "next" &&
-        peekConfig().mode !== "zen"
-      ) {
-        setTimeout(() => {
-          highlight(
-            nthElementFromArray(
-              Array.from(TestWords.words.getCurrent()?.text ?? ""),
-              0,
-            ) as string,
-          );
-        }, 0);
+        if (
+          key === "keymapMode" &&
+          newValue === "next" &&
+          peekConfig().mode !== "zen"
+        ) {
+          setTimeout(() => {
+            highlight(
+              nthElementFromArray(
+                Array.from(TestWords.words.getCurrent()?.text ?? ""),
+                0,
+              ) as string,
+            );
+          }, 0);
+        }
+        if (
+          (key === "language" || key === "funbox") &&
+          peekConfig().funbox.includes("zipf")
+        ) {
+          zipfCheck()();
+        }
       }
-      if (
-        (key === "language" || key === "funbox") &&
-        peekConfig().funbox.includes("zipf")
-      ) {
-        zipfCheck()();
+      if (key === "lazyMode" && !nosave) {
+        if (peekConfig().language.startsWith("arabic")) {
+          LazyModeState.setArabicPref(newValue);
+        }
       }
-    }
-    if (key === "lazyMode" && !nosave) {
-      if (peekConfig().language.startsWith("arabic")) {
-        LazyModeState.setArabicPref(newValue);
-      }
-    }
-  });
+    },
+  );
 }

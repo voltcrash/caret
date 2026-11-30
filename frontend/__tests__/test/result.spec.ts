@@ -17,28 +17,6 @@ const state = vi.hoisted(() => ({
   tagPbWpm: 0,
 }));
 
-vi.mock("../../src/features/typing/state/result", async (importOriginal) => {
-  const datasets = new Map<string, Record<string, unknown>>();
-  const scales = new Map<string, Record<string, unknown>>();
-  const chart = {
-    data: { labels: [] },
-    options: { plugins: { annotation: { annotations: [] } } },
-    resize: vi.fn(),
-    update: vi.fn(),
-  };
-  return {
-    ...(await importOriginal<object>()),
-    getResultChart: () => chart,
-    getResultChartDataset: (id: string) => {
-      if (!datasets.has(id)) datasets.set(id, { data: [], hidden: false });
-      return datasets.get(id);
-    },
-    getResultChartScale: (id: string) => {
-      if (!scales.has(id)) scales.set(id, { title: { text: "" } });
-      return scales.get(id);
-    },
-  };
-});
 vi.mock("../../src/features/typing/runtime/quotes-controller", () => ({
   default: { isQuoteFavorite: () => false },
 }));
@@ -49,7 +27,6 @@ vi.mock("../../src/ts/db", () => ({
 }));
 vi.mock("../../src/features/typing/runtime/test/ui", () => ({
   clearWords: vi.fn(),
-  clearWordsBlur: vi.fn(),
 }));
 vi.mock("../../src/features/typing/runtime/today-tracker", () => ({
   getString: () => "",
@@ -103,15 +80,10 @@ vi.mock(
     isTestInvalid: () => state.testInvalid,
   }),
 );
-vi.mock(
-  "../../src/features/typing/state/composition",
-  async (importOriginal) => ({
-    ...(await importOriginal<
-      typeof import("../../src/features/typing/state/composition")
-    >()),
-    getKoreanStatus: () => false,
-  }),
-);
+vi.mock("../../src/ts/states/composition", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../src/ts/states/composition")>()),
+  getKoreanStatus: () => false,
+}));
 vi.mock("../../src/ts/engine/analysis.client", () => ({
   getAccuracy: () => state.accuracy,
   getRawHistory: () => [],
@@ -134,8 +106,6 @@ import {
 } from "../../src/features/typing/runtime/result/screen";
 import {
   resultState,
-  getResultChart,
-  getResultChartDataset,
   type ResultStats,
 } from "../../src/features/typing/state/result";
 import { __testing } from "../../src/ts/config/testing";
@@ -575,20 +545,17 @@ describe("result update", () => {
     it("updates chart data when smoothing and fake data are toggled", async () => {
       config();
       await runUpdate(completedEvent());
+      const beforeRevision = resultState.chart.revision;
       toggleSmoothedBurst();
       await vi.waitFor(() =>
-        expect(getResultChart().update).toHaveBeenCalledWith("resize"),
+        expect(resultState.chart.revision).toBeGreaterThan(beforeRevision),
       );
       toggleSmoothedBurst();
       toggleUserFakeChartData();
-      await vi.waitFor(() =>
-        expect(getResultChartDataset("wpm").data).toHaveLength(30),
-      );
-      expect(getResultChartDataset("error").data).toHaveLength(30);
+      await vi.waitFor(() => expect(resultState.chart.wpm).toHaveLength(30));
+      expect(resultState.chart.errors).toHaveLength(30);
       toggleUserFakeChartData();
-      await vi.waitFor(() =>
-        expect(getResultChartDataset("wpm").data).toEqual([100, 102]),
-      );
+      await vi.waitFor(() => expect(resultState.chart.wpm).toEqual([100, 102]));
     });
     beforeEach(() => {
       localStorage.removeItem("resultChartDataVisibility");
@@ -635,12 +602,10 @@ describe("result update", () => {
       toggleResultChartLegend("pbLine");
       toggleResultChartLegend("tagPbLine");
       await runUpdate(completedEvent());
-      expect(getResultChart().options.plugins?.annotation?.annotations).toEqual(
-        [
-          expect.objectContaining({ id: "lpb", display: false }),
-          expect.objectContaining({ id: "tpb", display: false }),
-        ],
-      );
+      expect(resultState.chart.annotations).toEqual([
+        expect.objectContaining({ id: "lpb", display: false }),
+        expect.objectContaining({ id: "tpb", display: false }),
+      ]);
     });
 
     it("toggles start graphs at zero with scale", () => {

@@ -7,7 +7,30 @@ const mocks = vi.hoisted(() => ({
   toggleResultChartLegend: vi.fn(),
   getWordIndexesForSecond: vi.fn(),
   options: undefined as ChartOptions<"line" | "scatter"> | undefined,
-  chart: { id: "chart" },
+  chart: {
+    id: "chart",
+    scales: {},
+    data: {
+      labels: [] as string[],
+      datasets: [
+        { yAxisID: "wpm", data: [] as number[], label: "wpm", hidden: false },
+        { yAxisID: "raw", data: [] as number[], hidden: false },
+        { yAxisID: "error", data: [] as number[], hidden: false },
+        { yAxisID: "burst", data: [] as number[], hidden: false },
+      ],
+    },
+    options: {
+      scales: {
+        wpm: { title: { text: "" }, min: 0, max: 0 },
+        raw: { min: 0, max: 0 },
+        burst: { min: 0, max: 0 },
+        error: { max: undefined as number | undefined },
+      },
+      plugins: { annotation: { annotations: [] as unknown[] } },
+    },
+    update: vi.fn(),
+    resize: vi.fn(),
+  },
 }));
 
 vi.mock("../../../../../src/features/typing/runtime/result/screen", () => ({
@@ -16,7 +39,9 @@ vi.mock("../../../../../src/features/typing/runtime/result/screen", () => ({
 vi.mock("../../../../../src/ts/engine/analysis.client", () => ({
   getWordIndexesForSecond: mocks.getWordIndexesForSecond,
 }));
-vi.mock("../../../../../src/ts/states/test", () => ({}));
+vi.mock("../../../../../src/ts/states/test", () => ({
+  getResultVisible: () => false,
+}));
 vi.mock(
   "../../../../../src/features/typing/state/event-log",
   async (importOriginal) => ({
@@ -47,10 +72,7 @@ vi.mock("../../../../../src/ts/components/common/ChartJs", () => ({
 }));
 
 import { ResultChart } from "../../../../../src/features/typing/components/result/ResultChart";
-import {
-  getResultChart,
-  setResultState,
-} from "../../../../../src/features/typing/state/result";
+import { setResultState } from "../../../../../src/features/typing/state/result";
 
 const onHighlightWords = vi.fn();
 const onHoverChange = vi.fn();
@@ -90,9 +112,39 @@ describe("ResultChart", () => {
     });
   });
 
-  it("registers the chart instance", () => {
+  it("syncs chart datasets and bounds declaratively only when revision commits", () => {
     renderChart();
-    expect(getResultChart()).toBe(mocks.chart);
+    mocks.chart.update.mockClear();
+    // Intermediate writes before revision bumps must not redraw mid-update.
+    setResultState("chart", {
+      labels: ["1", "2"],
+      wpmLabel: "wpm",
+      wpmAxisTitle: "Words per Minute",
+      wpm: [90, 100],
+      raw: [95, 105],
+      burst: [110, 115],
+      errors: [0, 1],
+      min: 0,
+      max: 120,
+      errorMax: 1,
+      annotations: [],
+      updateMode: "resize",
+    });
+    expect(mocks.chart.update).not.toHaveBeenCalled();
+
+    setResultState("chart", "revision", (r) => r + 1);
+    expect(mocks.chart.data.labels).toEqual(["1", "2"]);
+    expect(mocks.chart.data.datasets[0]?.data).toEqual([90, 100]);
+    expect(mocks.chart.options.scales.wpm.max).toBe(120);
+    expect(mocks.chart.update).toHaveBeenCalledExactlyOnceWith("resize");
+
+    mocks.chart.update.mockClear();
+    setResultState("chart", (chart) => ({
+      ...chart,
+      updateMode: "default",
+      revision: chart.revision + 1,
+    }));
+    expect(mocks.chart.update).toHaveBeenCalledExactlyOnceWith();
   });
 
   it("renders legend state from the store", () => {

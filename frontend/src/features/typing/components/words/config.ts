@@ -1,13 +1,11 @@
 import { isTypingRouteActive } from "../../scope";
 import { updateWordLetters } from "./rendering";
-import { updateWordWrapperClasses } from "./wrapper-classes";
 import { updateWordJoining } from "./joining";
 import { updateHintsPositionDebounced } from "./hints";
 import { configEvent } from "#shared/events/config.ts";
 import * as CompositionState from "#shared/states/composition.ts";
 import { setTestFocusState } from "#shared/states/test.ts";
 import { getActiveWordIndex } from "#features/typing/state/active-word.ts";
-import { setCompositionText } from "#features/typing/state/composition.ts";
 import {
   areTestElementsMounted,
   getWordsElement as getWordsEl,
@@ -21,9 +19,6 @@ export function onWordsConfigChange({
   if (!areTestElementsMounted()) return;
   if (key === "showOutOfFocusWarning" && !newValue) {
     setTestFocusState("focused");
-  }
-  if (key === "compositionDisplay" && newValue === "below") {
-    setCompositionText(" ");
   }
   if (
     ["fontSize", "fontFamily", "blindMode", "hideExtraLetters"].includes(
@@ -41,26 +36,7 @@ export function onWordsConfigChange({
       });
     }
   }
-  if (
-    [
-      "highlightMode",
-      "typedEffect",
-      "blindMode",
-      "indicateTypos",
-      "tapeMode",
-      "hideExtraLetters",
-      "flipTestColors",
-      "colorfulMode",
-      "showAllLines",
-      "fontSize",
-      "fontFamily",
-      "maxLineWidth",
-      "tapeMargin",
-    ].includes(key)
-  ) {
-    if (key !== "fontFamily") updateWordWrapperClasses();
-    if (["typedEffect", "fontFamily", "fontSize"].includes(key)) {
-      updateWordJoining(key, getWordsEl());
-    }
+  if (key === "fontFamily") {
+    updateWordJoining(key, getWordsEl());
   }
 }

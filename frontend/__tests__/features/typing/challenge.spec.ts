@@ -49,7 +49,7 @@ it("does not apply a script challenge after its typing route has left", async ()
     leave();
     resolve(new Response("hello world"));
     expect(await result).toBe(false);
-    expect(setConfig).toHaveBeenCalledExactlyOnceWith("funbox", []);
+    expect(setConfig).not.toHaveBeenCalled();
     expect(getLoadedChallenge()).toBeNull();
   } finally {
     leave();

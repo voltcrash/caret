@@ -21,6 +21,7 @@ import { decompressFromURI } from "lz-ts";
 import { z } from "zod";
 
 import { setSelectedQuoteId } from "#features/typing/state/quote-selection.ts";
+import { batchConfigChanges } from "#shared/config/lifecycle.ts";
 import { setConfig } from "#shared/config/setters.ts";
 import { peekConfig } from "#shared/config/store.ts";
 import {
@@ -83,25 +84,35 @@ function loadCustomThemeFromUrl(getOverride?: string): void {
   const oldCustomTheme = peekConfig().customTheme;
   const oldCustomThemeColors = peekConfig().customThemeColors;
   try {
-    setConfig("customThemeColors", colorArray, { nosave: true });
+    batchConfigChanges(
+      () => {
+        setConfig("customThemeColors", colorArray, { nosave: true });
+
+        if (image !== undefined && size !== undefined && filter !== undefined) {
+          setConfig("customBackground", image, { nosave: true });
+          setConfig("customBackgroundSize", size, { nosave: true });
+          setConfig("customBackgroundFilter", filter, { nosave: true });
+        }
+
+        if (!peekConfig().customTheme) {
+          setConfig("customTheme", true, { nosave: true });
+        }
+      },
+      { restart: false },
+    );
     showSuccessNotification("Custom theme applied");
-
-    if (image !== undefined && size !== undefined && filter !== undefined) {
-      setConfig("customBackground", image, { nosave: true });
-      setConfig("customBackgroundSize", size, { nosave: true });
-      setConfig("customBackgroundFilter", filter, { nosave: true });
-    }
-
-    if (!peekConfig().customTheme) {
-      setConfig("customTheme", true, { nosave: true });
-    }
   } catch (e) {
     showNoticeNotification(
       "Something went wrong. Reverting to previous state.",
     );
     console.error(e);
-    setConfig("customTheme", oldCustomTheme, { nosave: true });
-    setConfig("customThemeColors", oldCustomThemeColors, { nosave: true });
+    batchConfigChanges(
+      () => {
+        setConfig("customTheme", oldCustomTheme, { nosave: true });
+        setConfig("customThemeColors", oldCustomThemeColors, { nosave: true });
+      },
+      { restart: false },
+    );
   }
 }
 
@@ -149,114 +160,119 @@ export function loadTestSettingsFromUrl(getOverride?: string): void {
 
   const applied: Record<string, string> = {};
 
-  if (de[0] !== null) {
-    setConfig("mode", de[0], {
-      nosave: true,
-    });
-    applied["mode"] = de[0];
-  }
-
-  const mode = de[0] ?? peekConfig().mode;
-  if (de[1] !== null) {
-    if (mode === "time") {
-      setConfig("time", parseInt(de[1], 10), {
-        nosave: true,
-      });
-    } else if (mode === "words") {
-      setConfig("words", parseInt(de[1], 10), {
-        nosave: true,
-      });
-    } else if (mode === "quote") {
-      setConfig("quoteLength", [-2], {
-        nosave: true,
-      });
-      setSelectedQuoteId(parseInt(de[1], 10));
-    }
-    applied["mode2"] = de[1];
-  }
-
-  if (de[2] !== null) {
-    const customTextSettings = de[2];
-    CustomText.setText(customTextSettings.text);
-
-    //make sure to set mode before the limit as mode also sets the limit
-    CustomText.setMode(customTextSettings.mode ?? "repeat");
-
-    if (customTextSettings.limit !== undefined) {
-      CustomText.setLimitMode(customTextSettings.limit.mode);
-      CustomText.setLimitValue(customTextSettings.limit.value);
-    }
-    //convert legacy values
-    else {
-      if (customTextSettings.isWordRandom) {
-        CustomText.setLimitMode("word");
-      } else if (customTextSettings.isTimeRandom) {
-        CustomText.setLimitMode("time");
+  batchConfigChanges(
+    () => {
+      if (de[0] !== null) {
+        setConfig("mode", de[0], {
+          nosave: true,
+        });
+        applied["mode"] = de[0];
       }
-      if (customTextSettings.word !== undefined) {
-        CustomText.setLimitValue(customTextSettings.word);
-      } else if (customTextSettings.time !== undefined) {
-        CustomText.setLimitValue(customTextSettings.time);
+
+      const mode = de[0] ?? peekConfig().mode;
+      if (de[1] !== null) {
+        if (mode === "time") {
+          setConfig("time", parseInt(de[1], 10), {
+            nosave: true,
+          });
+        } else if (mode === "words") {
+          setConfig("words", parseInt(de[1], 10), {
+            nosave: true,
+          });
+        } else if (mode === "quote") {
+          setConfig("quoteLength", [-2], {
+            nosave: true,
+          });
+          setSelectedQuoteId(parseInt(de[1], 10));
+        }
+        applied["mode2"] = de[1];
       }
-    }
 
-    if (customTextSettings.pipeDelimiter) {
-      CustomText.setPipeDelimiter(customTextSettings.pipeDelimiter);
-    }
-    //convert legacy values
-    else if (customTextSettings.delimiter === "|") {
-      CustomText.setPipeDelimiter(true);
-    }
+      if (de[2] !== null) {
+        const customTextSettings = de[2];
+        CustomText.setText(customTextSettings.text);
 
-    applied["custom text settings"] = "";
-  }
+        //make sure to set mode before the limit as mode also sets the limit
+        CustomText.setMode(customTextSettings.mode ?? "repeat");
 
-  if (de[3] !== null) {
-    setConfig("punctuation", de[3], {
-      nosave: true,
-    });
-    applied["punctuation"] = de[3] ? "on" : "off";
-  }
+        if (customTextSettings.limit !== undefined) {
+          CustomText.setLimitMode(customTextSettings.limit.mode);
+          CustomText.setLimitValue(customTextSettings.limit.value);
+        }
+        //convert legacy values
+        else {
+          if (customTextSettings.isWordRandom) {
+            CustomText.setLimitMode("word");
+          } else if (customTextSettings.isTimeRandom) {
+            CustomText.setLimitMode("time");
+          }
+          if (customTextSettings.word !== undefined) {
+            CustomText.setLimitValue(customTextSettings.word);
+          } else if (customTextSettings.time !== undefined) {
+            CustomText.setLimitValue(customTextSettings.time);
+          }
+        }
 
-  if (de[4] !== null) {
-    setConfig("numbers", de[4], {
-      nosave: true,
-    });
-    applied["numbers"] = de[4] ? "on" : "off";
-  }
+        if (customTextSettings.pipeDelimiter) {
+          CustomText.setPipeDelimiter(customTextSettings.pipeDelimiter);
+        }
+        //convert legacy values
+        else if (customTextSettings.delimiter === "|") {
+          CustomText.setPipeDelimiter(true);
+        }
 
-  if (de[5] !== null) {
-    const parsedLanguage = LanguageSchema.safeParse(de[5]);
-    if (parsedLanguage.success) {
-      setConfig("language", parsedLanguage.data, {
-        nosave: true,
-      });
-      applied["language"] = parsedLanguage.data;
-    }
-  }
+        applied["custom text settings"] = "";
+      }
 
-  if (de[6] !== null) {
-    setConfig("difficulty", de[6], {
-      nosave: true,
-    });
-    applied["difficulty"] = de[6];
-  }
+      if (de[3] !== null) {
+        setConfig("punctuation", de[3], {
+          nosave: true,
+        });
+        applied["punctuation"] = de[3] ? "on" : "off";
+      }
 
-  if (de[7] !== null) {
-    const rawFunbox =
-      typeof de[7] === "string"
-        ? de[7] === "" || de[7] === "none"
-          ? []
-          : de[7].split("#")
-        : de[7];
-    const parsedFunbox = FunboxSchema.safeParse(rawFunbox);
-    if (parsedFunbox.success) {
-      setConfig("funbox", parsedFunbox.data, {
-        nosave: true,
-      });
-      applied["funbox"] = parsedFunbox.data.join(", ");
-    }
-  }
+      if (de[4] !== null) {
+        setConfig("numbers", de[4], {
+          nosave: true,
+        });
+        applied["numbers"] = de[4] ? "on" : "off";
+      }
+
+      if (de[5] !== null) {
+        const parsedLanguage = LanguageSchema.safeParse(de[5]);
+        if (parsedLanguage.success) {
+          setConfig("language", parsedLanguage.data, {
+            nosave: true,
+          });
+          applied["language"] = parsedLanguage.data;
+        }
+      }
+
+      if (de[6] !== null) {
+        setConfig("difficulty", de[6], {
+          nosave: true,
+        });
+        applied["difficulty"] = de[6];
+      }
+
+      if (de[7] !== null) {
+        const rawFunbox =
+          typeof de[7] === "string"
+            ? de[7] === "" || de[7] === "none"
+              ? []
+              : de[7].split("#")
+            : de[7];
+        const parsedFunbox = FunboxSchema.safeParse(rawFunbox);
+        if (parsedFunbox.success) {
+          setConfig("funbox", parsedFunbox.data, {
+            nosave: true,
+          });
+          applied["funbox"] = parsedFunbox.data.join(", ");
+        }
+      }
+    },
+    { restart: false },
+  );
 
   void restartTest({
     nosave: true,

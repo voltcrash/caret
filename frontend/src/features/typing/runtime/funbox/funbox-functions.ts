@@ -27,7 +27,7 @@ export type FunboxFunctions = {
   clearGlobal?: () => void;
   rememberSettings?: () => void;
   toggleScript?: (params: string[]) => void;
-  handleSpace?: () => void;
+  handleSpace?: (wordIndex?: number) => void;
   getEmulatedChar?: (event: KeyboardEvent) => string | null;
   handleKeydown?: (event: KeyboardEvent) => Promise<void>;
   getResultContent?: () => string;
@@ -171,14 +171,13 @@ const list: Partial<Record<FunboxName, FunboxFunctions>> = {
       save("layout", peekConfig().layout);
       save("keymapLayout", peekConfig().keymapLayout);
     },
-    handleSpace(): void {
+    handleSpace(wordIndex = getActiveWordIndex()): void {
       if (peekConfig().mode !== "time") {
         const layouts = peekConfig().customLayoutfluid;
         const outOf: number = TestWords.words.length;
         const wordsPerLayout = Math.floor(outOf / layouts.length);
-        const index = Math.floor((getActiveWordIndex() + 1) / wordsPerLayout);
-        const mod =
-          wordsPerLayout - ((getActiveWordIndex() + 1) % wordsPerLayout);
+        const index = Math.floor((wordIndex + 1) / wordsPerLayout);
+        const mod = wordsPerLayout - ((wordIndex + 1) % wordsPerLayout);
 
         if (layouts[index] as string) {
           if (mod <= 3 && (layouts[index + 1] as string)) {

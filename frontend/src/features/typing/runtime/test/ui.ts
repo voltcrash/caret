@@ -14,7 +14,6 @@ export {
   appendEmptyWordElement,
   addWord,
   clearWords,
-  clearWordsBlur,
   getPendingWordData,
   updateWordLetters,
   highlightBadWord,

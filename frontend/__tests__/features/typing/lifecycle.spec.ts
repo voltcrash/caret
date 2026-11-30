@@ -15,6 +15,7 @@ const mocks = vi.hoisted(() => {
     clearGlobal: vi.fn(),
     layoutfluidHide: vi.fn(),
     altGrReset: vi.fn(),
+    focusWords: vi.fn(),
   };
 });
 vi.mock("../../../src/ts/engine/owner.client", () => ({
@@ -57,6 +58,9 @@ vi.mock(
 vi.mock("../../../src/features/typing/runtime/layout-emulator", () => ({
   resetAltGrState: mocks.altGrReset,
 }));
+vi.mock("../../../src/features/typing/runtime/test/ui", () => ({
+  focusWords: mocks.focusWords,
+}));
 
 import { mountApplication } from "../../../src/app/application";
 import { isTypingReady, setTypingReady } from "../../../src/app/startup";
@@ -72,6 +76,7 @@ import {
   getModifierState,
   updateModifierState,
 } from "../../../src/features/typing/state/modifiers";
+import { setTestElements } from "../../../src/features/typing/state/test-dom";
 import {
   getFocus,
   getResultVisible,
@@ -118,6 +123,42 @@ it("starts a fresh test only after preferences and only for the current mount", 
   release();
 });
 
+it("focuses words when route navigation focused main, but keeps focus on interactive controls", async () => {
+  const main = document.createElement("main");
+  main.tabIndex = -1;
+  const input = document.createElement("input");
+  document.body.append(main, input);
+  const releaseElements = setTestElements({
+    words: document.createElement("div"),
+    wordsWrapper: document.createElement("div"),
+    wordsInput: document.createElement("textarea"),
+    caret: document.createElement("div"),
+    paceCaret: document.createElement("div"),
+    typingTest: document.createElement("div"),
+    keyboardProxy: document.createElement("input"),
+  });
+  try {
+    main.focus();
+    expect(document.activeElement).toBe(main);
+    const releaseFirst = mountTypingScope();
+    await enterTypingRoute();
+    expect(mocks.focusWords).toHaveBeenCalledExactlyOnceWith(true);
+    releaseFirst();
+
+    mocks.focusWords.mockClear();
+    input.focus();
+    expect(document.activeElement).toBe(input);
+    const releaseSecond = mountTypingScope();
+    await enterTypingRoute();
+    expect(mocks.focusWords).not.toHaveBeenCalled();
+    releaseSecond();
+  } finally {
+    releaseElements();
+    main.remove();
+    input.remove();
+  }
+});
+
 it("keeps startup pending until the first test finishes initializing", async () => {
   const initialization = Promise.withResolvers<undefined>();
   mocks.restart.mockReturnValueOnce(initialization.promise);
@@ -126,6 +167,20 @@ it("keeps startup pending until the first test finishes initializing", async () 
   await vi.waitFor(() => expect(mocks.restart).toHaveBeenCalledOnce());
   expect(isTypingReady()).toBe(false);
   initialization.resolve(undefined);
+  await entered;
+  expect(isTypingReady()).toBe(true);
+  release();
+});
+
+it("waits for a superseding preparation before marking startup ready", async () => {
+  mocks.restart.mockImplementationOnce(async () => {
+    resetTypingLifecycle("preparing.loading");
+  });
+  const release = mountTypingScope();
+  const entered = enterTypingRoute();
+  await vi.waitFor(() => expect(mocks.restart).toHaveBeenCalledOnce());
+  expect(isTypingReady()).toBe(false);
+  resetTypingLifecycle("ready");
   await entered;
   expect(isTypingReady()).toBe(true);
   release();
