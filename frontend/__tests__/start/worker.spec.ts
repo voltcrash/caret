@@ -15,9 +15,9 @@ describe("built Start application in workerd", () => {
   it("executes real RPC with origin protection and stable rate limits", async () => {
     const worker = await mf.getWorker("a");
     const payload = encodeURIComponent(
-      JSON.stringify(await toJSONAsync({ data: { query: { client: "web" } } })),
+      JSON.stringify(await toJSONAsync({ data: {} })),
     );
-    const url = `http://localhost:3000${rpcPath("publicGetTypingStats")}?payload=${payload}`;
+    const url = `http://localhost:3000${rpcPath("psasGet")}?payload=${payload}`;
     const headers = {
       "x-tsr-serverFn": "true",
       origin: "http://localhost:3000",
@@ -25,7 +25,7 @@ describe("built Start application in workerd", () => {
     };
     const response = await worker.fetch(url, { headers });
     expect(response.status).toBe(200);
-    expect(await response.text()).toContain("testsCompleted");
+    expect(await response.text()).toContain("ok");
     expect(
       (
         await worker.fetch(url, {
@@ -55,8 +55,8 @@ describe("built Start application in workerd", () => {
     expect(shared.headers.get("x-request-id")).not.toBe(
       response.headers.get("x-request-id"),
     );
-    expect(await shared.text()).toContain("testsCompleted");
-    // publicStatsGet allows 60 per minute; no-cache reaches the limiter.
+    expect(await shared.text()).toContain("ok");
+    // psaGet allows 60 per minute; no-cache reaches the limiter.
     // Headroom: the fixed one-minute window may roll over mid-loop.
     const uncached = { ...headers, "cache-control": "no-cache" };
     let limited = response;
