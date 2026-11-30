@@ -34,7 +34,7 @@ import {
   getResultsSinceDayOnce,
   waitForResultsReady,
 } from "../../src/data/collections/results";
-import * as TodayTracker from "../../src/features/typing/runtime/today-tracker";
+import * as TodayTracker from "../../src/ts/states/today-tracker";
 
 const midnight = new Date();
 midnight.setHours(0, 0, 0, 0);

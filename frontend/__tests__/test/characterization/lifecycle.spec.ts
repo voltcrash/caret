@@ -228,7 +228,7 @@ vi.mock("../../../src/features/typing/runtime/content/practise-words", () => ({
   before: { mode: null },
   resetBefore: vi.fn(),
 }));
-vi.mock("../../../src/features/typing/runtime/today-tracker", () => ({
+vi.mock("../../../src/ts/states/today-tracker", () => ({
   addSeconds: mocks.todaySeconds,
 }));
 vi.mock("../../../src/features/typing/runtime/result/screen", () => ({

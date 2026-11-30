@@ -4,9 +4,5 @@
   "modals",
   "page",
   "page.client",
-  "runtime/funbox/list",
-  "runtime/result/retry",
-  "runtime/today-tracker",
-  "state/glarses-mode",
-  "state/modifiers"
+  "runtime/result/retry"
 ]

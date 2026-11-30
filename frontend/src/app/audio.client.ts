@@ -15,7 +15,6 @@ import {
   SupportedOscillatorTypes,
   ValidNotes,
 } from "../ts/constants/sounds";
-import { getModifierState } from "../features/typing/state/modifiers";
 function createAudio(): {
   previewClick: typeof previewClick;
   previewError: typeof previewError;
@@ -131,8 +130,12 @@ function createAudio(): {
     errorSounds?.[val]?.[0]?.play();
   }
   let currentCode = "KeyA";
-  function updateCurrentCode(event: Pick<KeyboardEvent, "code">): void {
+  let currentShift = false;
+  function updateCurrentCode(
+    event: Pick<KeyboardEvent, "code" | "shiftKey">,
+  ): void {
     currentCode = event.code || "KeyA";
+    currentShift = event.shiftKey;
   }
   const notes: Record<ValidNotes, ValidFrequencies> = {
     C: [16.35, 32.7, 65.41, 130.81, 261.63, 523.25, 1046.5, 2093.0, 4186.01],
@@ -333,8 +336,7 @@ function createAudio(): {
     }
 
     const baseOctave = 3;
-    const { shift } = getModifierState();
-    const octave = baseOctave + (shift || isCapsLockOn() ? 1 : 0);
+    const octave = baseOctave + (currentShift || isCapsLockOn() ? 1 : 0);
     const currentFrequency = codeToNote[currentCode]?.(octave);
 
     const oscillatorNode = audioCtx.createOscillator();
@@ -466,7 +468,9 @@ export async function previewClick(clickId: PlaySoundOnClick): Promise<void> {
 export async function previewError(val: PlaySoundOnError): Promise<void> {
   return audio().previewError(val);
 }
-export function updateCurrentCode(event: Pick<KeyboardEvent, "code">): void {
+export function updateCurrentCode(
+  event: Pick<KeyboardEvent, "code" | "shiftKey">,
+): void {
   audio().updateCurrentCode(event);
 }
 export async function playTimeWarning(): Promise<void> {

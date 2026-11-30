@@ -24,7 +24,7 @@ import {
   createTestApplication,
   releaseTestApplication,
 } from "../../__harness__/test-application";
-import * as TodayTracker from "../../../src/features/typing/runtime/today-tracker";
+import * as TodayTracker from "../../../src/ts/states/today-tracker";
 releaseTestApplication();
 let dispose: () => void;
 

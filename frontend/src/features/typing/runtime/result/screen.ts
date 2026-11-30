@@ -47,7 +47,7 @@ import * as Misc from "#shared/utils/misc.ts";
 
 import * as Arrays from "#shared/utils/arrays.ts";
 
-import * as TodayTracker from "../today-tracker";
+import * as TodayTracker from "#shared/states/today-tracker.ts";
 
 import * as Focus from "../focus";
 import * as CustomText from "../content/custom-text";
