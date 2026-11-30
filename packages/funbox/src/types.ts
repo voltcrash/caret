@@ -1,6 +1,6 @@
 import { FunboxName } from "@caret/schemas/configs";
 
-type FunboxForcedConfig = Record<string, string[] | boolean[]>;
+export type FunboxForcedConfig = Record<string, string[] | boolean[]>;
 
 export type FunboxProperty =
   | "hasCssFile"
@@ -24,7 +24,7 @@ export type FunboxProperty =
   | "reverseDirection"
   | "ignoreReducedMotion";
 
-type FunboxCSSModification = "typingTest" | "words" | "body" | "main";
+export type FunboxCSSModification = "typingTest" | "words" | "body" | "main";
 
 export type FunboxMetadata = {
   name: FunboxName;

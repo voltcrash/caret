@@ -26,10 +26,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             "eventLog": typing_engine::EVENT_LOG_VERSION,
         }))?,
     )?;
-    std::fs::write(
-        root.parent().unwrap().join("funboxes.json"),
-        serde_json::to_vec_pretty(typing_engine::funboxes::all())?,
-    )?;
     Command::export_all(&config)?;
     Config::export_all(&config)?;
     typing_engine::error::EngineError::export_all(&config)?;

@@ -1,9 +1,8 @@
 {
   "extends": "@caret/typescript-config/base.json",
   "compilerOptions": {
-    "rootDir": "./src",
     "moduleResolution": "Bundler",
-    "module": "ES6",
+    "module": "ESNext",
     "target": "ES2015",
     "lib": ["es2019", "dom"]
   },
