@@ -7,7 +7,7 @@ import { peekConfig } from "#shared/config/store.ts";
 import { showSuccessNotification } from "#shared/states/notifications.ts";
 import * as Numbers from "@caret/util/numbers";
 import * as Arrays from "#shared/utils/arrays.ts";
-import { get as getTypingSpeedUnit } from "#shared/utils/typing-speed-units.ts";
+import { get as getTypingSpeedUnit } from "@caret/web-shared/typing-speed-units";
 import { getActiveFunboxes } from "../funbox/list";
 import { getTheme } from "#shared/states/theme.ts";
 import { getResultVisible } from "#shared/states/test.ts";

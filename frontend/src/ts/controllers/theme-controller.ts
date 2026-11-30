@@ -15,7 +15,7 @@ import { onCleanup, untrack } from "solid-js";
 import { createAppOwned } from "../../app/application";
 import { appObject } from "../../app/state";
 import type { CustomThemeColors, ThemeName } from "@caret/schemas/configs";
-import type { Theme, ThemeWithName } from "../constants/themes";
+import type { Theme, ThemeWithName } from "@caret/web-shared/themes";
 import fileStorage from "../utils/file-storage";
 import { setThemeIndicator } from "../states/core";
 import { setTheme, ThemeIdentifier } from "../states/theme";
@@ -97,7 +97,7 @@ export const getRandomTheme = (): ThemeIdentifier | null => state.randomTheme;
 async function loadThemeCatalog(): Promise<ThemeCatalog> {
   const current = themeState();
   if (current.catalog !== undefined) return current.catalog;
-  const loaded = await import("../constants/themes");
+  const loaded = await import("@caret/web-shared/themes");
   current.catalog = { themes: loaded.themes, ThemesList: loaded.ThemesList };
   return current.catalog;
 }

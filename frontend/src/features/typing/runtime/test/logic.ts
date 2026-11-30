@@ -42,7 +42,7 @@ import { pushIncompleteTest } from "#features/typing/state/incomplete-tests.ts";
 import * as TestWords from "./words";
 import { configEvent } from "#shared/events/config.ts";
 import * as AnalyticsController from "#shared/controllers/analytics-controller.ts";
-import { preloadResultHasher } from "../result/hash";
+import { preloadResultHasher } from "@caret/web-shared/result-hash";
 
 import { highlight } from "#features/typing/state/keymap.ts";
 import * as LazyModeState from "../remember-lazy-mode";

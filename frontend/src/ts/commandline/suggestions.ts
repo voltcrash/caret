@@ -1,7 +1,7 @@
 import { getCommandlineState } from "../states/commandline";
 import { captureAccount, createAccountOwned } from "../../app/account-scope";
 import * as CommandlineLists from "./lists";
-import { matchCommands } from "./matching";
+import { matchCommands } from "@caret/web-shared/command-matching";
 import { peekConfig } from "../config/store";
 
 import * as ThemeController from "../controllers/theme-controller";

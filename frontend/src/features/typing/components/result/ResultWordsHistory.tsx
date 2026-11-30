@@ -1,3 +1,4 @@
+import { get as getTypingSpeedUnit } from "@caret/web-shared/typing-speed-units";
 import {
   createMemo,
   createEffect,
@@ -34,7 +35,6 @@ import { showSimpleModal } from "#shared/states/simple-modal.ts";
 import { getResultVisible } from "#shared/states/test.ts";
 import { getTheme } from "#shared/states/theme.ts";
 import { cn, updateClassNames } from "#shared/utils/cn.ts";
-import { get as getTypingSpeedUnit } from "#shared/utils/typing-speed-units.ts";
 
 import type { WordLetter, WordsHistoryItem } from "../../runtime/word-markup";
 

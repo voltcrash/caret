@@ -16,6 +16,7 @@ const audio = createAppOwned(() => {
   const app = requireApplication();
   const state = {
     code: "KeyA",
+    shiftKey: false,
     loaded: undefined as Audio | undefined,
     pending: undefined as Promise<Audio | undefined> | undefined,
     disposed: false,
@@ -29,7 +30,10 @@ const audio = createAppOwned(() => {
         if (state.disposed) return undefined;
         runWithOwner(app.owner, () => {
           implementation.useSoundEvents();
-          implementation.updateCurrentCode({ code: state.code });
+          implementation.updateCurrentCode({
+            code: state.code,
+            shiftKey: state.shiftKey,
+          });
         });
         state.loaded = implementation;
         return implementation;
@@ -57,6 +61,7 @@ export function useSoundEvents(): void {
 export function updateCurrentCode(event: KeyboardEvent): void {
   const current = audio();
   current.state.code = event.code;
+  current.state.shiftKey = event.shiftKey;
   current.state.loaded?.updateCurrentCode(event);
 }
 async function withAudio(

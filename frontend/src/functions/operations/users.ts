@@ -28,13 +28,6 @@ export const usersAddResultFilterPreset = createServerFn({ method: "POST" })
       ),
   );
 
-export const usersCreate = createServerFn({ method: "POST" })
-  .validator(operationInput)
-  .handler(
-    async ({ context, data }) =>
-      await callOperation(context.services, "users.create", data),
-  );
-
 export const usersCreateTag = createServerFn({ method: "POST" })
   .validator(operationInput)
   .handler(

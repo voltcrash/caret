@@ -19,7 +19,7 @@ import { showConfetti } from "../../src/features/typing/runtime/result/screen";
 import { __testing } from "../../src/ts/config/testing";
 import { getDefaultSnapshot } from "../../src/ts/constants/default-snapshot";
 import * as DB from "../../src/ts/db";
-import { hashResult } from "../../src/features/typing/runtime/result/hash";
+import { hashResult } from "@caret/web-shared/result-hash";
 import {
   mockOperation,
   ok,
@@ -36,7 +36,7 @@ vi.mock("../../src/features/typing/runtime/result/screen", () => ({
   updateDailyLeaderboardRank: vi.fn(),
   updateRetrySaving: vi.fn(),
 }));
-vi.mock("../../src/features/typing/runtime/result/hash", () => ({
+vi.mock("@caret/web-shared/result-hash", () => ({
   hashResult: vi.fn(
     async (result: CompletedEvent) => `hash-${result.timestamp}`,
   ),

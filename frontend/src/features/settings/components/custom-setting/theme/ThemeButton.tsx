@@ -1,9 +1,9 @@
+import { ThemeWithName } from "@caret/web-shared/themes";
 import { JSXElement } from "solid-js";
 
 import { Fa } from "#shared/components/common/Fa.tsx";
 import { setConfig } from "#shared/config/setters.ts";
 import { getConfig } from "#shared/config/store.ts";
-import { ThemeWithName } from "#shared/constants/themes.ts";
 import { clearPreview, preview } from "#shared/controllers/theme-controller.ts";
 import { cn } from "#shared/utils/cn.ts";
 import { replaceUnderscoresWithSpaces } from "#shared/utils/strings.ts";

@@ -509,7 +509,7 @@
     "path": "/api/leaderboards",
     "currentOwner": "frontend/src/routes/api.leaderboards.ts",
     "serviceOwner": "backend/src/services/operations/leaderboard.ts#getLeaderboard",
-    "startAdapter": "frontend/src/functions/operations/leaderboards.ts",
+    "startAdapter": "frontend/src/functions/leaderboards.ts",
     "httpLifetime": "retained external/operational protocol",
     "firstPartyTransport": "Start server function",
     "policy": {
@@ -538,7 +538,7 @@
     "path": "/api/leaderboards/daily",
     "currentOwner": "frontend/src/routes/api.leaderboards.daily.ts",
     "serviceOwner": "backend/src/services/operations/leaderboard.ts#getDailyLeaderboard",
-    "startAdapter": "frontend/src/functions/operations/leaderboards.ts",
+    "startAdapter": "frontend/src/functions/leaderboards.ts",
     "httpLifetime": "retained external/operational protocol",
     "firstPartyTransport": "Start server function",
     "policy": {
@@ -571,7 +571,7 @@
     "path": "/api/leaderboards/daily/rank",
     "currentOwner": "frontend/src/routes/api.leaderboards.daily.rank.ts",
     "serviceOwner": "backend/src/services/operations/leaderboard.ts#getDailyLeaderboardRank",
-    "startAdapter": "frontend/src/functions/operations/leaderboards.ts",
+    "startAdapter": "frontend/src/functions/leaderboards.ts",
     "httpLifetime": "old-tab compatibility window (release.md)",
     "firstPartyTransport": "Start server function",
     "policy": {
@@ -601,7 +601,7 @@
     "path": "/api/leaderboards/rank",
     "currentOwner": "frontend/src/routes/api.leaderboards.rank.ts",
     "serviceOwner": "backend/src/services/operations/leaderboard.ts#getRankFromLeaderboard",
-    "startAdapter": "frontend/src/functions/operations/leaderboards.ts",
+    "startAdapter": "frontend/src/functions/leaderboards.ts",
     "httpLifetime": "retained external/operational protocol",
     "firstPartyTransport": "Start server function",
     "policy": {
@@ -627,7 +627,7 @@
     "path": "/api/leaderboards/xp/weekly",
     "currentOwner": "frontend/src/routes/api.leaderboards.xp.weekly.ts",
     "serviceOwner": "backend/src/services/operations/leaderboard.ts#getWeeklyXpLeaderboard",
-    "startAdapter": "frontend/src/functions/operations/leaderboards.ts",
+    "startAdapter": "frontend/src/functions/leaderboards.ts",
     "httpLifetime": "retained external/operational protocol",
     "firstPartyTransport": "Start server function",
     "policy": {
@@ -660,7 +660,7 @@
     "path": "/api/leaderboards/xp/weekly/rank",
     "currentOwner": "frontend/src/routes/api.leaderboards.xp.weekly.rank.ts",
     "serviceOwner": "backend/src/services/operations/leaderboard.ts#getWeeklyXpLeaderboardRank",
-    "startAdapter": "frontend/src/functions/operations/leaderboards.ts",
+    "startAdapter": "frontend/src/functions/leaderboards.ts",
     "httpLifetime": "old-tab compatibility window (release.md)",
     "firstPartyTransport": "Start server function",
     "policy": {
@@ -823,7 +823,7 @@
     "path": "/api/public/speedHistogram",
     "currentOwner": "frontend/src/routes/api.public.speedHistogram.ts",
     "serviceOwner": "backend/src/services/operations/public.ts#getSpeedHistogram",
-    "startAdapter": "frontend/src/functions/operations/public.ts",
+    "startAdapter": null,
     "httpLifetime": "retained external/operational protocol",
     "firstPartyTransport": null,
     "policy": {
@@ -852,7 +852,7 @@
     "path": "/api/public/typingStats",
     "currentOwner": "frontend/src/routes/api.public.typingStats.ts",
     "serviceOwner": "backend/src/services/operations/public.ts#getTypingStats",
-    "startAdapter": "frontend/src/functions/operations/public.ts",
+    "startAdapter": null,
     "httpLifetime": "retained external/operational protocol",
     "firstPartyTransport": null,
     "policy": {
@@ -1344,7 +1344,7 @@
     "path": "/api/users/signup",
     "currentOwner": "frontend/src/routes/api.users.signup.ts",
     "serviceOwner": "backend/src/services/operations/user/account.ts#createNewUser",
-    "startAdapter": "frontend/src/functions/operations/users.ts",
+    "startAdapter": "frontend/src/functions/signup.ts",
     "httpLifetime": "old-tab compatibility window (release.md)",
     "firstPartyTransport": "Start server function",
     "policy": {

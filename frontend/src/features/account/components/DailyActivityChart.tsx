@@ -1,4 +1,6 @@
 import { roundTo2 } from "@caret/util/numbers";
+import { Formatting } from "@caret/web-shared/format";
+import { TypingSpeedUnitSettings } from "@caret/web-shared/typing-speed-units";
 import { TooltipItem } from "chart.js";
 import { format as dateFormat } from "date-fns/format";
 import { Accessor, JSXElement } from "solid-js";
@@ -7,9 +9,7 @@ import AsyncContent from "#shared/components/common/AsyncContent.tsx";
 import { ChartJs } from "#shared/components/common/ChartJs.tsx";
 import { getTheme } from "#shared/states/theme.ts";
 import { secondsToString } from "#shared/utils/date-and-time.ts";
-import { Formatting } from "#shared/utils/format.ts";
 import { fitLine } from "#shared/utils/numbers.ts";
-import { TypingSpeedUnitSettings } from "#shared/utils/typing-speed-units.ts";
 
 import {
   ResultsQueryState,

@@ -1,10 +1,10 @@
 import { Mode } from "@caret/schemas/shared";
+import { TypingSpeedUnitSettings } from "@caret/web-shared/typing-speed-units";
 import { createMemo, JSXElement } from "solid-js";
 
 import { ChartJs } from "#shared/components/common/ChartJs.tsx";
 import { SnapshotResult } from "#shared/constants/default-snapshot.ts";
 import { getTheme } from "#shared/states/theme.ts";
-import { TypingSpeedUnitSettings } from "#shared/utils/typing-speed-units.ts";
 
 export function HistogramChart(props: {
   results: SnapshotResult<Mode>[];

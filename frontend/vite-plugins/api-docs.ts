@@ -4,7 +4,10 @@ import { execFileSync } from "node:child_process";
 import { resolve } from "node:path";
 
 /** Public protocol docs only; the private editor is never emitted as a client asset. */
-export function apiDocs(): Plugin {
+type Assets = Record<"openapi.json" | "public.json", string>;
+
+/** Runs the backend OpenAPI generator; deferred until a hook needs the docs. */
+function generate(): Assets {
   // Workspace TS packages need a TypeScript runner in build tooling.
   const internal = JSON.parse(
     execFileSync("vpx", ["./scripts/openapi.ts", "--start"], {
@@ -29,23 +32,33 @@ export function apiDocs(): Plugin {
       }),
     ),
   };
-  const assets = {
+  return {
     "openapi.json": JSON.stringify(internal),
     "public.json": JSON.stringify(publicApi),
   };
+}
+
+/** Public protocol docs only; the private editor is never emitted as a client asset. */
+export function apiDocs(): Plugin {
+  let cached: Assets | undefined;
+  const assets = (): Assets => (cached ??= generate());
   return {
     name: "caret-api-docs",
     applyToEnvironment: (environment) => environment.name === "client",
     generateBundle() {
-      for (const [name, source] of Object.entries(assets)) {
+      for (const [name, source] of Object.entries(assets())) {
         this.emitFile({ type: "asset", fileName: `_api-docs/${name}`, source });
       }
     },
     configureServer(server) {
       server.middlewares.use((request, response, next) => {
-        const name = request.url?.split("?")[0]?.replace(/^\/_api-docs\//, "");
-        const source = assets[name as keyof typeof assets];
-        if (!request.url?.startsWith("/_api-docs/") || source === undefined) {
+        if (!request.url?.startsWith("/_api-docs/")) {
+          next();
+          return;
+        }
+        const name = request.url.split("?")[0]?.replace(/^\/_api-docs\//, "");
+        const source = assets()[name as keyof Assets];
+        if (source === undefined) {
           next();
           return;
         }

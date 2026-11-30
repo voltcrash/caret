@@ -16,7 +16,7 @@ import * as DB from "#shared/db.ts";
 
 import { getResultVisible } from "#shared/states/test.ts";
 
-import { hashResult } from "./hash";
+import { hashResult } from "@caret/web-shared/result-hash";
 import { getRetrySavingState, isPermanentFailure } from "./retry";
 
 import { CompletedEvent } from "@caret/schemas/results";

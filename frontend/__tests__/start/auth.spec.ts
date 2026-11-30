@@ -203,11 +203,11 @@ it("redacts configuration failures on direct session and operation RPCs", async 
   const db = await mf.getDatabase("b");
   await db.prepare("DROP TABLE configuration").run();
   const payload = encodeURIComponent(
-    JSON.stringify(await toJSONAsync({ data: { query: { client: "web" } } })),
+    JSON.stringify(await toJSONAsync({ data: {} })),
   );
   for (const path of [
     rpcPath("getSessionState"),
-    `${rpcPath("publicGetTypingStats")}?payload=${payload}`,
+    `${rpcPath("psasGet")}?payload=${payload}`,
   ]) {
     const response = await worker.fetch(`http://localhost:3000${path}`, {
       headers: { origin: "http://localhost:3000", "x-tsr-serverFn": "true" },

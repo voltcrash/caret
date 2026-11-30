@@ -10,6 +10,7 @@ import type {
 import type { AnnotationOptions } from "chartjs-plugin-annotation";
 
 import { typedKeys } from "@caret/util/objects";
+import { Theme } from "@caret/web-shared/themes";
 import {
   createEffect,
   createSignal,
@@ -25,7 +26,6 @@ import type { FaSolidIcon } from "#shared/types/font-awesome.d.ts";
 import { getLastEventLog } from "#features/typing/state/event-log.ts";
 import { ChartJs } from "#shared/components/common/ChartJs.tsx";
 import { Fa } from "#shared/components/common/Fa.tsx";
-import { Theme } from "#shared/constants/themes.ts";
 import { getWordIndexesForSecond } from "#shared/engine/analysis.client.ts";
 import { createDebouncedEffectOn } from "#shared/hooks/effects.ts";
 import { getResultVisible } from "#shared/states/test.ts";

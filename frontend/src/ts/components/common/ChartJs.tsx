@@ -1,3 +1,5 @@
+import { Theme } from "@caret/web-shared/themes";
+import "chartjs-adapter-date-fns";
 import {
   AnimationSpec,
   BarController,
@@ -22,11 +24,9 @@ import {
   TimeSeriesScale,
   Tooltip,
 } from "chart.js";
-import "chartjs-adapter-date-fns";
 import chartAnnotation from "chartjs-plugin-annotation";
 import { createDeferred, JSXElement, onCleanup, onMount } from "solid-js";
 
-import { Theme } from "../../constants/themes";
 import { createEffectOn } from "../../hooks/effects";
 import { useRef } from "../../hooks/useRef";
 import { getFontFamily } from "../../states/app";

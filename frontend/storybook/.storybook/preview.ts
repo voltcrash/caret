@@ -5,7 +5,7 @@ import { definePreview } from "storybook-solidjs-vite";
 import "../stories/app.css";
 import "../stories/storybook-theme.css";
 
-import { ThemesList } from "../../src/ts/constants/themes";
+import { ThemesList } from "@caret/web-shared/themes";
 import { AppDecorator } from "./AppDecorator";
 import { ThemeDecorator } from "./ThemeDecorator";
 

@@ -28,7 +28,7 @@ vi.mock("../../src/ts/db", () => ({
 vi.mock("../../src/features/typing/runtime/test/ui", () => ({
   clearWords: vi.fn(),
 }));
-vi.mock("../../src/features/typing/runtime/today-tracker", () => ({
+vi.mock("../../src/ts/states/today-tracker", () => ({
   getString: () => "",
 }));
 vi.mock("../../src/features/typing/runtime/focus", () => ({ set: vi.fn() }));

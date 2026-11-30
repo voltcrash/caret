@@ -1,8 +1,8 @@
 import { debounce } from "@caret/util/timing";
+import { ColorName } from "@caret/web-shared/themes";
 import { JSXElement, onCleanup, untrack } from "solid-js";
 
 import { Button } from "#shared/components/common/Button.tsx";
-import { ColorName } from "#shared/constants/themes.ts";
 import { getTheme, updateThemeColor } from "#shared/states/theme.ts";
 import { cn } from "#shared/utils/cn.ts";
 

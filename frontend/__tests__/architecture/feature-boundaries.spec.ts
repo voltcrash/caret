@@ -55,7 +55,6 @@ describe("shared code and features", () => {
     expect(crossFeatureImports()).toEqual([
       "account -> profile",
       "account -> typing",
-      "settings -> typing",
     ]);
   });
 });

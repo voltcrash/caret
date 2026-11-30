@@ -2,7 +2,7 @@ import { requireApplication, createAppMemo } from "../../app/application";
 import { createAppSignal } from "../../app/state";
 import { CommandlineSubgroupKey } from "../commandline/types";
 import { showModal } from "./modals";
-import { Formatting } from "../utils/format";
+import { Formatting } from "@caret/web-shared/format";
 import { getConfig } from "../config/store";
 
 export const [getThemeIndicator, setThemeIndicator] = createAppSignal<{

@@ -2,10 +2,8 @@
 import * as configsFns from "./configs";
 import * as configurationFns from "./configuration";
 import * as devFns from "./dev";
-import * as leaderboardsFns from "./leaderboards";
 import * as presetsFns from "./presets";
 import * as psasFns from "./psas";
-import * as publicFns from "./public";
 import * as quotesFns from "./quotes";
 import * as resultsFns from "./results";
 import * as usersFns from "./users";
@@ -20,19 +18,11 @@ export const webOperations = {
   "configs.save": configsFns.configsSave,
   "configuration.get": configurationFns.configurationGet,
   "dev.generateData": devFns.devGenerateData,
-  "leaderboards.get": leaderboardsFns.leaderboardsGet,
-  "leaderboards.getDaily": leaderboardsFns.leaderboardsGetDaily,
-  "leaderboards.getDailyRank": leaderboardsFns.leaderboardsGetDailyRank,
-  "leaderboards.getRank": leaderboardsFns.leaderboardsGetRank,
-  "leaderboards.getWeeklyXp": leaderboardsFns.leaderboardsGetWeeklyXp,
-  "leaderboards.getWeeklyXpRank": leaderboardsFns.leaderboardsGetWeeklyXpRank,
   "presets.add": presetsFns.presetsAdd,
   "presets.delete": presetsFns.presetsDelete,
   "presets.get": presetsFns.presetsGet,
   "presets.save": presetsFns.presetsSave,
   "psas.get": psasFns.psasGet,
-  "public.getSpeedHistogram": publicFns.publicGetSpeedHistogram,
-  "public.getTypingStats": publicFns.publicGetTypingStats,
   "quotes.add": quotesFns.quotesAdd,
   "quotes.addRating": quotesFns.quotesAddRating,
   "quotes.approveSubmission": quotesFns.quotesApproveSubmission,
@@ -48,7 +38,6 @@ export const webOperations = {
   "users.addCustomTheme": usersFns.usersAddCustomTheme,
   "users.addQuoteToFavorites": usersFns.usersAddQuoteToFavorites,
   "users.addResultFilterPreset": usersFns.usersAddResultFilterPreset,
-  "users.create": usersFns.usersCreate,
   "users.createTag": usersFns.usersCreateTag,
   "users.delete": usersFns.usersDelete,
   "users.deleteCustomTheme": usersFns.usersDeleteCustomTheme,

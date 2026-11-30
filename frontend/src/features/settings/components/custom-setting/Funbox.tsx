@@ -11,7 +11,6 @@ import {
   enginePolicyReady,
 } from "#shared/engine/policy.client.ts";
 
-import { getActiveFunboxNames } from "../../../typing/runtime/funbox/list";
 import { SearchableSetting } from "../SearchableSetting";
 
 export function Funbox(): JSXElement {
@@ -31,7 +30,7 @@ export function Funbox(): JSXElement {
                 if (!enginePolicyReady()) return true;
                 if (active()) return false;
                 const incompatible = !checkCompatibility(
-                  getActiveFunboxNames(),
+                  getConfig.funbox,
                   funbox.name,
                 );
                 return incompatible;

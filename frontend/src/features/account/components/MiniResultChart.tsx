@@ -1,4 +1,5 @@
 import { ChartData } from "@caret/schemas/results";
+import { get as getTypingSpeedUnit } from "@caret/web-shared/typing-speed-units";
 import { useQuery } from "@tanstack/solid-query";
 import { createMemo, JSXElement } from "solid-js";
 
@@ -8,7 +9,6 @@ import { ChartJs } from "#shared/components/common/ChartJs.tsx";
 import { getConfig } from "#shared/config/store.ts";
 import { isModalOpen } from "#shared/states/modals.ts";
 import { getTheme } from "#shared/states/theme.ts";
-import { get as getTypingSpeedUnit } from "#shared/utils/typing-speed-units.ts";
 
 import { getSingleResultQueryOptions } from "../../../data/collections/results";
 

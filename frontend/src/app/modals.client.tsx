@@ -1,8 +1,8 @@
-import { createMemo, For, JSXElement, Show } from "solid-js";
+import { For, JSXElement, Show } from "solid-js";
 
-import { useTypingModals } from "../features/typing/modals";
+import { typingModals } from "../features/typing/modals";
 import { getModalVisibility } from "../ts/states/modals";
-import { contributedModals, lazyModal } from "./modal-registry";
+import { lazyModal } from "./lazy-modal";
 
 // Loaded on first open to keep them out of the
 // startup bundle. Nested modals live in their parent's chunk.
@@ -48,12 +48,11 @@ const coreModals = [
   ),
 ];
 
-export function Modals(): JSXElement {
-  useTypingModals();
-  const modals = createMemo(() => [...coreModals, ...contributedModals("app")]);
+const modals = [...coreModals, ...typingModals];
 
+export function Modals(): JSXElement {
   return (
-    <For each={modals()}>
+    <For each={modals}>
       {(modal) => (
         <Show when={getModalVisibility(modal.id) !== null}>
           <modal.Component />

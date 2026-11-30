@@ -3,7 +3,7 @@ import { currentResult, resultAnnotations } from "./context";
 import { peekConfig } from "#shared/config/store.ts";
 import * as DB from "#shared/db.ts";
 import * as Numbers from "@caret/util/numbers";
-import { get as getTypingSpeedUnit } from "#shared/utils/typing-speed-units.ts";
+import { get as getTypingSpeedUnit } from "@caret/web-shared/typing-speed-units";
 import { getFunbox } from "@caret/funbox";
 import { getTheme } from "#shared/states/theme.ts";
 

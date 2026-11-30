@@ -1,7 +1,6 @@
 import { createEffect, onCleanup, onMount } from "solid-js";
 import { type JSXElement } from "solid-js";
 
-import { enable as glarsesMode } from "../features/typing/state/glarses-mode";
 import { Theme } from "../ts/components/core/Theme";
 import { ThemeEvents } from "../ts/components/core/ThemeEvents";
 import { loadFromLocalStorage } from "../ts/config/lifecycle";
@@ -35,7 +34,6 @@ export default function BrowserRuntime(): JSXElement {
         // The store is read-only from the console; edits go through setters.
         config: getConfig,
         setConfig,
-        glarsesMode,
         toggleDebugLogs,
         toggleSentryDebug,
       }),

@@ -2,11 +2,12 @@ import type { Client } from "@caret/schemas/shared";
 
 import { createResource, type JSXElement, Match, Switch } from "solid-js";
 
+import * as TodayTracker from "#shared/states/today-tracker.ts";
+
 import { captureAccount } from "../../app/account-scope";
 import { useSessionSettled } from "../../ts/session/settled.client";
 import { getUserId } from "../../ts/states/core";
 import { getSnapshot } from "../../ts/states/snapshot";
-import * as TodayTracker from "../typing/runtime/today-tracker";
 import { AccountContent } from "./components/AccountContent";
 import { AccountSkeleton } from "./skeleton";
 

@@ -21,7 +21,7 @@ import {
   ssrSafeLegacyFiles,
 } from "./vite-plugins/import-boundaries";
 
-/** Opt-in dev-server tooling: DEV_LINT=fast|true overlay, DEV_INSPECT=true. */
+/** Opt-in dev-server tooling: DEV_LINT=fast|true, DEV_INSPECT=true. */
 async function devPlugins(env: Record<string, string>): Promise<Plugin[]> {
   const plugins: Plugin[] = [];
   const lint = env["DEV_LINT"];
@@ -31,7 +31,6 @@ async function devPlugins(env: Record<string, string>): Promise<Plugin[]> {
       oxlintChecker({
         debounceDelay: 750,
         typeAware: lint === "true",
-        overlay: true,
       }),
     );
   }

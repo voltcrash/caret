@@ -1,5 +1,7 @@
 import { AccountChart } from "@caret/schemas/configs";
 import { Mode } from "@caret/schemas/shared";
+import { Formatting } from "@caret/web-shared/format";
+import { TypingSpeedUnitSettings } from "@caret/web-shared/typing-speed-units";
 import { format as dateFormat } from "date-fns/format";
 import { createMemo, JSXElement, Show } from "solid-js";
 
@@ -11,9 +13,7 @@ import { SnapshotResult } from "#shared/constants/default-snapshot.ts";
 import { getFormatting } from "#shared/states/core.ts";
 import { getTheme } from "#shared/states/theme.ts";
 import { blendTwoHexColors } from "#shared/utils/colors.ts";
-import { Formatting } from "#shared/utils/format.ts";
 import { findLineByLeastSquares } from "#shared/utils/numbers.ts";
-import { TypingSpeedUnitSettings } from "#shared/utils/typing-speed-units.ts";
 
 export function HistoryChart(props: {
   results: SnapshotResult<Mode>[];

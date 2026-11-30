@@ -1,9 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import {
-  hashResult,
-  preloadResultHasher,
-} from "../../src/features/typing/runtime/result/hash";
+import { hashResult, preloadResultHasher } from "@caret/web-shared/result-hash";
 
 describe("result-hash", () => {
   it("matches the frozen legacy wire hash", async () => {

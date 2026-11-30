@@ -1,8 +1,8 @@
+import type { Theme } from "@caret/web-shared/themes";
+
 import { MetaProvider } from "@solidjs/meta";
 import { cleanup, render } from "@solidjs/testing-library";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-
-import type { Theme } from "../../../src/ts/constants/themes";
 
 import { caretMarkPath } from "../../../src/components/brand/caret-icon";
 import { FavIcon } from "../../../src/ts/components/core/FavIcon";

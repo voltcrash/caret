@@ -13,7 +13,7 @@ import { Theme } from "../../../src/ts/components/core/Theme";
 import * as Loader from "../../../src/ts/states/loader-bar";
 import * as ThemeSignal from "../../../src/ts/states/theme";
 
-vi.mock("../../../src/ts/constants/themes", () => ({
+vi.mock("@caret/web-shared/themes", () => ({
   themes: {
     phantom: { hasCss: true },
     serika: {},

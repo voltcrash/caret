@@ -1,4 +1,5 @@
 import { CompletedEvent } from "@caret/schemas/results";
+import { Formatting } from "@caret/web-shared/format";
 import { legacyHash as objectHash } from "@caret/web-shared/legacy-hash";
 import { createMemo, JSX } from "solid-js";
 
@@ -22,7 +23,6 @@ import {
   setLastSignedOutResult,
 } from "#shared/states/test.ts";
 import { cn } from "#shared/utils/cn.ts";
-import { Formatting } from "#shared/utils/format.ts";
 
 import { operation } from "../../../data/operations";
 

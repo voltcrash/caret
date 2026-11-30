@@ -2,6 +2,7 @@ import { onCleanup, onMount } from "solid-js";
 
 import { getActiveWordIndex } from "#features/typing/state/active-word.ts";
 import { getLastEventLog } from "#features/typing/state/event-log.ts";
+import { enable as glarsesMode } from "#features/typing/state/glarses-mode.ts";
 
 import { useSoundEvents } from "../../ts/controllers/sound-controller";
 import { getBrowserEngine } from "../../ts/engine/owner.client";
@@ -33,6 +34,7 @@ export function TypingRuntime(): null {
   onMount(() => {
     onCleanup(
       addToGlobal({
+        glarsesMode,
         enableTimerDebug: TestTimer.enableTimerDebug,
         toggleSmoothedBurst: async () => {
           const Result = await import("./runtime/result/screen");

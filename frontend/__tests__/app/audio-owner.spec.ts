@@ -31,14 +31,16 @@ releaseTestApplication();
 it("keeps default-off audio unloaded and never starts work after app disposal", async () => {
   const first = createTestApplication();
   const release = mountApplication(first.application);
-  updateCurrentCode(new KeyboardEvent("keydown", { code: "KeyQ" }));
+  updateCurrentCode(
+    new KeyboardEvent("keydown", { code: "KeyQ", shiftKey: true }),
+  );
   await playClick();
   expect(audio.loaded).not.toHaveBeenCalled();
   setConfigStore("playSoundOnClick", "1");
   await playClick();
   expect(audio.loaded).toHaveBeenCalledOnce();
   expect(audio.listen).toHaveBeenCalledOnce();
-  expect(audio.code).toHaveBeenCalledWith({ code: "KeyQ" });
+  expect(audio.code).toHaveBeenCalledWith({ code: "KeyQ", shiftKey: true });
   expect(audio.play).toHaveBeenCalledOnce();
   first.dispose();
   release();

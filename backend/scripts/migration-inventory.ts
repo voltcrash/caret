@@ -93,6 +93,23 @@ export function inventory(): object[] {
   for (const [id, files] of Object.entries(nativeFactories)) {
     callers.set(id, [...(callers.get(id) ?? []), ...files]);
   }
+  // Hand-written server functions for operations outside `webOperationIds`.
+  const dedicatedAdapters: Record<string, string> = {
+    "users.create": "frontend/src/functions/signup.ts",
+    ...Object.fromEntries(
+      [
+        "get",
+        "getDaily",
+        "getWeeklyXp",
+        "getDailyRank",
+        "getRank",
+        "getWeeklyXpRank",
+      ].map((name) => [
+        `leaderboards.${name}`,
+        "frontend/src/functions/leaderboards.ts",
+      ]),
+    ),
+  };
   const webOperations = new Set<string>(webOperationIds);
   const operations: object[] = [];
   function visit(router: AppRouter, prefix = ""): void {
@@ -111,7 +128,7 @@ export function inventory(): object[] {
       const httpAdapter = `frontend/src/routes/${`api${route.path}`.replace(/:(\w+)/g, "$$$1").replaceAll("/", ".")}.ts`;
       const functionAdapter = webOperations.has(id)
         ? `frontend/src/functions/operations/${group}.ts`
-        : null;
+        : (dedicatedAdapters[id] ?? null);
       operations.push({
         id,
         method: route.method,
