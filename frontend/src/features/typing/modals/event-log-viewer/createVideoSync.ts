@@ -7,7 +7,7 @@ import {
   onCleanup,
 } from "solid-js";
 
-import type { TestEventNoMs } from "@caret/web-shared/events/types";
+import type { TestEventNoMs } from "@caret/typing-engine/text";
 import type { TimelineMark, VideoBar } from "./timeline-lanes";
 
 import {

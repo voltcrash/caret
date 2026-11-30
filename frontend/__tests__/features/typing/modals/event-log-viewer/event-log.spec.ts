@@ -8,10 +8,10 @@ import {
   parseContext,
   visualizeWhitespace,
 } from "../../../../../src/features/typing/modals/event-log-viewer/event-log";
-import type { TestEventNoMs } from "@caret/web-shared/events/types";
+import type { TestEventNoMs } from "@caret/typing-engine/text";
 
 function keydown(testMs: number, code = "KeyA"): TestEventNoMs {
-  return { type: "keydown", testMs, data: { code } } as TestEventNoMs;
+  return { type: "keydown", testMs, data: { code } };
 }
 
 const validLog = {

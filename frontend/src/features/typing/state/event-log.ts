@@ -1,5 +1,5 @@
 import { createAppSignal } from "#app/state.ts";
-import { EventLog } from "@caret/web-shared/events/types";
+import { EventLog } from "@caret/typing-engine/text";
 
 export const [getLastEventLog, setLastEventLog] =
   createAppSignal<EventLog | null>(null);

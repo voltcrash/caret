@@ -2,7 +2,7 @@ import { resetTypingLifecycle } from "../../__harness__/typing-lifecycle";
 import { isTestActive } from "../../../src/ts/states/test";
 import { createRoot, onCleanup } from "solid-js";
 import type { LanguageObject } from "@caret/schemas/languages";
-import type { EventLog } from "@caret/web-shared/events/types";
+import type { EventLog } from "@caret/typing-engine/text";
 import {
   afterEach,
   beforeEach,

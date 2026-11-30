@@ -1,8 +1,5 @@
 import type { SyncKind } from "../../state/event-log-viewer";
-import type {
-  TestEventNoMs,
-  TestEventType,
-} from "@caret/web-shared/events/types";
+import type { TestEventNoMs, TestEventType } from "@caret/typing-engine/text";
 
 import { EVENT_TYPES } from "../../state/event-log-viewer";
 

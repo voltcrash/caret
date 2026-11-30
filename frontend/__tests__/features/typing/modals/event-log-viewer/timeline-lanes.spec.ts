@@ -12,17 +12,14 @@ import {
   TIMELINE_TRACK_HEIGHT,
 } from "../../../../../src/features/typing/modals/event-log-viewer/timeline-lanes";
 import { EVENT_TYPES } from "../../../../../src/features/typing/state/event-log-viewer";
-import type {
-  TestEventNoMs,
-  TestEventType,
-} from "@caret/web-shared/events/types";
+import type { TestEventNoMs, TestEventType } from "@caret/typing-engine/text";
 
 function key(
   type: "keydown" | "keyup",
   testMs: number,
   code: string,
 ): TestEventNoMs {
-  return { type, testMs, data: { code } } as TestEventNoMs;
+  return { type, testMs, data: { code } };
 }
 
 function input(testMs: number, inputType: string): TestEventNoMs {

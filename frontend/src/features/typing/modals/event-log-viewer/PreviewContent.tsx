@@ -1,4 +1,4 @@
-import type { EventLog } from "@caret/web-shared/events/types";
+import type { EventLog } from "@caret/typing-engine/text";
 
 import { decodeText } from "@caret/typing-engine/text";
 import {

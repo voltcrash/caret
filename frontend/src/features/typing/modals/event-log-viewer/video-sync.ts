@@ -1,5 +1,5 @@
 import type { Mark } from "../../state/event-log-viewer";
-import type { TestEventNoMs } from "@caret/web-shared/events/types";
+import type { TestEventNoMs } from "@caret/typing-engine/text";
 import type { TimelineMark, VideoBar } from "./timeline-lanes";
 
 /** eventIndex (index into the log's events) → mark id */

@@ -1,7 +1,7 @@
 import { createAppOwned } from "#app/application.ts";
 import { appObject, createAppSignal } from "#app/state.ts";
 
-import type { EventLog, TestEventType } from "@caret/web-shared/events/types";
+import type { EventLog, TestEventType } from "@caret/typing-engine/text";
 
 /**
  * State for the dev event log viewer, deliberately kept outside the component.

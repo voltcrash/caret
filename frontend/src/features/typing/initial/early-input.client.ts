@@ -5,7 +5,6 @@ import type {
 } from "#app/early-typing-bootstrap.ts";
 import { isEarlyTypingConfigCompatible } from "#app/early-typing-config.ts";
 import { peekConfig } from "#shared/config/store.ts";
-import type { Keycode } from "#shared/constants/keys.ts";
 import { getBrowserEngine } from "#shared/engine/owner.client.ts";
 import { getActiveWordIndex } from "#features/typing/state/active-word.ts";
 import { isLanguageRightToLeft } from "#features/typing/state/direction.ts";
@@ -137,7 +136,7 @@ export function replayEarlyTyping(): {
           if (releasedBeforeStart) continue;
         }
         logTestEvent(event.kind, event.now, {
-          code: (event.code || "NoCode") as Keycode | "NoCode",
+          code: event.code || "NoCode",
           ctrl: event.ctrl,
           shift: event.shift,
           alt: event.alt,

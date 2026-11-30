@@ -13,10 +13,10 @@ import {
   keyLabel,
   percentileOf,
 } from "../../../../../src/features/typing/modals/event-log-viewer/scatter-points";
-import type { TestEventNoMs } from "@caret/web-shared/events/types";
+import type { TestEventNoMs } from "@caret/typing-engine/text";
 
 function keydown(testMs: number, code: string): TestEventNoMs {
-  return { type: "keydown", testMs, data: { code } } as TestEventNoMs;
+  return { type: "keydown", testMs, data: { code } };
 }
 
 function input(
