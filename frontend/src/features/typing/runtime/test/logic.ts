@@ -73,7 +73,7 @@ export async function retrySavingResult(): Promise<void> {
   const retry = await import("../result/retry");
   await retry.retrySavingResult();
 }
-export function startTest(now: number): boolean {
+function beginTestStart(): boolean {
   if (!isTypingRouteActive() || isUpdateReserved()) {
     return false;
   }
@@ -89,8 +89,10 @@ export function startTest(now: number): boolean {
   if (!getTypingLifecycle().send({ type: "START" })) return false;
   beginGuestScore();
   TestTimer.clear();
-  getTestSession().start(now);
+  return true;
+}
 
+function finishTestStart(now: number): void {
   for (const fb of getActiveFunboxesWithFunction("start")) {
     fb.functions.start();
   }
@@ -105,6 +107,20 @@ export function startTest(now: number): boolean {
   } catch (e) {}
   TestTimer.start(now);
   TestUI.onTestStart();
+}
+
+/** Post-projection host side effects after the engine already started the test. */
+export function onEngineStarted(now: number): boolean {
+  if (!beginTestStart()) return false;
+  finishTestStart(now);
+  return true;
+}
+
+/** Start both lifecycle and engine explicitly (e.g. IME compositionstart). */
+export function startTest(now: number): boolean {
+  if (!beginTestStart()) return false;
+  getTestSession().start(now);
+  finishTestStart(now);
   return true;
 }
 
