@@ -6,8 +6,9 @@ use ts_rs::TS;
 fn deserialize_index<'de, D: Deserializer<'de>>(
     deserializer: D,
     names: &[&'static str],
+    invalid: &'static str,
 ) -> Result<usize, D::Error> {
-    struct StrIndex<'a>(&'a [&'static str]);
+    struct StrIndex<'a>(&'a [&'static str], &'static str);
     impl<'de> de::Visitor<'de> for StrIndex<'_> {
         type Value = usize;
         fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -17,16 +18,16 @@ fn deserialize_index<'de, D: Deserializer<'de>>(
             self.0
                 .iter()
                 .position(|&name| name == value)
-                .ok_or_else(|| de::Error::custom("Invalid config option"))
+                .ok_or_else(|| de::Error::custom(self.1))
         }
     }
-    deserializer.deserialize_str(StrIndex(names))
+    deserializer.deserialize_str(StrIndex(names, invalid))
 }
 
 macro_rules! string_enum {
     (
         $(#[$meta:meta])*
-        pub enum $name:ident {
+        pub enum $name:ident ($invalid:literal) {
             $($variant:ident => $wire:literal),+ $(,)?
         }
     ) => {
@@ -80,7 +81,7 @@ macro_rules! string_enum {
 
         impl<'de> Deserialize<'de> for $name {
             fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-                Ok(Self::ALL[deserialize_index(deserializer, Self::NAMES)?])
+                Ok(Self::ALL[deserialize_index(deserializer, Self::NAMES, $invalid)?])
             }
         }
     };
@@ -88,7 +89,7 @@ macro_rules! string_enum {
 
 string_enum! {
     #[ts(rename_all = "lowercase")]
-    pub enum Mode {
+    pub enum Mode ("Invalid mode") {
         Time => "time",
         Words => "words",
         Quote => "quote",
@@ -99,7 +100,7 @@ string_enum! {
 
 string_enum! {
     #[ts(rename_all = "lowercase")]
-    pub enum Difficulty {
+    pub enum Difficulty ("Invalid difficulty") {
         Normal => "normal",
         Expert => "expert",
         Master => "master",
@@ -108,7 +109,7 @@ string_enum! {
 
 string_enum! {
     #[ts(rename_all = "lowercase")]
-    pub enum StopOnError {
+    pub enum StopOnError ("Invalid stopOnError") {
         Off => "off",
         Word => "word",
         Letter => "letter",
@@ -117,7 +118,7 @@ string_enum! {
 
 string_enum! {
     #[ts(rename_all = "snake_case")]
-    pub enum DeleteOnError {
+    pub enum DeleteOnError ("Invalid deleteOnError") {
         Off => "off",
         Word => "word",
         Letter => "letter",
@@ -138,7 +139,7 @@ impl DeleteOnError {
 
 string_enum! {
     #[ts(rename_all = "lowercase")]
-    pub enum ConfidenceMode {
+    pub enum ConfidenceMode ("Invalid confidenceMode") {
         Off => "off",
         On => "on",
         Max => "max",
@@ -147,7 +148,7 @@ string_enum! {
 
 string_enum! {
     #[ts(rename_all = "lowercase")]
-    pub enum MinBurst {
+    pub enum MinBurst ("Invalid minBurst") {
         Off => "off",
         Fixed => "fixed",
         Flex => "flex",
@@ -156,7 +157,7 @@ string_enum! {
 
 string_enum! {
     #[ts(rename_all = "lowercase")]
-    pub enum MinThreshold {
+    pub enum MinThreshold ("Invalid threshold") {
         Off => "off",
         Custom => "custom",
     }
@@ -164,7 +165,7 @@ string_enum! {
 
 string_enum! {
     #[ts(rename_all = "lowercase")]
-    pub enum RepeatQuotes {
+    pub enum RepeatQuotes ("Invalid repeatQuotes") {
         Off => "off",
         Typing => "typing",
     }
