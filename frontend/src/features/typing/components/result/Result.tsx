@@ -11,8 +11,10 @@ import {
 import { envConfig } from "virtual:env-config";
 
 import { Fa } from "#shared/components/common/Fa.tsx";
+import { getIsScreenshotting } from "#shared/states/core.ts";
 import { showErrorNotification } from "#shared/states/notifications.ts";
-import { isTestActive } from "#shared/states/test.ts";
+import { getResultVisible, isTestActive } from "#shared/states/test.ts";
+import { cn } from "#shared/utils/cn.ts";
 
 import { subscribeResultConfigChanges } from "../../runtime/result/chart-config";
 import { captureTypingRoute } from "../../scope";
@@ -20,8 +22,6 @@ import {
   resultState,
   resultWordHighlightEvent,
   setResultElements,
-  bindResultChartLoader,
-  waitForResultChart,
 } from "../../state/result";
 import { ResultButtons } from "./ResultButtons";
 import { ResultLoginTip } from "./ResultLoginTip";
@@ -41,20 +41,23 @@ export function Result(): JSXElement {
   let resultEl: HTMLDivElement | undefined;
   let wrapperEl: HTMLDivElement | undefined;
   const [chartRequested, setChartRequested] = createSignal(false);
-  const prepareChart = async (): Promise<void> => {
+  const requestChart = (): void => {
+    if (chartRequested()) return;
     const lease = captureTypingRoute();
-    await ResultChart.preload();
-    if (!lease.isCurrent()) return;
-    setChartRequested(true);
-    await waitForResultChart();
-  };
-  onCleanup(bindResultChartLoader(prepareChart));
-  createEffect(() => {
-    // Warm the chart while typing; completing a short test still awaits mounting.
-    if (isTestActive() && (!envConfig.isDevelopment || envConfig.devPrefetch)) {
-      void prepareChart().catch((error: unknown) =>
+    void ResultChart.preload()
+      .then(() => {
+        if (lease.isCurrent()) setChartRequested(true);
+      })
+      .catch((error: unknown) =>
         showErrorNotification("Could not load result chart", { error }),
       );
+  };
+  createEffect(() => {
+    // Warm the chart while typing; also mount whenever a result is built or shown.
+    const warmup =
+      isTestActive() && (!envConfig.isDevelopment || envConfig.devPrefetch);
+    if (warmup || resultState.stats !== undefined || getResultVisible()) {
+      requestChart();
     }
   });
 
@@ -86,7 +89,10 @@ export function Result(): JSXElement {
       </Show>
       <div
         ref={(el) => (wrapperEl = el)}
-        class="wrapper grid grid-cols-[auto_1fr] items-center gap-4 [grid-template-areas:'stats_chart'_'morestats_morestats'] max-md:grid-cols-[minmax(0,1fr)] max-md:[grid-template-areas:'stats'_'chart'_'morestats'] [:where(&)_button]:p-[1em_2em]"
+        class={cn(
+          "wrapper grid grid-cols-[auto_1fr] items-center gap-4 [grid-template-areas:'stats_chart'_'morestats_morestats'] max-md:grid-cols-[minmax(0,1fr)] max-md:[grid-template-areas:'stats'_'chart'_'morestats'] [:where(&)_button]:p-[1em_2em]",
+          getIsScreenshotting() && "noBalloons",
+        )}
       >
         <ResultStats />
         <Show when={chartRequested()}>

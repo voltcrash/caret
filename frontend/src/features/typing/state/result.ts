@@ -1,7 +1,7 @@
 import { onCleanup } from "solid-js";
 import { createTypingOwned } from "../scope";
 import { createAppStore, createAppSignal } from "#app/state.ts";
-import type { CartesianScaleOptions, Chart, ChartDataset } from "chart.js";
+import type { AnnotationOptions } from "chartjs-plugin-annotation";
 
 import { Language } from "@caret/schemas/languages";
 import { TypingSpeedUnit } from "@caret/schemas/configs";
@@ -57,6 +57,21 @@ export type ResultChartLegendId =
   | "pbLine"
   | "tagPbLine";
 
+export type ResultChartState = {
+  labels: string[];
+  wpmLabel: string;
+  wpmAxisTitle: string;
+  wpm: number[];
+  raw: number[];
+  burst: number[];
+  errors: number[];
+  min: number;
+  max: number;
+  errorMax: number | undefined;
+  annotations: AnnotationOptions<"line">[];
+  revision: number;
+};
+
 // start = not started or finished
 type ReplayPlayback = "start" | "playing" | "paused";
 
@@ -86,6 +101,7 @@ export type ResultState = {
     rating: string;
     reportVisible: boolean;
   };
+  chart: ResultChartState;
   chartLegend: {
     // chart data toggled on, persisted in local storage
     visibility: Record<ResultChartLegendId, boolean>;
@@ -132,6 +148,20 @@ export const [resultState, setResultState] = createAppStore<ResultState>({
     rating: "",
     reportVisible: false,
   },
+  chart: {
+    labels: [],
+    wpmLabel: "wpm",
+    wpmAxisTitle: "Words per Minute",
+    wpm: [],
+    raw: [],
+    burst: [],
+    errors: [],
+    min: 0,
+    max: 0,
+    errorMax: undefined,
+    annotations: [],
+    revision: 0,
+  },
   chartLegend: {
     visibility: {
       raw: false,
@@ -163,63 +193,6 @@ export const [resultState, setResultState] = createAppStore<ResultState>({
   retrySaving: false,
   noStress: false,
 });
-
-export type ResultChartType = Chart<"line" | "scatter", number[]>;
-export type ResultChartDatasetId = "wpm" | "raw" | "error" | "burst";
-
-// set by ResultChart once the canvas is mounted
-
-export function bindResultChartLoader(loader: () => Promise<void>): () => void {
-  const state = resultRefs();
-  state.chartLoader = loader;
-  return () => {
-    if (state.chartLoader === loader) state.chartLoader = undefined;
-  };
-}
-
-export async function prepareResultChart(): Promise<void> {
-  const state = resultRefs();
-  await state.chartLoader?.();
-}
-
-export async function waitForResultChart(): Promise<void> {
-  const state = resultRefs();
-  if (state.resultChart !== undefined) return;
-  await new Promise<void>((resolve) => state.chartWaiters.add(resolve));
-}
-
-export function setResultChart(chart: ResultChartType | undefined): void {
-  const state = resultRefs();
-  state.resultChart = chart;
-  if (chart !== undefined) {
-    for (const resolve of state.chartWaiters) resolve();
-    state.chartWaiters.clear();
-  }
-}
-
-export function getResultChart(): ResultChartType {
-  const state = resultRefs();
-  if (state.resultChart === undefined) {
-    throw new Error("Result chart is not mounted");
-  }
-  return state.resultChart;
-}
-
-export function getResultChartDataset(
-  id: ResultChartDatasetId,
-): ChartDataset<"line" | "scatter", number[]> {
-  const dataset = getResultChart().data.datasets.find((x) => x.yAxisID === id);
-  if (dataset === undefined) {
-    throw new Error(`Result chart dataset ${id} not found`);
-  }
-  return dataset;
-}
-
-export function getResultChartScale(
-  id: "x" | ResultChartDatasetId,
-): CartesianScaleOptions {
-  return getResultChart().options.scales?.[id] as CartesianScaleOptions;
-}
 
 export type ResultWordHighlightEvent =
   | { type: "highlight"; firstWordIndex: number; lastWordIndex: number }
@@ -292,18 +265,13 @@ export function getResultWrapperElement(): HTMLDivElement | undefined {
 
 const resultRefs = createTypingOwned(() => {
   const state = {
-    resultChart: undefined as ResultChartType | undefined,
-    chartLoader: undefined as (() => Promise<void>) | undefined,
-    chartWaiters: new Set<() => void>(),
     resultElement: undefined as HTMLDivElement | undefined,
     resultWrapperElement: undefined as HTMLDivElement | undefined,
     screenLoader: undefined as (() => Promise<void>) | undefined,
     screenWaiters: new Set<() => void>(),
   };
   onCleanup(() => {
-    for (const resolve of state.chartWaiters) resolve();
     for (const resolve of state.screenWaiters) resolve();
-    state.chartWaiters.clear();
     state.screenWaiters.clear();
   });
   return state;

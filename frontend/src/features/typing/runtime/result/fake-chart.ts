@@ -2,11 +2,7 @@ import { setMaxChartValue } from "./chart-bounds";
 import { peekConfig } from "#shared/config/store.ts";
 import * as Numbers from "@caret/util/numbers";
 import { get as getTypingSpeedUnit } from "#shared/utils/typing-speed-units.ts";
-import {
-  getResultChart,
-  getResultChartDataset,
-  getResultChartScale,
-} from "../../state/result";
+import { setResultState } from "../../state/result";
 
 export function applyFakeChartData(): void {
   const fakeChartData = {
@@ -75,21 +71,15 @@ export function applyFakeChartData(): void {
     minChartVal = Math.floor(minChartVal / 10) * 10;
   }
 
-  getResultChart().data.labels = labels;
-
-  getResultChartDataset("wpm").data = chartData1;
-  getResultChartDataset("wpm").label = peekConfig().typingSpeedUnit;
-  getResultChartScale("wpm").min = minChartVal;
-  getResultChartScale("wpm").max = maxChartVal;
-
-  getResultChartDataset("raw").data = chartData2;
-  getResultChartScale("raw").min = minChartVal;
-  getResultChartScale("raw").max = maxChartVal;
-
-  getResultChartDataset("burst").data = chartData3;
-  getResultChartScale("burst").min = minChartVal;
-  getResultChartScale("burst").max = maxChartVal;
-
-  getResultChartDataset("error").data = fakeChartData.err;
-  getResultChartScale("error").max = Math.max(...fakeChartData.err);
+  setResultState("chart", {
+    labels,
+    wpmLabel: peekConfig().typingSpeedUnit,
+    wpm: chartData1,
+    raw: chartData2,
+    burst: chartData3,
+    errors: [...fakeChartData.err],
+    min: minChartVal,
+    max: maxChartVal,
+    errorMax: Math.max(...fakeChartData.err),
+  });
 }

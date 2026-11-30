@@ -15,19 +15,9 @@ vi.mock(
 );
 vi.mock(
   "../../../../../src/features/typing/components/result/ResultChart",
-  async () => {
-    const { onMount } = await import("solid-js");
-    const { setResultChart } =
-      await import("../../../../../src/features/typing/state/result");
-    return {
-      ResultChart: () => {
-        onMount(() =>
-          setResultChart({} as Parameters<typeof setResultChart>[0]),
-        );
-        return stub("chart")();
-      },
-    };
-  },
+  () => ({
+    ResultChart: stub("chart"),
+  }),
 );
 vi.mock(
   "../../../../../src/features/typing/components/result/ResultWordsHistory",
@@ -63,17 +53,16 @@ import {
   getResultElement,
   getResultWrapperElement,
   setResultState,
-  setResultChart,
-  prepareResultChart,
 } from "../../../../../src/features/typing/state/result";
+import { setIsScreenshotting } from "../../../../../src/ts/states/core";
 import { resetTypingLifecycle } from "../../../../__harness__/typing-lifecycle";
 
 describe("Result", () => {
   afterEach(() => {
     cleanup();
-    setResultState("noStress", false);
+    setResultState({ noStress: false, stats: undefined });
+    setIsScreenshotting(false);
     resetTypingLifecycle();
-    setResultChart(undefined);
     environment.isDevelopment = false;
     environment.devPrefetch = false;
   });
@@ -109,16 +98,19 @@ describe("Result", () => {
     await waitFor(() =>
       expect(container.querySelector("[data-stub=chart]")).not.toBeNull(),
     );
-    await prepareResultChart();
     const chart = container.querySelector("[data-stub=chart]");
     resetTypingLifecycle();
     expect(container.querySelector("[data-stub=chart]")).toBe(chart);
   });
 
-  it("waits for chart mounting even when a result is requested immediately", async () => {
+  it("mounts the chart when a result becomes visible without warmup", async () => {
+    environment.isDevelopment = true;
     const { container } = render(() => <Result />);
-    await prepareResultChart();
-    expect(container.querySelector("[data-stub=chart]")).not.toBeNull();
+    expect(container.querySelector("[data-stub=chart]")).toBeNull();
+    resetTypingLifecycle("result");
+    await waitFor(() =>
+      expect(container.querySelector("[data-stub=chart]")).not.toBeNull(),
+    );
   });
 
   it.each([false, true])(
@@ -136,10 +128,22 @@ describe("Result", () => {
         await Promise.resolve();
         expect(container.querySelector("[data-stub=chart]")).toBeNull();
       }
-      await prepareResultChart();
-      expect(container.querySelector("[data-stub=chart]")).not.toBeNull();
+      resetTypingLifecycle("result");
+      await waitFor(() =>
+        expect(container.querySelector("[data-stub=chart]")).not.toBeNull(),
+      );
     },
   );
+
+  it("toggles noBalloons on the wrapper while screenshotting", () => {
+    const { container } = render(() => <Result />);
+    const wrapper = container.querySelector("#result .wrapper");
+    expect(wrapper).not.toHaveClass("noBalloons");
+    setIsScreenshotting(true);
+    expect(wrapper).toHaveClass("noBalloons");
+    setIsScreenshotting(false);
+    expect(wrapper).not.toHaveClass("noBalloons");
+  });
 
   it("shows the glarses mode check mark", () => {
     const { container } = render(() => <Result />);

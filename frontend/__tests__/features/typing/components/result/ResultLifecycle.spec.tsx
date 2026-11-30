@@ -15,12 +15,10 @@ import {
   useScreenshotCanvas,
 } from "../../../../../src/features/typing/components/result/useScreenshotCanvas";
 import { animateAsync } from "../../../../../src/ts/anim";
-import { setIsScreenshotting } from "../../../../../src/ts/states/core";
 import { showErrorNotification } from "../../../../../src/ts/states/notifications";
 
 afterEach(() => {
   cleanup();
-  setIsScreenshotting(false);
   vi.restoreAllMocks();
 });
 
@@ -49,7 +47,7 @@ describe("result lifecycle", () => {
     }
   });
 
-  it("reveals, focuses and scrolls the owned result, preserving screenshot classes", async () => {
+  it("reveals, focuses and scrolls the owned result, preserving existing classes", async () => {
     const node = document.createElement("div");
     node.className = "hidden existing";
     node.tabIndex = -1;
@@ -60,9 +58,8 @@ describe("result lifecycle", () => {
       useResultScreen(() => node);
       return null;
     });
-    setIsScreenshotting(true);
     await showResultScreen(125);
-    expect(node).toHaveClass("existing", "noBalloons");
+    expect(node).toHaveClass("existing");
     expect(node).not.toHaveClass("hidden");
     expect(document.activeElement).toBe(node);
     expect(scroll).toHaveBeenLastCalledWith({ block: "center" });
@@ -71,8 +68,6 @@ describe("result lifecycle", () => {
     });
     await showResultScreen(0);
     expect(scroll).toHaveBeenLastCalledWith({ block: "start" });
-    setIsScreenshotting(false);
-    expect(node).not.toHaveClass("noBalloons");
     unmount();
     await showResultScreen(0);
     expect(scroll).toHaveBeenCalledTimes(2);

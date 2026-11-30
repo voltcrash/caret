@@ -3,27 +3,19 @@ import { appObject } from "#app/state.ts";
 import { resultAnnotations } from "./context";
 import { peekConfig } from "#shared/config/store.ts";
 import { get as getTypingSpeedUnit } from "#shared/utils/typing-speed-units.ts";
-import { getResultChartDataset, getResultChartScale } from "../../state/result";
+import { resultState, setResultState } from "../../state/result";
 
 const bounds = appObject(createAppOwned(() => ({ min: 0, max: 0 })));
 
 export function updateMinMaxChartValues(): void {
-  const values = [];
+  const values: number[] = [...resultState.chart.wpm];
+  const { visibility } = resultState.chartLegend;
 
-  const datasets = {
-    wpm: getResultChartDataset("wpm"),
-    burst: getResultChartDataset("burst"),
-    raw: getResultChartDataset("raw"),
-  };
-
-  if (!datasets.wpm.hidden) {
-    values.push(...datasets.wpm.data);
+  if (visibility.burst) {
+    values.push(...resultState.chart.burst);
   }
-  if (!datasets.burst.hidden) {
-    values.push(...datasets.burst.data);
-  }
-  if (!datasets.raw.hidden) {
-    values.push(...datasets.raw.data);
+  if (visibility.raw) {
+    values.push(...resultState.chart.raw);
   }
 
   bounds.max = Math.max(...values);
@@ -32,7 +24,6 @@ export function updateMinMaxChartValues(): void {
   for (const annotation of resultAnnotations()) {
     if ((annotation.display ?? false) === false) continue;
     if (annotation.value === undefined) continue;
-    // values.push(annotation.value as number);
     if (
       maxAnnotation === null ||
       parseFloat(annotation.value as string) > maxAnnotation
@@ -65,12 +56,10 @@ export function updateMinMaxChartValues(): void {
 }
 
 export function applyMinMaxChartValues(): void {
-  getResultChartScale("wpm").min = bounds.min;
-  getResultChartScale("wpm").max = bounds.max;
-  getResultChartScale("raw").min = bounds.min;
-  getResultChartScale("raw").max = bounds.max;
-  getResultChartScale("burst").min = bounds.min;
-  getResultChartScale("burst").max = bounds.max;
+  setResultState("chart", {
+    min: bounds.min,
+    max: bounds.max,
+  });
 }
 export function setMaxChartValue(value: number): void {
   bounds.max = value;
