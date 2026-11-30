@@ -22,7 +22,6 @@ vi.mock("../../src/features/typing/modals/EditResultTagsModal", () => {
   return { EditResultTagsModal: () => <div data-testid="edit-result-tags" /> };
 });
 
-import { lazyModal, registerModals } from "../../src/app/modal-registry";
 import { Modals } from "../../src/app/modals.client";
 import { hideModal, showModal } from "../../src/ts/states/modals";
 
@@ -31,7 +30,6 @@ describe("Modals", () => {
     cleanup();
     hideModal("SimpleModal");
     hideModal("EditResultTags");
-    hideModal("EditProfile");
   });
 
   it("loads the command palette and other modals only on first open", async () => {
@@ -74,24 +72,5 @@ describe("Modals", () => {
     expect(editTagsLoads).toHaveBeenCalledTimes(1);
     hideModal("EditResultTags");
     expect(screen.getByTestId("edit-result-tags")).toBeInTheDocument();
-  });
-
-  it("mounts dynamically registered feature modals and removes them on release", async () => {
-    render(() => <Modals />);
-
-    const load = vi.fn(async () => () => <div data-testid="contributed" />);
-    const release = registerModals("app", [lazyModal("EditProfile", load)]);
-
-    expect(load).not.toHaveBeenCalled();
-    showModal("EditProfile");
-    await waitFor(() =>
-      expect(screen.getByTestId("contributed")).toBeInTheDocument(),
-    );
-    expect(load).toHaveBeenCalledTimes(1);
-
-    release();
-    await waitFor(() =>
-      expect(screen.queryByTestId("contributed")).not.toBeInTheDocument(),
-    );
   });
 });

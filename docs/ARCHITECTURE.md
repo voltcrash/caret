@@ -119,8 +119,7 @@ mounted (`app/commandline.client.tsx`); shared commands reach typing only
 through `typing-host.ts`.
 
 Modals: `app/modals.client.tsx` and `app/dev-tools.client.tsx` host lazy modals
-for the app and dev-tools slots. Features register lazy modal entries through
-`app/modal-registry.ts` (`registerModals` / `lazyModal`) from a single feature
+(`app/lazy-modal.ts`). Features export their lazy modal lists from a single
 entry (for example, `features/typing/modals/index.ts`) so modals stay
 code-split and reachable from any route without exposing individual modal
 modules.
