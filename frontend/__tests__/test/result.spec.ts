@@ -49,7 +49,6 @@ vi.mock("../../src/ts/db", () => ({
 }));
 vi.mock("../../src/features/typing/runtime/test/ui", () => ({
   clearWords: vi.fn(),
-  clearWordsBlur: vi.fn(),
 }));
 vi.mock("../../src/features/typing/runtime/today-tracker", () => ({
   getString: () => "",

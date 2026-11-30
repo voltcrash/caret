@@ -28,7 +28,7 @@ import {
   setCurrentResult,
   resetResultAnnotations,
 } from "./context";
-import { clearWords, clearWordsBlur } from "../test/ui";
+import { clearWords } from "../test/ui";
 import { showResultScreen } from "../../components/result/useResultScreen";
 import type { PluginChartOptions } from "chart.js";
 
@@ -61,6 +61,7 @@ import { canQuickRestart as canQuickRestartFn } from "../quick-restart";
 import { blurInputElement } from "#features/typing/input/input-element.ts";
 import * as ConnectionState from "#shared/states/connection.ts";
 
+import { isLanguageRightToLeft } from "#features/typing/state/direction.ts";
 import { isTestInvalid } from "#features/typing/state/run-flags.ts";
 
 import {
@@ -117,7 +118,7 @@ export async function update(
     words: [],
   });
   setResultState("quote", { rateVisible: false, rated: false, rating: "" });
-  clearWordsBlur();
+  setResultState("rightToLeft", isLanguageRightToLeft());
   blurInputElement();
 
   if (!ConnectionState.get()) {

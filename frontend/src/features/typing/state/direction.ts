@@ -5,3 +5,5 @@ export const [isLanguageRightToLeft, setIsLanguageRightToLeft] =
 
 export const [isDirectionReversed, setIsDirectionReversed] =
   createAppSignal(false);
+
+export const [isJoiningScript, setIsJoiningScript] = createAppSignal(false);

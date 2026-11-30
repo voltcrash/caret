@@ -307,10 +307,6 @@ export function clearWords(): void {
   getWordsEl().replaceChildren();
 }
 
-export function clearWordsBlur(): void {
-  setClass(getWordsEl(), "blurred", false);
-}
-
 export function disposeWordRendering(): void {
   resetWordsScroll();
   clearWordElements();

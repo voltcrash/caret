@@ -47,6 +47,7 @@ vi.mock(
       typeof import("../../../../src/features/typing/state/out-of-focus")
     >()),
     setOutOfFocusMaxHeight: vi.fn(),
+    showOutOfFocusWarning: () => false,
   }),
 );
 vi.mock(
@@ -85,6 +86,8 @@ vi.mock("../../../../src/features/typing/state/result", () => ({
   getResultElement: () => document.createElement("div"),
 }));
 vi.mock("../../../../src/ts/states/funbox", () => ({
+  areWordsVisible: () => true,
+  isReadAheadDisabled: () => false,
   setWordsWrapperVisible: vi.fn(),
 }));
 vi.mock("../../../../src/ts/states/composition", () => ({
@@ -109,12 +112,6 @@ vi.mock("../../../../src/ts/controllers/theme-controller", () => ({
 vi.mock("../../../../src/features/typing/state/keymap", () => ({
   highlight: mocks.highlight,
 }));
-vi.mock(
-  "../../../../src/features/typing/components/hooks/useWordsFocus",
-  () => ({
-    useWordsFocus: vi.fn(),
-  }),
-);
 vi.mock("../../../../src/features/typing/runtime/focus", () => ({
   set: mocks.focus,
 }));
