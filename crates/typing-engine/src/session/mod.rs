@@ -12,11 +12,7 @@ pub use types::{
     SessionPhase, Snapshot, State, Update, WordChange,
 };
 
-use crate::{
-    EVENT_LOG_VERSION, Text,
-    recorder::{RecordedData, Recorder},
-    wire::TimerData,
-};
+use crate::{EVENT_LOG_VERSION, Text, recorder::Recorder, wire::TimerData};
 use serde_json::Value;
 use std::collections::VecDeque;
 
@@ -340,9 +336,9 @@ impl Session {
     fn nospace(&self) -> bool {
         self.config.nospace()
     }
-    fn record(&mut self, now: f64, data: RecordedData) {
-        self.live.record(&data, now, &self.words, self.korean);
-        self.recorder.push(now, data);
+    fn record(&mut self, event: Event) {
+        self.live.record(&event, &self.words, self.korean);
+        self.recorder.push(event);
     }
     fn start(&mut self, now: f64, date: f64) {
         if !matches!(self.run, RunState::Ready)
@@ -353,10 +349,10 @@ impl Session {
         self.run = RunState::Running { start: now };
         self.drift.reset_run();
         self.pace.start(now);
-        self.record(
-            now,
-            RecordedData::Timer(TimerData::Start { timer: 0.0, date }),
-        );
+        self.record(Event::Timer {
+            test_ms: now,
+            data: TimerData::Start { timer: 0.0, date },
+        });
     }
     fn finish(&mut self, now: f64, date: f64, reason: Option<String>) {
         let RunState::Running { start } = self.run else {
@@ -386,13 +382,13 @@ impl Session {
         if let Some(generator) = &mut self.generator {
             generator.reset_requests(self.generation);
         }
-        self.record(
-            now,
-            RecordedData::Timer(TimerData::End {
+        self.record(Event::Timer {
+            test_ms: now,
+            data: TimerData::End {
                 timer: ((now - start) / 1000.0).floor(),
                 date,
-            }),
-        );
+            },
+        });
     }
 
     pub fn apply(&mut self, command: Command) -> Result<Update, crate::error::EngineError> {
@@ -721,57 +717,31 @@ impl Session {
         self.recorder.origin()
     }
     pub fn log(&self) -> Value {
-        serde_json::to_value(self.log_payload()).expect("Serializable log")
+        serde_json::to_value(self.to_log()).expect("Serializable log")
     }
-    pub fn log_payload(&self) -> impl serde::Serialize + '_ {
-        #[derive(serde::Serialize)]
-        #[serde(rename_all = "camelCase")]
-        struct LogContext<'a> {
-            target_words: &'a Vec<Text>,
-            mode: &'a String,
-            mode2: String,
-            korean_status: bool,
-            bailed_out: bool,
-            is_funbox_with_nospace_property_active: bool,
-            punctuation: bool,
-            numbers: bool,
-            funbox: &'a Vec<String>,
-            difficulty: &'a String,
-            language: String,
-            stop_on_letter: bool,
-            #[serde(skip_serializing_if = "Option::is_none")]
-            custom_text_limit_mode: Option<String>,
-            #[serde(skip_serializing_if = "Option::is_none")]
-            custom_text_limit_value: Option<f64>,
-        }
-        #[derive(serde::Serialize)]
-        struct LogPayload<'a> {
-            version: u32,
-            events: Vec<Event>,
-            context: LogContext<'a>,
-        }
+    pub fn to_log(&self) -> crate::stats::Log {
         let mode2 = crate::results::mode2(&self.config, self.quote.as_ref());
         let language = if self.config.mode == "quote" {
             crate::quotes::remove_language_size(&self.config.language)
         } else {
             self.config.language.clone()
         };
-        LogPayload {
+        crate::stats::Log {
             version: EVENT_LOG_VERSION,
             events: self.recorder.log_events(),
-            context: LogContext {
-                target_words: &self.words,
-                mode: &self.config.mode,
+            context: crate::stats::Context {
+                target_words: self.words.clone(),
+                mode: self.config.mode.clone(),
                 mode2,
                 korean_status: self.korean,
                 bailed_out: self.bailed_out,
-                is_funbox_with_nospace_property_active: self.nospace(),
-                punctuation: self.config.punctuation,
-                numbers: self.config.numbers,
-                funbox: &self.config.funbox,
-                difficulty: &self.config.difficulty,
-                language,
-                stop_on_letter: self.config.stop_on_error == "letter",
+                is_funbox_with_nospace_property_active: Some(self.nospace()),
+                punctuation: Some(self.config.punctuation),
+                numbers: Some(self.config.numbers),
+                funbox: Some(self.config.funbox.clone()),
+                difficulty: Some(self.config.difficulty.clone()),
+                language: Some(language),
+                stop_on_letter: Some(self.config.stop_on_error == "letter"),
                 custom_text_limit_mode: self.custom_limit.as_ref().map(|l| l.mode.clone()),
                 custom_text_limit_value: self.custom_limit.as_ref().map(|l| l.value),
             },

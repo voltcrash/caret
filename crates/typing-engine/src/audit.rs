@@ -20,8 +20,7 @@ use ts_rs::TS;
 pub enum Query {
     #[serde(rename_all = "camelCase")]
     Verify {
-        #[ts(as = "Log")]
-        log: Box<Value>,
+        log: Box<Log>,
         #[ts(type = "unknown")]
         result: Value,
         behavior_version: u32,
@@ -89,7 +88,7 @@ pub fn audit(query: Query) -> Result<Response, EngineError> {
             result,
             behavior_version,
         } => Response::Verify {
-            result: verification::verify_value(&log, &result, behavior_version)?,
+            result: verification::verify(&log, &result, behavior_version)?,
         },
         Query::Review {
             key_spacing,

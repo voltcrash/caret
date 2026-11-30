@@ -87,7 +87,7 @@ impl EngineHost {
         Ok(self.session().live_stats(now)?)
     }
     pub fn log(&self) -> Result<Log> {
-        Ok(serde_json::from_value(self.session().log())?)
+        Ok(self.session().to_log())
     }
     pub fn custom_limit(&self) -> Option<typing_engine::results::Limit> {
         self.custom.as_ref().map(|c| c.limit.clone())
