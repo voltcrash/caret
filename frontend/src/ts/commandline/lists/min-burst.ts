@@ -1,6 +1,6 @@
 import { peekConfig } from "../../config/store";
 import { setConfig } from "../../config/setters";
-import { get as getTypingSpeedUnit } from "../../utils/typing-speed-units";
+import { get as getTypingSpeedUnit } from "@caret/web-shared/typing-speed-units";
 import { Command, CommandsSubgroup } from "../types";
 
 const subgroup: CommandsSubgroup = {

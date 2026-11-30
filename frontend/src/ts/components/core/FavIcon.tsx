@@ -1,8 +1,8 @@
+import { Theme } from "@caret/web-shared/themes";
 import { Link } from "@solidjs/meta";
 import { createMemo, JSXElement } from "solid-js";
 
 import { caretIconSvg } from "../../../components/brand/caret-icon";
-import { Theme } from "../../constants/themes";
 import { isDevEnvironment } from "../../utils/env";
 
 export function FavIcon(props: { theme: Theme }): JSXElement {

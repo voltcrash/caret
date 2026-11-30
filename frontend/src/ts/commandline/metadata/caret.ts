@@ -1,7 +1,7 @@
 import { CommandlineConfigMetadataObject } from "./types";
 import { restartTest } from "../../typing-host";
 import { peekConfig } from "../../config/store";
-import { get as getTypingSpeedUnit } from "../../utils/typing-speed-units";
+import { get as getTypingSpeedUnit } from "@caret/web-shared/typing-speed-units";
 
 export const caretMetadata = {
   smoothCaret: {

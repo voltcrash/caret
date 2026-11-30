@@ -1,8 +1,8 @@
+import { ThemesList, ThemeWithName } from "@caret/web-shared/themes";
 import { For, JSXElement, onMount, Show } from "solid-js";
 
 import { Separator } from "#shared/components/common/Separator.tsx";
 import { getConfig } from "#shared/config/store.ts";
-import { ThemesList, ThemeWithName } from "#shared/constants/themes.ts";
 import { clearPreview } from "#shared/controllers/theme-controller.ts";
 import { hexToHSL } from "#shared/utils/colors.ts";
 

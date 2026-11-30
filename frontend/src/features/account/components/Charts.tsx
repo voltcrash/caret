@@ -1,6 +1,7 @@
 import type { Mode } from "@caret/schemas/shared";
 
 import { ResultFilters, ResultFiltersKeys } from "@caret/schemas/users";
+import { get as getTypingSpeedUnit } from "@caret/web-shared/typing-speed-units";
 import { Accessor, createMemo, JSXElement } from "solid-js";
 
 import type { SnapshotResult } from "#shared/constants/default-snapshot.ts";
@@ -14,7 +15,6 @@ import {
   capitalizeFirstLetter,
   replaceUnderscoresWithSpaces,
 } from "#shared/utils/strings.ts";
-import { get as getTypingSpeedUnit } from "#shared/utils/typing-speed-units.ts";
 
 import { ResultsQueryState } from "../../../data/collections/results";
 import { type TagItem, useTagsLiveQuery } from "../../../data/collections/tags";

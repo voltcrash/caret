@@ -299,7 +299,7 @@ vi.mock("../../../src/ts/anim", () => ({
   setLowFpsMode: mocks.lowFps,
   clearLowFpsMode: vi.fn(),
 }));
-vi.mock("../../../src/features/typing/runtime/result/hash", () => ({
+vi.mock("@caret/web-shared/result-hash", () => ({
   hashResult: vi.fn().mockResolvedValue("hash"),
   preloadResultHasher: vi.fn().mockResolvedValue(undefined),
 }));

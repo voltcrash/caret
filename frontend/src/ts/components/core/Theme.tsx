@@ -1,3 +1,5 @@
+import type { Theme as ThemeColors } from "@caret/web-shared/themes";
+
 import { Meta, MetaProvider, Style } from "@solidjs/meta";
 import {
   createEffect,
@@ -9,8 +11,6 @@ import {
 } from "solid-js";
 
 import { toThemeVars } from "#app/theme-vars.ts";
-
-import type { Theme as ThemeColors } from "../../constants/themes";
 
 import { createEffectOn } from "../../hooks/effects";
 import { useRef } from "../../hooks/useRef";

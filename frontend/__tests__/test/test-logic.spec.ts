@@ -306,7 +306,7 @@ vi.mock("../../src/ts/sentry", () => ({ captureException: mocks.capture }));
 vi.mock("../../src/ts/anim", () => ({
   animateAsync: vi.fn().mockResolvedValue(undefined),
 }));
-vi.mock("../../src/features/typing/runtime/result/hash", () => ({
+vi.mock("@caret/web-shared/result-hash", () => ({
   hashResult: vi.fn().mockResolvedValue("hash"),
   preloadResultHasher: vi.fn().mockResolvedValue(undefined),
 }));

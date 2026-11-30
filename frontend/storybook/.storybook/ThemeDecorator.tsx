@@ -1,7 +1,7 @@
 import type { ThemeName } from "@caret/schemas/configs";
 import type { JSXElement } from "solid-js";
 
-import { ThemesList, ThemeWithName } from "../../src/ts/constants/themes";
+import { ThemesList, ThemeWithName } from "@caret/web-shared/themes";
 
 type StoryContext = {
   globals: { theme?: string };

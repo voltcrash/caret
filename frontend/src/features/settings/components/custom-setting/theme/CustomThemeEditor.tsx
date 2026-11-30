@@ -1,10 +1,10 @@
 import { CustomTheme } from "@caret/schemas/users";
+import { ThemesList } from "@caret/web-shared/themes";
 import { For, JSXElement, Show } from "solid-js";
 
 import { Button } from "#shared/components/common/Button.tsx";
 import { setConfig } from "#shared/config/setters.ts";
 import { getConfig } from "#shared/config/store.ts";
-import { ThemesList } from "#shared/constants/themes.ts";
 import { convertThemeToCustomColors } from "#shared/controllers/theme-controller.ts";
 import { isAuthenticated } from "#shared/states/core.ts";
 import {

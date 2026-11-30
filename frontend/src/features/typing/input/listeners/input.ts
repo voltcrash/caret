@@ -2,7 +2,7 @@ import { isDebugLogging } from "#shared/utils/logger.ts";
 import { useInputListener } from "#shared/hooks/useInputListener.ts";
 import { onDelete } from "../handlers/delete";
 import { onInsertText } from "../handlers/insert-text";
-import { isSupportedInputType } from "../helpers/input-type";
+import { isSupportedInputType } from "@caret/web-shared/input/input-type";
 import * as TestUI from "../../runtime/test/ui";
 import { onBeforeInsertText } from "../handlers/before-insert-text";
 import { onBeforeDelete } from "../handlers/before-delete";

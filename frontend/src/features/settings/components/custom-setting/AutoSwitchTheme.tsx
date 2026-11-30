@@ -1,4 +1,5 @@
 import { ThemeName } from "@caret/schemas/configs";
+import { ThemesList } from "@caret/web-shared/themes";
 import { JSXElement, Show } from "solid-js";
 
 import { Button } from "#shared/components/common/Button.tsx";
@@ -6,7 +7,6 @@ import Select from "#shared/components/ui/Select.tsx";
 import { configMetadata } from "#shared/config/metadata.tsx";
 import { setConfig } from "#shared/config/setters.ts";
 import { getConfig } from "#shared/config/store.ts";
-import { ThemesList } from "#shared/constants/themes.ts";
 import { cn } from "#shared/utils/cn.ts";
 
 import { SearchableSetting } from "../SearchableSetting";

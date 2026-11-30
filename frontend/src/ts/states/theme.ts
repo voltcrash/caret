@@ -1,6 +1,6 @@
 import { createAppSignal } from "../../app/state";
 
-import { ColorName, Theme } from "../constants/themes";
+import { ColorName, Theme } from "@caret/web-shared/themes";
 import { ThemeName } from "@caret/schemas/configs";
 
 export type ThemeIdentifier = ThemeName | "custom";

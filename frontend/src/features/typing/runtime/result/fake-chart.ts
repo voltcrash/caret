@@ -1,7 +1,7 @@
 import { setMaxChartValue } from "./chart-bounds";
 import { peekConfig } from "#shared/config/store.ts";
 import * as Numbers from "@caret/util/numbers";
-import { get as getTypingSpeedUnit } from "#shared/utils/typing-speed-units.ts";
+import { get as getTypingSpeedUnit } from "@caret/web-shared/typing-speed-units";
 import { setResultState } from "../../state/result";
 
 export function applyFakeChartData(): void {

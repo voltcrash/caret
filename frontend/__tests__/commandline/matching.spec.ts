@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { matchCommands } from "../../src/ts/commandline/matching";
+import { matchCommands } from "@caret/web-shared/command-matching";
 import type { Command } from "../../src/ts/commandline/types";
 
 const commands: Command[] = [

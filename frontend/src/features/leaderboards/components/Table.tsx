@@ -2,6 +2,7 @@ import {
   LeaderboardEntry,
   XpLeaderboardEntry,
 } from "@caret/schemas/leaderboards";
+import { Formatting } from "@caret/web-shared/format";
 import { format as dateFormat } from "date-fns/format";
 import { formatDistanceToNow } from "date-fns/formatDistanceToNow";
 import { Accessor, createMemo, JSXElement, Show } from "solid-js";
@@ -20,7 +21,6 @@ import { bp, BreakpointKey } from "#shared/states/breakpoints.ts";
 import { getFormatting, getUserId } from "#shared/states/core.ts";
 import { cn } from "#shared/utils/cn.ts";
 import { secondsToString } from "#shared/utils/date-and-time.ts";
-import { Formatting } from "#shared/utils/format.ts";
 import { abbreviateNumber } from "#shared/utils/numbers.ts";
 
 type SpeedEntry = LeaderboardEntry;

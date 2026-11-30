@@ -16,7 +16,7 @@ import { Layout, ThemeName } from "@caret/schemas/configs";
 import { LayoutsList } from "../src/ts/constants/layouts";
 import { KnownFontName } from "@caret/schemas/fonts";
 import { Fonts } from "../src/ts/constants/fonts";
-import { themes, ThemeSchema, ThemesList } from "../src/ts/constants/themes";
+import { themes, ThemeSchema, ThemesList } from "@caret/web-shared/themes";
 import { z } from "zod";
 import { LayoutObject, LayoutObjectSchema } from "@caret/schemas/layouts";
 import { QuoteDataSchema, QuoteData } from "@caret/schemas/quotes";

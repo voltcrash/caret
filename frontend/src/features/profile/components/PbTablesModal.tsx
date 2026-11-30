@@ -1,4 +1,5 @@
 import { Mode2, Mode, PersonalBest } from "@caret/schemas/shared";
+import { Formatting } from "@caret/web-shared/format";
 import { format as formatDate } from "date-fns/format";
 import { createMemo, createSignal, JSXElement } from "solid-js";
 
@@ -12,7 +13,6 @@ import { createDataTableColumnHelper as createColumnHelper } from "#shared/compo
 import { getConfig } from "#shared/config/store.ts";
 import * as DB from "#shared/db.ts";
 import { cn } from "#shared/utils/cn.ts";
-import { Formatting } from "#shared/utils/format.ts";
 import { getLanguageDisplayString } from "#shared/utils/strings.ts";
 
 import { pbTablesMode, pbTablesBests } from "../state/pb-tables-modal";

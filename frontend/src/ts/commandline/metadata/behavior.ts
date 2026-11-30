@@ -2,7 +2,7 @@ import { CommandlineConfigMetadataObject } from "./types";
 import { isTypingRouteActive, restartTest } from "../../typing-host";
 import * as ConfigSchemas from "@caret/schemas/configs";
 import { peekConfig } from "../../config/store";
-import { get as getTypingSpeedUnit } from "../../utils/typing-speed-units";
+import { get as getTypingSpeedUnit } from "@caret/web-shared/typing-speed-units";
 
 export const behaviorMetadata = {
   difficulty: {

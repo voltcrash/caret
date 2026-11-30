@@ -1,5 +1,6 @@
 import { Difficulty } from "@caret/schemas/configs";
 import { Mode } from "@caret/schemas/shared";
+import { Formatting } from "@caret/web-shared/format";
 import { format as dateFormat } from "date-fns/format";
 import { Accessor, createMemo, createSignal, JSXElement, Show } from "solid-js";
 
@@ -17,7 +18,6 @@ import { showEditResultTagsModal } from "#shared/states/edit-result-tags.ts";
 import { showModal } from "#shared/states/modals.ts";
 import { showNoticeNotification } from "#shared/states/notifications.ts";
 import { cn } from "#shared/utils/cn.ts";
-import { Formatting } from "#shared/utils/format.ts";
 import { replaceUnderscoresWithSpaces } from "#shared/utils/strings.ts";
 
 import { type TagItem, useTagsLiveQuery } from "../../../data/collections/tags";

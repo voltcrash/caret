@@ -1,7 +1,7 @@
 import { CompletedEvent } from "@caret/schemas/results";
 import * as Numbers from "@caret/util/numbers";
 import { peekConfig } from "#shared/config/store.ts";
-import type { Theme } from "#shared/constants/themes.ts";
+import type { Theme } from "@caret/web-shared/themes";
 import Format from "#shared/singletons/format.ts";
 import type {
   ResultCrownType,
