@@ -18,7 +18,7 @@ import {
   videoMsToTestMs,
 } from "../../../../../src/features/typing/modals/event-log-viewer/video-sync";
 import type { Mark } from "../../../../../src/features/typing/state/event-log-viewer";
-import type { TestEventNoMs } from "@caret/web-shared/events/types";
+import type { TestEventNoMs } from "@caret/typing-engine/text";
 
 function event(testMs: number): TestEventNoMs {
   return { type: "keydown", testMs, data: { code: "KeyA" } };

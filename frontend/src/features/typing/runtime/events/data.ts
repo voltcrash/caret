@@ -2,7 +2,7 @@ import type {
   EventLog,
   TestEventType,
   TestEventData,
-} from "@caret/web-shared/events/types";
+} from "@caret/typing-engine/text";
 import { getEngineSession } from "../session.client";
 import { getActiveWordIndex } from "#features/typing/state/active-word.ts";
 import { peekConfig } from "#shared/config/store.ts";
@@ -34,7 +34,5 @@ export function buildEventLog(
   if (peekConfig().funbox.length === 0) {
     delete log.context.isFunboxWithNospacePropertyActive;
   }
-  // Native validation/wire fixtures check the discriminants and optional flags;
-  // strings preserve the existing web DTO's UTF-16 representation.
-  return log as EventLog;
+  return log;
 }

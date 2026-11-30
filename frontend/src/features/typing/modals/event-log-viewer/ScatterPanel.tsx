@@ -1,4 +1,4 @@
-import type { EventLog } from "@caret/web-shared/events/types";
+import type { EventLog } from "@caret/typing-engine/text";
 
 import { createMemo, JSXElement, Show } from "solid-js";
 

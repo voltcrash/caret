@@ -1,6 +1,6 @@
 use serde_json::{Value, json};
 use typing_engine::{
-    Command, Config, Session, Text,
+    Command, Config, Difficulty, MinBurst, MinThreshold, Mode, Session, Text,
     stats::{self, Log},
 };
 fn random(state: &mut u32) -> u32 {
@@ -11,16 +11,17 @@ fn random(state: &mut u32) -> u32 {
 fn seeded_lifecycle_stress_preserves_log_deltas_isolation_completion_and_live_parity() {
     for seed in 0..128u32 {
         let config = Config {
-            mode: ["words", "time", "zen"][seed as usize % 3].into(),
+            mode: [Mode::Words, Mode::Time, Mode::Zen][seed as usize % 3],
             time: 2.0,
             words: 3,
-            difficulty: ["normal", "expert", "master"][seed as usize % 3].into(),
+            difficulty: [Difficulty::Normal, Difficulty::Expert, Difficulty::Master]
+                [seed as usize % 3],
             freedom_mode: seed % 2 == 0,
-            min_burst: "fixed".into(),
+            min_burst: MinBurst::Fixed,
             min_burst_custom_speed: 0.0,
-            min_wpm: "custom".into(),
+            min_wpm: MinThreshold::Custom,
             min_wpm_custom_speed: 0.0,
-            min_acc: "custom".into(),
+            min_acc: MinThreshold::Custom,
             min_acc_custom: 0.0,
             ..Config::default()
         };
@@ -103,7 +104,7 @@ fn seeded_lifecycle_stress_preserves_log_deltas_isolation_completion_and_live_pa
             let recorded = log
                 .events
                 .iter()
-                .any(|event| event.kind == "input" && event.data.get("correct").is_some());
+                .any(|event| event.input_data().is_some_and(|data| data.is_insert()));
             assert_eq!(
                 live.acc,
                 if recorded {
@@ -115,7 +116,13 @@ fn seeded_lifecycle_stress_preserves_log_deltas_isolation_completion_and_live_pa
             assert!(
                 log.events
                     .iter()
-                    .filter(|event| event.kind == "timer" && event.data["event"] == "end")
+                    .filter(|event| matches!(
+                        event,
+                        typing_engine::wire::Event::Timer {
+                            data: typing_engine::wire::TimerData::End { .. },
+                            ..
+                        }
+                    ))
                     .count()
                     <= 1
             );

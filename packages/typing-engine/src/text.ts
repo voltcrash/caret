@@ -2,6 +2,9 @@ import type { Text } from "../generated/types/Text";
 import type { Event } from "../generated/types/Event";
 import type { Log } from "../generated/types/Log";
 import type { JsonValue } from "../generated/types/serde_json/JsonValue";
+import generatedVersions from "../generated/versions.json" with { type: "json" };
+
+export const EVENT_LOG_VERSION: number = generatedVersions.eventLog;
 
 export function encodeText(value: string): Text {
   return Array.from({ length: value.length }, (_, index) =>
@@ -22,20 +25,8 @@ export function decodeText(units: Text): string {
   }
   return value;
 }
-type WebContext = Omit<
-  Log["context"],
-  "targetWords" | "customTextLimitMode" | "customTextLimitValue"
-> & {
+export type WebContext = Omit<Log["context"], "targetWords"> & {
   targetWords: string[];
-  customTextLimitMode?: string;
-  customTextLimitValue?: number;
-  isFunboxWithNospacePropertyActive?: boolean;
-  punctuation?: boolean;
-  numbers?: boolean;
-  funbox?: string[];
-  difficulty?: string;
-  language?: string;
-  stopOnLetter?: boolean;
 };
 type WebData<D> = D extends unknown
   ? { [K in keyof D]: D[K] extends Text ? string : D[K] }
@@ -44,11 +35,20 @@ type DecodedEvent<E extends Event> = E extends Event
   ? Omit<E, "data"> & { data: WebData<E["data"]> }
   : never;
 export type WebEvent = DecodedEvent<Event>;
+export type TestEventNoMs = WebEvent;
+export type InputEventNoMs = Extract<WebEvent, { type: "input" }>;
+export type TestEventType = WebEvent["type"];
+export type TestEventData = WebEvent["data"];
 export type TransportEvent = { type: string; testMs: number; data: JsonValue };
 export type WebLog = {
   version: number;
   context: WebContext;
   events: TransportEvent[];
+};
+export type EventLog = {
+  version: number;
+  context: WebContext;
+  events: WebEvent[];
 };
 
 function fields(
@@ -65,9 +65,9 @@ function fields(
     ]),
   );
 }
-/** Mechanical v1 conversion; Rust validates event shapes at the host boundary.
- * Text never passes through Rust String. Additional legacy metadata survives. */
-export function toEngineEvent(event: TransportEvent): Event {
+/** Mechanical v1/v2 conversion; Rust validates event shapes at the host boundary.
+ * Text never passes through Rust String. */
+export function toEngineEvent(event: TransportEvent | WebEvent): Event {
   return {
     ...event,
     data: fields(event.data, (value) =>
@@ -83,7 +83,7 @@ export function toWebEvent(event: Event): WebEvent {
     ),
   } as WebEvent;
 }
-export function toEngineLog(log: WebLog): Log {
+export function toEngineLog(log: WebLog | EventLog): Log {
   return {
     ...log,
     context: {
@@ -93,9 +93,7 @@ export function toEngineLog(log: WebLog): Log {
     events: log.events.map(toEngineEvent),
   };
 }
-export function toWebLog(
-  log: Log,
-): Omit<WebLog, "events"> & { events: WebEvent[] } {
+export function toWebLog(log: Log): EventLog {
   return {
     ...log,
     context: {

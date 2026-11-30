@@ -17,6 +17,7 @@ import {
   toWebLog,
 } from "@caret/typing-engine/text";
 import type {
+  EventLog,
   WebLog,
   WebEvent,
   TransportEvent,
@@ -314,10 +315,10 @@ export const getEngineSession = createAppOwned(() => {
       state === undefined ? "" : decodeText(state.inputValue),
     getInputForWord: (index: number): string => inputs.get(index) ?? "",
     getFinishReason: finishReason,
-    buildEventLog: (): WebLog => toWebLog(live().log()),
-    analyze: <Q extends Query>(log: WebLog, query: Q) =>
+    buildEventLog: (): EventLog => toWebLog(live().log()),
+    analyze: <Q extends Query>(log: WebLog | EventLog, query: Q) =>
       owner.api().analyze(toEngineLog(log), query),
-    observe: (event: TransportEvent, now: number): Update =>
+    observe: (event: TransportEvent | WebEvent, now: number): Update =>
       command({
         op: "observe",
         now,
@@ -359,7 +360,7 @@ export const getEngineSession = createAppOwned(() => {
         command({ op: "end", now, date: Date.now() });
       }
     },
-    finalize: (now = performance.now()): WebLog => {
+    finalize: (now = performance.now()): EventLog => {
       command({ op: "finalize", now });
       const log = toWebLog(live().log());
       inputs.clear();

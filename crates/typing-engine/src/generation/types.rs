@@ -48,6 +48,13 @@ pub struct Generated {
     pub all_joining_script: bool,
 }
 
+#[derive(Clone, Debug, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct ContentMetadata {
+    pub all_words_generated: bool,
+    pub current_quote: Option<crate::quotes::Quote>,
+}
+
 #[derive(Default)]
 pub struct Assets {
     pub quotes: crate::quotes::Quotes,

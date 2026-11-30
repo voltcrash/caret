@@ -41,6 +41,20 @@ fn synthetic_legacy_analysis_calls_match_the_write_once_reference() {
                 .map(|word| Text::from(word.as_str().unwrap()))
                 .collect::<Vec<_>>()
         );
+        // Legacy stats-only synthetic fixtures omit `inputValue` on delete events.
+        if let Some(events) = wire["events"].as_array_mut() {
+            for event in events {
+                if event["type"] == "input"
+                    && matches!(
+                        event["data"]["inputType"].as_str(),
+                        Some("deleteContentBackward" | "deleteWordBackward")
+                    )
+                    && let Some(data) = event["data"].as_object_mut()
+                {
+                    data.entry("inputValue").or_insert_with(|| json!(""));
+                }
+            }
+        }
         let log: Log = serde_json::from_value(wire).unwrap();
         let summary = stats::summary(&log);
         let strings = |words: Vec<Text>| {

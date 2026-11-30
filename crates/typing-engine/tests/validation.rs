@@ -19,10 +19,6 @@ fn valid_log() -> Log {
 fn malformed_history_is_rejected_before_replay_allocation_or_analysis() {
     let original = serde_json::to_value(valid_log()).unwrap();
     for (path, value) in [
-        ("/version", json!(999)),
-        ("/context/mode", json!("unknown")),
-        ("/events/2/data/wordIndex", json!(u64::MAX)),
-        ("/events/2/data/charIndex", json!(1_000_001)),
         ("/events/2/data/inputValue", json!([65536])),
         ("/events/2/data/data", json!([1.5])),
         ("/events/2/data/inputType", json!("paste")),
@@ -30,8 +26,21 @@ fn malformed_history_is_rejected_before_replay_allocation_or_analysis() {
         ("/events/2/type", json!("unknown")),
         ("/events/1/data/event", json!("unknown")),
         ("/events/1/data/date", Value::Null),
-        ("/events/1/data/timer", json!(1_000_001)),
         ("/events/0/data/code", Value::Null),
+    ] {
+        let mut value_log = original.clone();
+        *value_log.pointer_mut(path).unwrap() = value;
+        assert!(
+            serde_json::from_value::<Log>(value_log).is_err(),
+            "{path} should fail typed deserialization"
+        );
+    }
+    for (path, value) in [
+        ("/version", json!(999)),
+        ("/context/mode", json!("unknown")),
+        ("/events/2/data/wordIndex", json!(u64::MAX)),
+        ("/events/2/data/charIndex", json!(1_000_001)),
+        ("/events/1/data/timer", json!(1_000_001)),
         ("/events/2/testMs", json!(-21)),
         ("/events/3/testMs", json!(1_000_000_001)),
     ] {
@@ -58,7 +67,7 @@ fn malformed_history_is_rejected_before_replay_allocation_or_analysis() {
         );
     }
     let mut nan = valid_log();
-    nan.events[0].test_ms = f64::NAN;
+    *nan.events[0].test_ms_mut() = f64::NAN;
     assert!(validation::log(&nan).is_err());
     assert!(validation::log(&valid_log()).is_ok()); // negative pre-start keys remain supported
     assert!(

@@ -1,7 +1,4 @@
-import type {
-  TestEventNoMs,
-  TestEventType,
-} from "@caret/web-shared/events/types";
+import type { TestEventNoMs, TestEventType } from "@caret/typing-engine/text";
 
 import { createEffect, For, JSXElement } from "solid-js";
 

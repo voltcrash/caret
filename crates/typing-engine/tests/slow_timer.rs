@@ -1,5 +1,5 @@
 use serde_json::json;
-use typing_engine::{Config, Session, Text};
+use typing_engine::{Config, Mode, Session, Text};
 fn apply(session: &mut Session, value: serde_json::Value) -> typing_engine::session::Update {
     session
         .apply(serde_json::from_value(value).unwrap())
@@ -68,12 +68,12 @@ fn long_and_infinite_modes_keep_catchup_without_web_short_test_failure() {
             ..Config::default()
         },
         Config {
-            mode: "words".into(),
+            mode: Mode::Words,
             words: 250,
             ..Config::default()
         },
         Config {
-            mode: "words".into(),
+            mode: Mode::Words,
             words: 0,
             ..Config::default()
         },
@@ -87,7 +87,7 @@ fn long_and_infinite_modes_keep_catchup_without_web_short_test_failure() {
 #[test]
 fn engine_slow_render_state_skips_overflow_measurement_until_reset() {
     let mut session = monitored(Config {
-        mode: "words".into(),
+        mode: Mode::Words,
         words: 50,
         ..Config::default()
     });

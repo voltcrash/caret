@@ -207,10 +207,11 @@ fn native_terminal_decodes_edits_and_persists_actual_input_without_physical_tele
     assert!(record["summary"]["keyDuration"].is_null());
     let log: typing_engine::stats::Log =
         serde_json::from_value(record["replayLog"].clone()).unwrap();
-    assert!(
-        log.events
-            .iter()
-            .all(|event| !["keydown", "keyup"].contains(&event.kind.as_str()))
-    );
+    assert!(log.events.iter().all(|event| {
+        !matches!(
+            event,
+            typing_engine::wire::Event::Keydown { .. } | typing_engine::wire::Event::Keyup { .. }
+        )
+    }));
     assert_eq!(typing_engine::stats::typed_summary(&log).unwrap().acc, 87.5);
 }

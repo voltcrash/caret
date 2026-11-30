@@ -111,3 +111,31 @@ it("marks v1 logs as legacy and v2 logs with bound modifiers as non-legacy", () 
     mismatches: [],
   });
 });
+
+it("rejects overflowing 32-bit charIndex values in wasm audit", () => {
+  const base = toEngineLog(recording.eventLog);
+  const overflowed = {
+    ...base,
+    events: [
+      {
+        type: "input",
+        testMs: 0,
+        data: {
+          inputType: "insertText",
+          wordIndex: 0,
+          charIndex: 2 ** 32 + 1,
+          inputValue: [97],
+          data: [97],
+          correct: true,
+        },
+      },
+    ],
+  } as unknown as typeof base;
+  expect(() =>
+    serverAudit().verify(
+      overflowed,
+      recording.completedEvent,
+      versions.behavior,
+    ),
+  ).toThrow(EngineFailure);
+});

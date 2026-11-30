@@ -221,7 +221,7 @@ fn run() -> Result<()> {
                                     .into();
                             continue;
                         }
-                        setup.config.mode = "custom".into();
+                        setup.config.mode = typing_engine::Mode::Custom;
                         match setup.build(&content, host.seed.wrapping_add(1)) {
                             Ok(next) => {
                                 host = next;

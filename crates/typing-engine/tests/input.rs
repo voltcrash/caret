@@ -61,10 +61,10 @@ fn input_decisions_match_frozen_typescript_matrix() {
 
 #[test]
 fn layout_preflight_controls_wrapping_without_host_rule_decisions() {
-    use typing_engine::{Command, Config, Session, Text, session::InsertionLayout};
+    use typing_engine::{Command, Config, Mode, Session, Text, session::InsertionLayout};
     let mut session = Session::new(
         Config {
-            mode: "words".into(),
+            mode: Mode::Words,
             words: 0,
             ..Config::default()
         },
@@ -94,7 +94,7 @@ fn layout_preflight_controls_wrapping_without_host_rule_decisions() {
         .unwrap();
     assert_eq!(log, session.log());
     let mut config = Config {
-        mode: "words".into(),
+        mode: Mode::Words,
         words: 0,
         blind_mode: true,
         ..Config::default()
@@ -118,11 +118,11 @@ fn layout_preflight_controls_wrapping_without_host_rule_decisions() {
 }
 #[test]
 fn explicit_batch_checkpoint_and_typography_expansion_preserve_full_commit() {
-    use typing_engine::{Config, Session, Text};
+    use typing_engine::{Config, Difficulty, Mode, Session, Text};
     let config = Config {
-        mode: "words".into(),
+        mode: Mode::Words,
         words: 2,
-        difficulty: "master".into(),
+        difficulty: Difficulty::Master,
         ..Config::default()
     };
     let mut session =

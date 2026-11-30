@@ -10,17 +10,24 @@ fn bind_error(error: EngineError) -> JsError {
 fn failure(code: ErrorCode, message: &str) -> JsError {
     bind_error(EngineError::new(code, message))
 }
-fn parse<'a, T: serde::Deserialize<'a>>(source: &'a str) -> Result<T, JsError> {
+fn serde_err(error: serde_json::Error) -> JsError {
+    bind_error(EngineError::from(error.to_string()))
+}
+fn check_json_len(source: &str) -> Result<(), JsError> {
     if source.len() > typing_engine::validation::MAX_JSON_BYTES {
         return Err(failure(
             ErrorCode::InvalidInput,
             "Binding JSON exceeds byte bound",
         ));
     }
-    serde_json::from_str(source).map_err(|error| bind_error(EngineError::from(error.to_string())))
+    Ok(())
+}
+fn parse<'a, T: serde::Deserialize<'a>>(source: &'a str) -> Result<T, JsError> {
+    check_json_len(source)?;
+    serde_json::from_str(source).map_err(serde_err)
 }
 fn serialize<T: serde::Serialize>(value: &T) -> Result<String, JsError> {
-    serde_json::to_string(value).map_err(|error| bind_error(EngineError::from(error.to_string())))
+    serde_json::to_string(value).map_err(serde_err)
 }
 
 #[wasm_bindgen]
@@ -125,7 +132,7 @@ impl WasmSession {
             .session
             .as_ref()
             .ok_or_else(|| failure(ErrorCode::Disposed, "Session disposed"))?;
-        serialize(&session.log_payload())
+        serialize(&session.to_log())
     }
     pub fn dispose(&mut self) {
         self.session = None;
@@ -170,19 +177,13 @@ impl WasmContent {
             .prepare_repeating(input, repeating)
             .map_err(bind_error)
     }
-    // Reuse the existing prepared-asset envelope/parser. Only quotes, random and
-    // quote lengths participate; other preparation fields do not affect catalogs.
-    pub fn quote_catalog(&mut self, input: &str, refresh_lengths: bool) -> Result<String, JsError> {
-        let input: typing_engine::generation::Prepare = parse(input)?;
-        let asset = input
-            .quotes
-            .ok_or_else(|| failure(ErrorCode::InvalidContent, "Quote catalog asset missing"))?;
-        let lengths = refresh_lengths.then_some(input.config.quote_length);
+    pub fn quote_catalog(&mut self, input: &str) -> Result<String, JsError> {
+        let input: typing_engine::generation::QuoteCatalogInput = parse(input)?;
         let collection = self
             .content
             .as_mut()
             .ok_or_else(|| failure(ErrorCode::Disposed, "Content disposed"))?
-            .quote_catalog(asset, lengths, input.random)
+            .quote_catalog(input.quotes, input.quote_length, input.random)
             .map_err(bind_error)?;
         serialize(&collection)
     }
@@ -252,9 +253,10 @@ impl WasmContent {
             .ok_or_else(|| failure(ErrorCode::Disposed, "Content disposed"))?
             .prepared_generator()
             .map_err(bind_error)?;
-        serialize(
-            &serde_json::json!({ "allWordsGenerated": generator.all_generated(), "currentQuote": generator.current_quote }),
-        )
+        serialize(&typing_engine::generation::ContentMetadata {
+            all_words_generated: generator.all_generated(),
+            current_quote: generator.current_quote.clone(),
+        })
     }
     pub fn request(&mut self) -> Result<String, JsError> {
         let generator = self

@@ -1,6 +1,6 @@
 use serde_json::json;
 use typing_engine::{
-    Config, Session, Text,
+    Config, Mode, RepeatQuotes, Session, Text,
     restart::{self, RestartBlock, RestartOptions, RestartState},
 };
 #[test]
@@ -58,7 +58,7 @@ fn apply(session: &mut Session, value: serde_json::Value) {
 fn no_quit_and_long_test_rejections_leave_active_sessions_unchanged() {
     let mut session = Session::new(
         Config {
-            mode: "words".into(),
+            mode: Mode::Words,
             words: 1000,
             funbox: vec!["no_quit".into()],
             ..Default::default()
@@ -99,9 +99,9 @@ fn no_quit_and_long_test_rejections_leave_active_sessions_unchanged() {
 #[test]
 fn quote_repetition_requires_matching_language_and_active_or_failed_state() {
     let config = Config {
-        mode: "quote".into(),
+        mode: Mode::Quote,
         language: "english_1k".into(),
-        repeat_quotes: "typing".into(),
+        repeat_quotes: RepeatQuotes::Typing,
         ..Default::default()
     };
     for (active, failed, language, expected) in [
@@ -150,7 +150,7 @@ fn active_repeated_tests_and_explicit_repeat_options_preserve_the_wordset() {
         assert!(!decision.repeat_with_pace);
         let mut zen = Session::new(
             Config {
-                mode: "zen".into(),
+                mode: Mode::Zen,
                 ..Default::default()
             },
             vec![],

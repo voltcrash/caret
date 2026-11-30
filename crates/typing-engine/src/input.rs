@@ -113,7 +113,7 @@ pub fn blocked(config: &Config, input: &Input, has_newline: bool) -> bool {
         return true;
     }
     let data = normalize_data(config, input);
-    let hard = config.mode != "zen" && config.delete_on_error.contains("hard");
+    let hard = config.mode != "zen" && config.delete_on_error.is_hard();
     if space(&data)
         && input.input_value.is_empty()
         && !config.strict_space

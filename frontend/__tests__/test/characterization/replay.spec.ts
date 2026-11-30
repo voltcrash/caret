@@ -1,5 +1,5 @@
 import recording from "../../../../packages/typing-fixtures/reference/keystrokes/words-10-errors.json";
-import type { EventLog } from "@caret/web-shared/events/types";
+import type { EventLog } from "@caret/typing-engine/text";
 import {
   afterEach,
   beforeEach,

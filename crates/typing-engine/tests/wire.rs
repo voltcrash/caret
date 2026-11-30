@@ -1,5 +1,5 @@
 use serde_json::{Value, json};
-use typing_engine::{Command, Config, Session, Text, wire::TypedEvent};
+use typing_engine::{Command, Config, Session, Text, wire::Event};
 #[test]
 fn every_command_fixture_event_has_the_generated_discriminated_shape() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -20,7 +20,7 @@ fn every_command_fixture_event_has_the_generated_discriminated_shape() {
             let command: Command = serde_json::from_value(command.clone()).unwrap();
             for event in session.apply(command).unwrap().events {
                 let value = json!(event);
-                let typed: TypedEvent = serde_json::from_value(value.clone())
+                let typed: Event = serde_json::from_value(value.clone())
                     .unwrap_or_else(|error| panic!("{} {value}: {error}", path.display()));
                 // Compare as JavaScript JSON data (number integer/float storage is irrelevant).
                 let actual = json!(typed);
@@ -40,13 +40,32 @@ fn every_command_fixture_event_has_the_generated_discriminated_shape() {
 }
 #[test]
 fn typed_events_reject_unknown_actions_and_invalid_utf16() {
-    for data in [
-        json!({"inputType":"paste"}),
-        json!({"inputType":"insertText","wordIndex":0,"charIndex":0,"inputValue":[65536],"data":[97],"correct":true}),
+    for raw in [
+        json!({"type":"input","testMs":0,"data":{"inputType":"paste"}}),
+        json!({"type":"input","testMs":0,"data":{"inputType":"insertText","wordIndex":0,"charIndex":0,"inputValue":[65536],"data":[97],"correct":true}}),
+        // Delete events in persisted logs must include inputValue.
+        json!({"type":"input","testMs":0,"data":{"inputType":"deleteContentBackward","wordIndex":0,"charIndex":1}}),
+        json!({"type":"input","testMs":0,"data":{"inputType":"deleteWordBackward","wordIndex":0,"charIndex":1,"inputValue":null}}),
+        // Composition events in persisted logs must include wordIndex.
+        json!({"type":"composition","testMs":0,"data":{"event":"start"}}),
+        json!({"type":"composition","testMs":0,"data":{"event":"start","wordIndex":null}}),
+        // Optional boolean and numeric flags must be omitted, never null.
+        json!({"type":"input","testMs":0,"data":{"inputType":"insertText","wordIndex":0,"charIndex":0,"inputValue":[97],"data":[97],"correct":true,"automatic":null}}),
+        json!({"type":"keydown","testMs":0,"data":{"code":"KeyA","ctrl":null}}),
+        json!({"type":"timer","testMs":0,"data":{"event":"step","timer":1,"drift":null}}),
+        json!({"type":"timer","testMs":0,"data":{"event":"step","timer":1,"slowTimer":null}}),
     ] {
         assert!(
-            serde_json::from_value::<TypedEvent>(json!({"type":"input","testMs":0,"data":data}))
-                .is_err()
+            serde_json::from_value::<Event>(raw.clone()).is_err(),
+            "expected rejection for {raw}"
         );
     }
+    // Negative indices are always rejected; on 32-bit targets (Wasm) >u32::MAX is also rejected by usize::try_from.
+    assert!(
+        serde_json::from_value::<Event>(json!({
+            "type":"input","testMs":0,
+            "data":{"inputType":"insertText","wordIndex":0,"charIndex":-1,"inputValue":[97],"data":[97],"correct":true}
+        }))
+        .is_err()
+    );
 }

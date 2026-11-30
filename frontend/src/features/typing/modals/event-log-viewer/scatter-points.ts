@@ -1,4 +1,4 @@
-import type { TestEventNoMs } from "@caret/web-shared/events/types";
+import type { TestEventNoMs } from "@caret/typing-engine/text";
 
 import type { Audit } from "@caret/typing-engine/audit";
 

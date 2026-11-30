@@ -1,5 +1,5 @@
 import type { CustomTextSettings } from "@caret/schemas/results";
-import { projectEngineConfig } from "@caret/typing-engine/config";
+import { type Config, projectEngineConfig } from "@caret/typing-engine/config";
 import {
   enginePolicy,
   enginePolicyReady,
@@ -7,7 +7,7 @@ import {
 
 /** Undefined until native policies load; loading UI must not infer a restriction. */
 export function canQuickRestart(
-  mode: string,
+  mode: Config["mode"],
   words: number,
   time: number,
   custom: CustomTextSettings,

@@ -1,5 +1,5 @@
 use typing_engine::{
-    Config, Text,
+    Config, Mode, Text,
     generation::{Content, Generator, Language, Prepare},
     random::Random,
 };
@@ -30,11 +30,11 @@ fn generator(config: Config, seed: u32) -> Generator {
 
 #[test]
 fn preview_matches_fresh_generation_and_preserves_the_live_continuation() {
-    for mode in ["time", "words"] {
+    for mode in [Mode::Time, Mode::Words] {
         for words in [1, 25, 150] {
             for punctuation in [false, true] {
                 let config = Config {
-                    mode: mode.into(),
+                    mode,
                     words,
                     punctuation,
                     numbers: true,

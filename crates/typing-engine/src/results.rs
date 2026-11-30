@@ -122,11 +122,11 @@ fn build_completed(context: &CompletedContext, summary: stats::Summary) -> Compl
         numbers: config.numbers,
         lazy_mode: config.lazy_mode,
         timestamp: context.timestamp,
-        mode: config.mode.clone(),
+        mode: config.mode.as_str().into(),
         mode2: mode2(config, context.current_quote.as_ref()),
         bailed_out: context.bailed_out,
         funbox: config.funbox.clone(),
-        difficulty: config.difficulty.clone(),
+        difficulty: config.difficulty.as_str().into(),
         blind_mode: config.blind_mode,
         stop_on_letter: config.stop_on_error == "letter",
         restart_count: context.restart_count,
@@ -180,13 +180,21 @@ pub struct Validity {
     pub custom_limit: Limit,
 }
 pub fn date_duration(log: &Log) -> f64 {
-    let find = |kind: &str| {
-        log.events
-            .iter()
-            .find(|event| event.kind == "timer" && event.data["event"] == kind)
-            .and_then(|event| event.data["date"].as_f64())
-    };
-    match (find("start"), find("end")) {
+    let start = log.events.iter().find_map(|event| match event {
+        crate::wire::Event::Timer {
+            data: crate::wire::TimerData::Start { date, .. },
+            ..
+        } => Some(*date),
+        _ => None,
+    });
+    let end = log.events.iter().find_map(|event| match event {
+        crate::wire::Event::Timer {
+            data: crate::wire::TimerData::End { date, .. },
+            ..
+        } => Some(*date),
+        _ => None,
+    });
+    match (start, end) {
         (Some(start), Some(end)) => end - start,
         _ => 0.0,
     }

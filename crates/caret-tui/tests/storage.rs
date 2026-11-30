@@ -5,7 +5,7 @@ use caret_tui::{
     storage::{self, Paths, Store},
 };
 use serde_json::{Value, json};
-use typing_engine::Config;
+use typing_engine::{Config, Mode};
 
 fn paths(root: &std::path::Path) -> Paths {
     Paths {
@@ -16,7 +16,7 @@ fn paths(root: &std::path::Path) -> Paths {
 fn finished() -> EngineHost {
     let mut host = EngineHost::offline(
         Config {
-            mode: "words".into(),
+            mode: Mode::Words,
             words: 10,
             ..Default::default()
         },
@@ -43,7 +43,9 @@ fn restart_persistence_idempotency_private_defaults_and_lossless_export() {
     store.save_settings(&settings).unwrap();
     let host = finished();
     let record = storage::record(&host, &Capabilities::default(), false, 10000.0).unwrap();
-    assert!(record["replayLog"].is_null());
+    let record_json = serde_json::to_value(&record).unwrap();
+    assert!(record.replay_log.is_none());
+    assert!(record_json["replayLog"].is_null());
     for field in [
         "keySpacing",
         "keyDuration",
@@ -52,28 +54,26 @@ fn restart_persistence_idempotency_private_defaults_and_lossless_export() {
         "startToFirstKey",
         "lastKeyToEnd",
     ] {
-        assert!(record["summary"][field].is_null());
+        assert!(record_json["summary"][field].is_null());
     }
     assert_eq!(
-        record["summary"]["wpm"],
-        serde_json::to_value(host.result().unwrap().wpm).unwrap()
-    );
-    assert_eq!(record["personalBestEligible"], true);
-    store.save(&record).unwrap();
-    assert_eq!(
-        store
-            .best(record["personalBestGroup"].as_str().unwrap())
-            .unwrap(),
+        record.summary.as_ref().map(|s| s.wpm),
         host.result().map(|s| s.wpm)
     );
-    store.save(&record).unwrap();
+    assert!(record.personal_best_eligible);
+    store.save_result(&record).unwrap();
+    assert_eq!(
+        store.best(&record.personal_best_group).unwrap(),
+        host.result().map(|s| s.wpm)
+    );
+    store.save_result(&record).unwrap();
     drop(store);
     let mut store = Store::open(&paths).unwrap();
     assert_eq!(store.settings().unwrap().config.words, 25);
     let history = store.history(Some("words"), 100).unwrap();
-    assert_eq!(history, vec![record.clone()]);
+    assert_eq!(history, vec![record_json.clone()]);
     assert!(store.history(Some("zen"), 100).unwrap().is_empty());
-    let mut future = record.clone();
+    let mut future = record_json.clone();
     future["id"] = json!("future");
     future["formatVersion"] = json!(99);
     future["unknownFutureField"] = json!({"preserve":true});
@@ -84,12 +84,12 @@ fn restart_persistence_idempotency_private_defaults_and_lossless_export() {
     assert!(exported["results"].as_array().unwrap().contains(&future));
     assert!(store.export(&output, None).is_err()); // Never overwrite a prior export.
     let mut collision = record.clone();
-    collision["seed"] = json!(99);
-    assert!(store.save(&collision).is_err());
+    collision.seed = 99;
+    assert!(store.save_result(&collision).is_err());
     assert_eq!(store.history(None, 100).unwrap().len(), 2);
     let replay = storage::record(&host, &Capabilities::default(), true, 11000.0).unwrap();
     assert_eq!(
-        replay["replayLog"],
+        serde_json::to_value(&replay.replay_log).unwrap(),
         serde_json::to_value(host.log().unwrap()).unwrap()
     );
 }
@@ -110,9 +110,9 @@ fn concurrent_settings_use_revision_checks_and_result_writes_do_not_clobber() {
         .map(|i| {
             let paths = paths.clone();
             let mut record = base.clone();
-            record["id"] = json!(format!("worker-{i}"));
+            record.id = format!("worker-{i}");
             std::thread::spawn(move || {
-                Store::open(&paths).unwrap().save(&record).unwrap();
+                Store::open(&paths).unwrap().save_result(&record).unwrap();
             })
         })
         .collect();
@@ -191,7 +191,7 @@ fn abrupt_process_interruption_keeps_committed_history() {
     let paths = paths(temp.path());
     let mut store = Store::open(&paths).unwrap();
     let record = storage::record(&finished(), &Capabilities::default(), false, 10000.0).unwrap();
-    store.save(&record).unwrap();
+    store.save_result(&record).unwrap();
     drop(store);
     let ready = temp.path().join("writer-ready");
     let mut child = std::process::Command::new(std::env::current_exe().unwrap())
@@ -210,7 +210,7 @@ fn abrupt_process_interruption_keeps_committed_history() {
     assert!(initialized, "Writer did not begin transaction");
     assert_eq!(
         Store::open(&paths).unwrap().history(None, 100).unwrap(),
-        vec![record]
+        vec![serde_json::to_value(&record).unwrap()]
     );
 }
 
@@ -220,8 +220,8 @@ fn personal_best_queries_use_expression_index() {
     let paths = paths(temp.path());
     let mut store = Store::open(&paths).unwrap();
     let record = storage::record(&finished(), &Capabilities::default(), false, 10000.0).unwrap();
-    let group = record["personalBestGroup"].as_str().unwrap().to_string();
-    store.save(&record).unwrap();
+    let group = record.personal_best_group.clone();
+    store.save_result(&record).unwrap();
     assert!(store.best(&group).unwrap().is_some());
     assert!(store.bests_by_group().unwrap().contains_key(&group));
     drop(store);

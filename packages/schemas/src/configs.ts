@@ -279,7 +279,12 @@ export type ShowAverage = z.infer<typeof ShowAverageSchema>;
 export const ShowPbSchema = z.boolean();
 export type ShowPb = z.infer<typeof ShowPbSchema>;
 
-export const ColorHexValueSchema = z.string().regex(/^#([\da-f]{3}){1,2}$/i);
+export const ColorHexValueSchema = z
+  .string()
+  .regex(
+    /^#([0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/,
+    "Invalid hex color",
+  );
 export type ColorHexValue = z.infer<typeof ColorHexValueSchema>;
 
 export const DifficultySchema = Shared.DifficultySchema;

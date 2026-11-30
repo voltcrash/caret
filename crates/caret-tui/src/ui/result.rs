@@ -23,7 +23,10 @@ fn test_type(config: &typing_engine::Config) -> Vec<Line<'static>> {
     let extras: Vec<_> = [
         (config.punctuation, "punctuation".to_string()),
         (config.numbers, "numbers".to_string()),
-        (config.difficulty != "normal", config.difficulty.clone()),
+        (
+            config.difficulty != typing_engine::Difficulty::Normal,
+            config.difficulty.as_str().to_string(),
+        ),
     ]
     .into_iter()
     .filter_map(|(on, label)| on.then_some(label))
@@ -146,12 +149,10 @@ pub(super) fn draw(
         }
     });
     let validity = local.latest_result.as_ref().map(|record| {
-        let best = record["personalBestEligible"] == true
-            && record["personalBestGroup"]
-                .as_str()
-                .and_then(|group| local.store.best(group).ok().flatten())
-                == record["summary"]["wpm"].as_f64();
-        (record["invalidReason"].as_str().map(str::to_string), best)
+        let best = record.personal_best_eligible
+            && local.store.best(&record.personal_best_group).ok().flatten()
+                == record.summary.as_ref().map(|s| s.wpm);
+        (record.invalid_reason.clone(), best)
     });
     let line = match validity {
         None => Line::styled("preparing local result…", Palette::fg(palette.sub)),

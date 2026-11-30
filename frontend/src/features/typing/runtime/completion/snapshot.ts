@@ -1,4 +1,4 @@
-import type { WebLog } from "@caret/typing-engine/text";
+import type { EventLog } from "@caret/typing-engine/text";
 import { captureAccount } from "#app/account-scope.ts";
 import { getAuthenticatedUser } from "#shared/auth-client.ts";
 import { peekConfig } from "#shared/config/store.ts";
@@ -16,7 +16,7 @@ import * as CustomText from "../content/custom-text";
 import { words } from "../test/words";
 
 /** Capture once after finalization, before any module/animation await. */
-export function captureCompletionSnapshot(log: WebLog): CompletionSnapshot {
+export function captureCompletionSnapshot(log: EventLog): CompletionSnapshot {
   return {
     eventLog: buildEventLog(log),
     config: structuredClone(peekConfig()),

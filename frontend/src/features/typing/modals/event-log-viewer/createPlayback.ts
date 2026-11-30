@@ -7,7 +7,7 @@ import {
   untrack,
 } from "solid-js";
 
-import type { TestEventNoMs } from "@caret/web-shared/events/types";
+import type { TestEventNoMs } from "@caret/typing-engine/text";
 import type { VideoSync } from "./createVideoSync";
 
 import { getCurrentMs, setCurrentMs } from "../../state/event-log-viewer";

@@ -164,7 +164,7 @@ import {
   getAllTestEvents,
 } from "../../../../../src/features/typing/runtime/events/data";
 
-import type { InputEventNoMs } from "@caret/web-shared/events/types";
+import type { InputEventNoMs } from "@caret/typing-engine/text";
 import { words as TestWords } from "../../../../../src/features/typing/runtime/test/words";
 import { __testing } from "../../../../../src/ts/config/testing";
 import { nativeSession } from "../../../../__harness__/native-engine";

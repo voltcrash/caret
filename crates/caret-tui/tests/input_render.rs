@@ -6,13 +6,13 @@ use caret_tui::{
 };
 use crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
 use ratatui::{Terminal, backend::TestBackend, widgets::Paragraph};
-use typing_engine::{Config, Text};
+use typing_engine::{Config, Mode, StopOnError, Text};
 
 #[test]
 fn terminal_commits_repeats_once_ignores_releases_and_deletes_graphemes_in_utf16() {
     let mut host = EngineHost::offline(
         Config {
-            mode: "zen".into(),
+            mode: Mode::Zen,
             ..Default::default()
         },
         OfflineContent::bundled().unwrap(),
@@ -52,13 +52,12 @@ fn terminal_commits_repeats_once_ignores_releases_and_deletes_graphemes_in_utf16
     .unwrap();
     assert_eq!(host.log().unwrap().events.len(), before);
     assert_eq!(host.state().input_value, Text::from("xx"));
-    assert!(
-        host.log()
-            .unwrap()
-            .events
-            .iter()
-            .all(|e| !["keydown", "keyup"].contains(&e.kind.as_str()))
-    );
+    assert!(host.log().unwrap().events.iter().all(|e| {
+        !matches!(
+            e,
+            typing_engine::wire::Event::Keydown { .. } | typing_engine::wire::Event::Keyup { .. }
+        )
+    }));
     let mut capabilities = Capabilities::default();
     capabilities.observe(KeyEvent {
         kind: KeyEventKind::Release,
@@ -111,7 +110,7 @@ fn extra_emoji_and_error_markers_never_split_surrogates() {
     let normalized = text_view(&Text::from("’"), &Text::from("'"), "english", 8, 4);
     assert!(!normalized.errors);
     let config = Config {
-        mode: "words".into(),
+        mode: Mode::Words,
         words: 5,
         funbox: vec!["backwards".into()],
         ..Default::default()
@@ -124,7 +123,7 @@ fn extra_emoji_and_error_markers_never_split_surrogates() {
 fn stopped_letter_projects_native_visual_feedback_without_mutating_input() {
     let mut host = EngineHost::offline(
         Config {
-            stop_on_error: "letter".into(),
+            stop_on_error: StopOnError::Letter,
             ..Default::default()
         },
         OfflineContent::bundled().unwrap(),

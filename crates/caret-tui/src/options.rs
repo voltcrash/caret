@@ -6,7 +6,7 @@ use crate::{
 use clap::Parser;
 use std::path::PathBuf;
 use typing_engine::{
-    Config, Text,
+    ConfidenceMode, Config, DeleteOnError, Difficulty, Mode, StopOnError, Text,
     generation::{CustomLimit, CustomText},
 };
 
@@ -101,19 +101,22 @@ impl Cli {
             None => OfflineContent::bundled()?,
         };
         macro_rules! project { ($($name:ident),*) => { $(if let Some(value) = &self.$name { config.$name = value.clone(); })* }; }
-        project!(
-            mode,
-            words,
-            time,
-            language,
-            quote_length,
-            difficulty,
-            stop_on_error,
-            delete_on_error,
-            funbox
-        );
+        project!(words, time, language, quote_length, funbox);
+        if let Some(value) = &self.mode {
+            config.mode = Mode::parse(value).ok_or("Invalid mode")?;
+        }
+        if let Some(value) = &self.difficulty {
+            config.difficulty = Difficulty::parse(value).ok_or("Invalid difficulty")?;
+        }
+        if let Some(value) = &self.stop_on_error {
+            config.stop_on_error = StopOnError::parse(value).ok_or("Invalid stopOnError")?;
+        }
+        if let Some(value) = &self.delete_on_error {
+            config.delete_on_error = DeleteOnError::parse(value).ok_or("Invalid deleteOnError")?;
+        }
         if let Some(value) = &self.confidence {
-            config.confidence_mode = value.clone();
+            config.confidence_mode =
+                ConfidenceMode::parse(value).ok_or("Invalid confidenceMode")?;
         }
         if self.language.is_none() {
             config.language = content.language.name.clone();
@@ -128,9 +131,9 @@ impl Cli {
             _ => None,
         };
         if text.is_some() && self.mode.is_none() {
-            config.mode = "custom".into();
+            config.mode = Mode::Custom;
         }
-        if text.is_some() && config.mode != "custom" {
+        if text.is_some() && config.mode != Mode::Custom {
             return Err("--text/--file requires custom mode".into());
         }
         let custom = text

@@ -1,8 +1,17 @@
 import { expect, it } from "vite-plus/test";
-import { engineConfigMatches, projectEngineConfig } from "../src/config";
+import {
+  type Config,
+  engineConfigMatches,
+  projectEngineConfig,
+} from "../src/config";
 
 it("projects generated engine settings without retaining mutable web preferences", () => {
-  const web = { mode: "words", words: 25, funbox: ["ALL_CAPS"], theme: "rust" };
+  const web = {
+    mode: "words" as const,
+    words: 25,
+    funbox: ["ALL_CAPS"],
+    theme: "rust",
+  };
   const projected = projectEngineConfig(web);
   expect(projected.mode).toBe("words");
   expect(projected.words).toBe(25);
@@ -19,12 +28,17 @@ it("projects generated engine settings without retaining mutable web preferences
   projected.funbox.push("backwards");
   expect(projectEngineConfig({}).funbox).toEqual([]);
   // Invalid settings still reach Rust validation; the adapter does not repair rules.
-  expect(projectEngineConfig({ mode: "unknown", words: -1 }).words).toBe(-1);
+  expect(
+    projectEngineConfig({
+      mode: "unknown",
+      words: -1,
+    } as unknown as Partial<Config>).words,
+  ).toBe(-1);
 });
 
 it("detects engine setting changes without projecting", () => {
   // Web-only preferences such as theme are ignored.
-  const web = { mode: "words", funbox: ["ALL_CAPS"], theme: "rust" };
+  const web = { mode: "words" as const, funbox: ["ALL_CAPS"], theme: "rust" };
   const projected = projectEngineConfig(web);
   expect(engineConfigMatches(projected, web)).toBe(true);
   expect(engineConfigMatches(projected, { ...web, words: 10 })).toBe(false);

@@ -100,10 +100,10 @@ fn inspect(log: &Log) -> Inspection {
     // Total observed input text is bounded before this scan. Preserve each last
     // DOM snapshot, including legacy final-commit trim, without a second index.
     for event in &log.events {
-        if event.kind == "input" {
-            let index = stats::word_index(event).expect("Validated input index");
+        if let crate::wire::Event::Input { data, .. } = event {
+            let index = data.word_index();
             if let Some(value) = inputs.get_mut(index) {
-                *value = stats::input_value(&event.data);
+                *value = data.effective_input_value();
             }
             word_index = index as i32;
         }

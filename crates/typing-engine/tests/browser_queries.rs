@@ -1,5 +1,5 @@
 use serde_json::json;
-use typing_engine::{Command, Config, Session, Text};
+use typing_engine::{Command, Config, Mode, Session, Text};
 fn command(input: serde_json::Value) -> Command {
     serde_json::from_value(input).unwrap()
 }
@@ -8,7 +8,7 @@ fn command(input: serde_json::Value) -> Command {
 fn composition_quick_end_uses_owned_finite_targets_and_exact_utf16() {
     let mut session = Session::new(
         Config {
-            mode: "words".into(),
+            mode: Mode::Words,
             words: 1,
             ..Config::default()
         },
@@ -42,7 +42,7 @@ fn composition_quick_end_uses_owned_finite_targets_and_exact_utf16() {
     );
     let mut infinite = Session::new(
         Config {
-            mode: "words".into(),
+            mode: Mode::Words,
             words: 0,
             ..Config::default()
         },
@@ -58,7 +58,7 @@ fn composition_quick_end_uses_owned_finite_targets_and_exact_utf16() {
 fn metadata_deltas_report_changed_generation_flags_without_copying_targets() {
     let mut session = Session::new(
         Config {
-            mode: "custom".into(),
+            mode: Mode::Custom,
             ..Config::default()
         },
         vec![Text::from("\ta\n")],
@@ -101,7 +101,7 @@ fn final_word_batch_matches_immutable_browser_dom_observation() {
     .unwrap();
     let mut session = Session::new(
         Config {
-            mode: "words".into(),
+            mode: Mode::Words,
             words: 1,
             ..Config::default()
         },

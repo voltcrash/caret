@@ -14,6 +14,8 @@ import type { Text } from "../generated/types/Text";
 import type { Update } from "../generated/types/Update";
 
 import type { Prepare } from "../generated/types/Prepare";
+import type { QuoteCatalogInput } from "../generated/types/QuoteCatalogInput";
+import type { ContentMetadata } from "../generated/types/ContentMetadata";
 import type { Generated } from "../generated/types/Generated";
 import type { NextWord } from "../generated/types/NextWord";
 import type { QuoteCollection } from "../generated/types/QuoteCollection";
@@ -75,7 +77,6 @@ export type { Random };
 import { versions } from "./versions";
 
 export { encodeText, decodeText, toEngineLog, toWebLog } from "./text";
-import { encodeText } from "./text";
 
 let warmedModule: Promise<WebAssembly.Module> | undefined;
 
@@ -283,37 +284,6 @@ export class BrowserSession {
   }
 }
 
-/** Selected synchronous JSON boundary; prior object-control measurements are archived. */
-export function benchmarkBoundary(): { jsonMs: number[] } {
-  const jsonMs: number[] = [];
-  const config: Partial<Config> = { mode: "words", words: 0 };
-  const words = Array.from({ length: 101 }, () => encodeText("a "));
-  for (let sample = 0; sample < 60; sample++) {
-    const session = new BrowserSession(config, words);
-    try {
-      const start = performance.now();
-      for (let index = 0; index < 100; index++) {
-        const update = session.command({
-          op: "insert",
-          data: [97, 32],
-          now: index * 100,
-          date: 0,
-          automatic: null,
-          isCompositionEnding: null,
-          correctShiftUsed: null,
-        });
-        if (update.state.wordIndex !== index + 1) {
-          throw new Error("Boundary benchmark lost progress");
-        }
-      }
-      if (sample >= 10) jsonMs.push((performance.now() - start) / 200);
-    } finally {
-      session.dispose();
-    }
-  }
-  return { jsonMs };
-}
-
 export class BrowserContent {
   private handle: WasmContent | undefined = invoke(
     () => new WasmContent(versions.binding),
@@ -331,22 +301,19 @@ export class BrowserContent {
     invoke(() => this.live().prepare(JSON.stringify(input), repeating));
   }
   quoteCatalog(
-    asset: NonNullable<Prepare["quotes"]>,
+    asset: QuoteCatalogInput["quotes"],
     lengths: number[] | null,
     random: Random,
   ): QuoteCollection {
+    const input: QuoteCatalogInput = {
+      quotes: asset,
+      random,
+      quoteLength: lengths,
+    };
     return invoke(
       () =>
         JSON.parse(
-          this.live().quote_catalog(
-            JSON.stringify({
-              quotes: asset,
-              random,
-              config: { quoteLength: lengths ?? [] },
-              language: { name: "", words: [] },
-            }),
-            lengths !== null,
-          ),
+          this.live().quote_catalog(JSON.stringify(input)),
         ) as QuoteCollection,
     );
   }
@@ -411,14 +378,8 @@ export class BrowserContent {
       invoke(() => this.live().session(repeating)),
     );
   }
-  metadata(): { allWordsGenerated: boolean; currentQuote: Quote | null } {
-    return invoke(
-      () =>
-        JSON.parse(this.live().metadata()) as {
-          allWordsGenerated: boolean;
-          currentQuote: Quote | null;
-        },
-    );
+  metadata(): ContentMetadata {
+    return invoke(() => JSON.parse(this.live().metadata()) as ContentMetadata);
   }
   dispose(): void {
     const handle = this.handle;

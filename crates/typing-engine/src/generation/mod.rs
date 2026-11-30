@@ -4,9 +4,12 @@ mod selection;
 mod text;
 mod types;
 
-pub use content::{Content, Prepare};
+pub use content::{Content, Prepare, QuoteCatalogInput};
 pub(crate) use text::case;
-pub use types::{Assets, CustomLimit, CustomText, Generated, GenerationConfig, Language, NextWord};
+pub use types::{
+    Assets, ContentMetadata, CustomLimit, CustomText, Generated, GenerationConfig, Language,
+    NextWord,
+};
 
 use crate::error::{EngineError, ErrorCode, Recovery};
 use crate::{Text, random::Random};

@@ -1,20 +1,19 @@
 use serde_json::Value;
-use typing_engine::challenges::{ChallengeResult, verify};
+use typing_engine::challenges::{ChallengeRequirements, ChallengeResult, verify};
 
 #[test]
 fn challenge_reasons_match_frozen_typescript() {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../packages/typing-fixtures/oracle/challenges.json");
     let oracle: Value = serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
-    let requirements = |name: &str| {
-        oracle["challenges"]
+    let requirements = |name: &str| -> Option<ChallengeRequirements> {
+        let value = &oracle["challenges"]
             .as_array()
             .unwrap()
             .iter()
             .find(|c| c["name"] == name)
-            .unwrap()["requirements"]
-            .as_object()
-            .cloned()
+            .unwrap()["requirements"];
+        serde_json::from_value(value.clone()).unwrap()
     };
     let cases = oracle["cases"].as_array().unwrap();
     assert!(cases.len() > 500);
@@ -37,4 +36,11 @@ fn challenge_reasons_match_frozen_typescript() {
             "{case}"
         );
     }
+}
+
+#[test]
+fn challenge_requirements_reject_null_entries() {
+    let err = serde_json::from_value::<ChallengeRequirements>(serde_json::json!({ "wpm": null }))
+        .unwrap_err();
+    assert!(err.to_string().contains("Requirement value is undefined"));
 }

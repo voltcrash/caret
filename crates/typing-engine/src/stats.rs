@@ -1,15 +1,15 @@
 //! Legacy event-log derivation. Text offsets/counts remain UTF-16 units.
 use crate::{
     Text, js_round, round2,
-    session::Event,
-    text::{is_space, js_whitespace},
+    text::is_space,
+    wire::{CompositionData, Event, InputData, TimerData},
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 use ts_rs::TS;
 
-#[derive(Clone, Debug, Deserialize, Serialize, TS)]
+#[derive(Clone, Debug, Default, Deserialize, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct Context {
     pub target_words: Vec<Text>,
@@ -19,12 +19,33 @@ pub struct Context {
     pub bailed_out: bool,
     #[serde(default)]
     pub korean_status: bool,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub custom_text_limit_mode: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub custom_text_limit_value: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub is_funbox_with_nospace_property_active: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub punctuation: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub numbers: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub funbox: Option<Vec<String>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub difficulty: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub language: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub stop_on_letter: Option<bool>,
 }
 #[derive(Clone, Debug, Deserialize, Serialize, TS)]
 pub struct Log {
@@ -36,47 +57,21 @@ pub struct Log {
 pub(crate) fn contains_korean(word: &Text) -> bool {
     word.0.iter().any(|c| matches!(*c,0xac00..=0xd7af | 0x1100..=0x11ff | 0x3130..=0x318f | 0xa960..=0xa97f | 0xd7b0..=0xd7ff))
 }
-pub fn text(value: &Value) -> Text {
-    if let Some(value) = value.as_str() {
-        Text::from(value)
-    } else {
-        serde_json::from_value(value.clone()).unwrap_or_default()
-    }
-}
 pub fn word_index(event: &Event) -> Option<usize> {
-    event.data["wordIndex"].as_u64().map(|v| v as usize)
-}
-fn is_insert(event: &Event) -> bool {
-    event.kind == "input"
-        && (event.data["inputType"] == "insertText"
-            || event.data["inputType"] == "insertCompositionText")
+    event.word_index()
 }
 pub fn input(events: &[&Event]) -> Text {
-    let Some(event) = events.iter().rev().find(|event| event.kind == "input") else {
+    let Some(data) = events.iter().rev().find_map(|event| event.input_data()) else {
         return Text::default();
     };
-    input_value(&event.data)
-}
-pub(crate) fn input_value(data: &Value) -> Text {
-    let mut value = text(&data["inputValue"]);
-    if data["inputType"] == "insertText"
-        && text(&data["data"]).0 == [32]
-        && data["lastWord"] == true
-        && data["commitsWord"] == true
-        && data["correct"] == false
-    {
-        while value.0.last().is_some_and(|c| js_whitespace(*c)) {
-            value.0.pop();
-        }
-    }
-    value
+    data.effective_input_value()
 }
 #[inline(never)]
 pub(crate) fn per_word(log: &Log, limit: Option<f64>) -> Vec<(usize, Vec<&Event>)> {
     let mut words: Vec<(usize, Vec<&Event>)> = vec![];
     let mut positions: BTreeMap<usize, usize> = BTreeMap::new();
     for event in &log.events {
-        if limit.is_some_and(|limit| event.test_ms > limit) {
+        if limit.is_some_and(|limit| event.test_ms() > limit) {
             break;
         }
         if let Some(index) = word_index(event) {
@@ -90,9 +85,6 @@ pub(crate) fn per_word(log: &Log, limit: Option<f64>) -> Vec<(usize, Vec<&Event>
     }
     words
 }
-pub(crate) fn is_space_insert(data: &Value) -> bool {
-    data["inputType"] == "insertText" && text(&data["data"]).0 == [32]
-}
 fn active_index(words: &[(usize, Vec<&Event>)]) -> usize {
     let last = words
         .iter()
@@ -101,7 +93,9 @@ fn active_index(words: &[(usize, Vec<&Event>)]) -> usize {
     let Some((index, events)) = last else {
         return 0;
     };
-    let space = events.last().is_some_and(|e| is_space_insert(&e.data));
+    let space = events
+        .last()
+        .is_some_and(|e| e.input_data().is_some_and(InputData::is_space_insert));
     *index + usize::from(space)
 }
 pub fn timed(log: &Log) -> bool {
@@ -221,11 +215,15 @@ pub fn accuracy_counts(log: &Log, limit: Option<f64>) -> Accuracy {
         percentage: 0.0,
     };
     for event in &log.events {
-        if limit.is_some_and(|limit| event.test_ms > limit) {
+        if limit.is_some_and(|limit| event.test_ms() > limit) {
             break;
         }
-        if event.kind == "input" && event.data.get("correct").is_some() {
-            if event.data["correct"] == true {
+        if let Event::Input {
+            data: InputData::InsertText { data } | InputData::InsertCompositionText { data },
+            ..
+        } = event
+        {
+            if data.correct {
                 counts.correct += 1;
             } else {
                 counts.incorrect += 1;
@@ -246,8 +244,16 @@ fn end(log: &Log) -> f64 {
     log.events
         .iter()
         .rev()
-        .find(|event| event.kind == "timer" && event.data["event"] == "end")
-        .map(|event| event.test_ms)
+        .find(|event| {
+            matches!(
+                event,
+                Event::Timer {
+                    data: TimerData::End { .. },
+                    ..
+                }
+            )
+        })
+        .map(Event::test_ms)
         .unwrap_or(0.0)
 }
 fn raw_last_key_to_end(log: &Log) -> f64 {
@@ -255,10 +261,10 @@ fn raw_last_key_to_end(log: &Log) -> f64 {
         .events
         .iter()
         .rev()
-        .find(|event| event.kind == "keydown");
+        .find(|event| matches!(event, Event::Keydown { .. }));
     // Pre-start keydowns are retained for holds, but contribute no time before
     // zero to key spacing or startToFirstKey. Use the same origin at this end.
-    last.map(|event| round2((end(log) - event.test_ms.max(0.0)).max(0.0)))
+    last.map(|event| round2((end(log) - event.test_ms().max(0.0)).max(0.0)))
         .unwrap_or(0.0)
 }
 fn adjusted_end(log: &Log) -> f64 {
@@ -280,11 +286,15 @@ pub fn duration(log: &Log) -> f64 {
     }
 }
 pub fn boundaries(log: &Log) -> Vec<f64> {
-    if !log
-        .events
-        .iter()
-        .any(|event| event.kind == "timer" && event.data["event"] == "end")
-    {
+    if !log.events.iter().any(|event| {
+        matches!(
+            event,
+            Event::Timer {
+                data: TimerData::End { .. },
+                ..
+            }
+        )
+    }) {
         return vec![];
     }
     let end = adjusted_end(log);
@@ -303,7 +313,7 @@ fn count_intervals(log: &Log, predicate: fn(&Event) -> bool) -> Vec<usize> {
     for boundary in boundaries(log) {
         let mut count = 0;
         while let Some(event) = log.events.get(index) {
-            if event.test_ms > boundary {
+            if event.test_ms() > boundary {
                 break;
             }
             if predicate(event) {
@@ -317,7 +327,13 @@ fn count_intervals(log: &Log, predicate: fn(&Event) -> bool) -> Vec<usize> {
 }
 pub fn keypresses_per_second(log: &Log) -> Vec<usize> {
     count_intervals(log, |event| {
-        event.kind == "input" && event.data["inputType"] == "insertText"
+        matches!(
+            event,
+            Event::Input {
+                data: InputData::InsertText { .. },
+                ..
+            }
+        )
     })
 }
 pub fn burst_history(log: &Log) -> Vec<f64> {
@@ -362,7 +378,7 @@ pub fn speed_history(log: &Log, raw: bool) -> Vec<f64> {
 
     for boundary in bounds {
         while let Some(event) = log.events.get(event_idx) {
-            if event.test_ms > boundary {
+            if event.test_ms() > boundary {
                 break;
             }
             event_idx += 1;
@@ -379,9 +395,10 @@ pub fn speed_history(log: &Log, raw: bool) -> Vec<f64> {
                 words.push(0);
                 pos
             };
-            words[pos * 3 + 2] = usize::from(is_space_insert(&event.data));
-            if event.kind == "input" {
-                let typed = input_value(&event.data);
+            words[pos * 3 + 2] =
+                usize::from(event.input_data().is_some_and(InputData::is_space_insert));
+            if let Event::Input { data, .. } = event {
+                let typed = data.effective_input_value();
                 if typed.is_empty() {
                     nonempty.remove(&index);
                 } else {
@@ -409,10 +426,12 @@ pub fn speed_history(log: &Log, raw: bool) -> Vec<f64> {
     history
 }
 pub fn afk(log: &Log) -> usize {
-    count_intervals(log, |e| e.kind == "keydown" || e.kind == "input")
-        .iter()
-        .filter(|count| **count == 0)
-        .count()
+    count_intervals(log, |e| {
+        matches!(e, Event::Keydown { .. } | Event::Input { .. })
+    })
+    .iter()
+    .filter(|count| **count == 0)
+    .count()
 }
 pub fn incomplete_seconds(log: &Log) -> f64 {
     round2(duration(log) / 1000.0 - afk(log) as f64).max(0.0)
@@ -442,16 +461,25 @@ pub fn word_burst(log: &Log, index: usize, now: f64) -> f64 {
     let mut first = None;
     let mut last = None;
     for event in events {
-        if event.kind == "composition" && event.data["event"] == "start" && first.is_none() {
-            first = Some(event.test_ms);
-        }
-        if is_insert(event) {
-            if event.data["charIndex"] == 0 && first.is_none() {
-                first = Some(event.test_ms);
+        match event {
+            Event::Composition {
+                test_ms,
+                data: CompositionData::Start { .. },
+            } if first.is_none() => {
+                first = Some(*test_ms);
             }
-            if first.is_some() {
-                last = Some(event.test_ms);
+            Event::Input {
+                test_ms,
+                data: InputData::InsertText { data } | InputData::InsertCompositionText { data },
+            } => {
+                if data.char_index == 0 && first.is_none() {
+                    first = Some(*test_ms);
+                }
+                if first.is_some() {
+                    last = Some(*test_ms);
+                }
             }
+            _ => {}
         }
     }
     burst(&input, first, last, now)
@@ -534,9 +562,13 @@ pub(crate) fn build_summary(log: &Log) -> Summary {
     let burst = burst_history(log);
     let speed = speed_history(log, false);
     let errors = count_intervals(log, |event| {
-        event.kind == "input"
-            && event.data["inputType"] == "insertText"
-            && event.data["correct"] == false
+        matches!(
+            event,
+            Event::Input {
+                data: InputData::InsertText { data },
+                ..
+            } if !data.correct
+        )
     });
     let KeyTiming {
         spacing,
@@ -597,7 +629,8 @@ pub fn input_history(log: &Log) -> Vec<Text> {
                 .find(|(previous, _)| *previous + 1 == *index)
                 .is_some_and(|(_, previous)| {
                     previous.iter().any(|event| {
-                        event.test_ms > last.test_ms && event.data["clearedNextWord"] == true
+                        event.test_ms() > last.test_ms()
+                            && event.input_data().is_some_and(InputData::cleared_next_word)
                     })
                 });
             if abandoned {
@@ -611,14 +644,17 @@ pub fn input_history(log: &Log) -> Vec<Text> {
 pub fn missed_words(log: &Log) -> Vec<(Text, usize)> {
     let mut words: Vec<(Text, usize)> = vec![];
     for event in &log.events {
-        if event.kind != "input"
-            || event.data["inputType"] != "insertText"
-            || event.data["correct"] == true
-        {
+        let Event::Input {
+            data: InputData::InsertText { data },
+            ..
+        } = event
+        else {
+            continue;
+        };
+        if data.correct {
             continue;
         }
-        let Some(word) = word_index(event).and_then(|index| log.context.target_words.get(index))
-        else {
+        let Some(word) = log.context.target_words.get(data.word_index) else {
             continue;
         };
         let mut word = word.clone();
@@ -650,32 +686,32 @@ pub fn corrected_history(log: &Log) -> Vec<Text> {
             let mut corrected: Vec<Option<Text>> = vec![];
             let mut cursor = 0;
             for event in events {
-                if event.kind != "input" {
+                let Event::Input { data, .. } = event else {
                     continue;
-                }
-                if event.data["inputType"] == "insertText"
-                    || event.data["inputType"] == "insertCompositionText"
-                {
-                    if event.data["inputStopped"] == true {
-                        continue;
+                };
+                match data {
+                    InputData::InsertText { data } | InputData::InsertCompositionText { data } => {
+                        if data.input_stopped == Some(true) {
+                            continue;
+                        }
+                        current.resize(current.len().max(cursor + 1), None);
+                        current[cursor] = Some(data.data.clone());
+                        cursor += 1;
                     }
-                    current.resize(current.len().max(cursor + 1), None);
-                    current[cursor] = Some(text(&event.data["data"]));
-                    cursor += 1;
-                } else if event.data["inputType"] == "deleteContentBackward"
-                    || event.data["inputType"] == "deleteWordBackward"
-                {
-                    let all = event.data["inputType"] == "deleteWordBackward";
-                    while cursor > 0 {
-                        cursor -= 1;
-                        corrected.resize(corrected.len().max(cursor + 1), None);
-                        corrected[cursor] = current
-                            .get(cursor)
-                            .cloned()
-                            .flatten()
-                            .or(Some(Text::default()));
-                        if !all {
-                            break;
+                    InputData::DeleteContentBackward { .. }
+                    | InputData::DeleteWordBackward { .. } => {
+                        let all = matches!(data, InputData::DeleteWordBackward { .. });
+                        while cursor > 0 {
+                            cursor -= 1;
+                            corrected.resize(corrected.len().max(cursor + 1), None);
+                            corrected[cursor] = current
+                                .get(cursor)
+                                .cloned()
+                                .flatten()
+                                .or(Some(Text::default()));
+                            if !all {
+                                break;
+                            }
                         }
                     }
                 }
@@ -711,10 +747,10 @@ pub fn word_indexes_for_second(log: &Log, second: usize) -> Vec<usize> {
         .and_then(|index| boundaries.get(index));
     let mut words = vec![];
     for event in &log.events {
-        if previous.is_some_and(|previous| event.test_ms <= *previous) {
+        if previous.is_some_and(|previous| event.test_ms() <= *previous) {
             continue;
         }
-        if event.test_ms > *boundary {
+        if event.test_ms() > *boundary {
             break;
         }
         if let Some(index) = word_index(event)
@@ -730,13 +766,26 @@ pub fn lagged_boundaries(log: &Log) -> Vec<f64> {
     let mut boundaries: Vec<_> = log
         .events
         .iter()
-        .filter(|event| event.kind == "timer" && event.data["event"] == "step")
-        .map(|event| event.test_ms)
+        .filter(|event| {
+            matches!(
+                event,
+                Event::Timer {
+                    data: TimerData::Step { .. },
+                    ..
+                }
+            )
+        })
+        .map(Event::test_ms)
         .collect();
-    let has_end = log
-        .events
-        .iter()
-        .any(|event| event.kind == "timer" && event.data["event"] == "end");
+    let has_end = log.events.iter().any(|event| {
+        matches!(
+            event,
+            Event::Timer {
+                data: TimerData::End { .. },
+                ..
+            }
+        )
+    });
     let end = adjusted_end(log);
     if has_end && (log.context.mode == "zen" || log.context.bailed_out) {
         while boundaries.last().is_some_and(|boundary| *boundary > end) {
@@ -763,11 +812,16 @@ pub fn boundary_labels(log: &Log, show_lag: bool) -> Vec<String> {
             let previous = index.checked_sub(1).map_or(0.0, |index| boundaries[index]);
             if show_lag
                 && log.events.iter().any(|event| {
-                    event.kind == "timer"
-                        && event.data["event"] == "step"
-                        && event.data["catchup"] == true
-                        && event.test_ms > previous
-                        && event.test_ms <= *boundary
+                    matches!(
+                        event,
+                        Event::Timer {
+                            test_ms,
+                            data: TimerData::Step {
+                                catchup: Some(true),
+                                ..
+                            },
+                        } if *test_ms > previous && *test_ms <= *boundary
+                    )
                 })
             {
                 "LAG".into()
@@ -795,40 +849,53 @@ pub fn key_timing(log: &Log) -> KeyTiming {
     let start = log
         .events
         .iter()
-        .find(|event| event.kind == "timer" && event.data["event"] == "start")
-        .map(|event| event.test_ms);
+        .find(|event| {
+            matches!(
+                event,
+                Event::Timer {
+                    data: TimerData::Start { .. },
+                    ..
+                }
+            )
+        })
+        .map(Event::test_ms);
     let first = log
         .events
         .iter()
-        .find(|event| event.kind == "keydown")
-        .map(|event| (event.test_ms - start.unwrap_or(event.test_ms)).max(0.0))
+        .find(|event| matches!(event, Event::Keydown { .. }))
+        .map(|event| (event.test_ms() - start.unwrap_or(event.test_ms())).max(0.0))
         .unwrap_or(0.0);
     for event in &log.events {
-        let code = event.data["code"].as_str().unwrap_or_default();
-        if event.kind == "keydown" {
-            if let Some(previous) = last {
-                spacing.push(event.test_ms - previous);
+        match event {
+            Event::Keydown { test_ms, data } => {
+                let code = data.code.as_str();
+                if let Some(previous) = last {
+                    spacing.push(*test_ms - previous);
+                }
+                last = Some(test_ms.max(0.0));
+                if let Some(index) = held.iter().position(|(key, _, _)| key == &code) {
+                    held.remove(index);
+                }
+                held.push((code, *test_ms, durations.len()));
+                durations.push(0.0);
+                if overlap_start.is_none() && held.len() > 1 {
+                    overlap_start = Some(*test_ms);
+                }
             }
-            last = Some(event.test_ms.max(0.0));
-            if let Some(index) = held.iter().position(|(key, _, _)| key == &code) {
-                held.remove(index);
+            Event::Keyup { test_ms, data } => {
+                let code = data.code.as_str();
+                if let Some(index) = held.iter().position(|(key, _, _)| key == &code) {
+                    let (_, time, index) = held.remove(index);
+                    durations[index] = *test_ms - time;
+                }
+                if let Some(start) = overlap_start
+                    && held.len() == 1
+                {
+                    overlap += *test_ms - start;
+                    overlap_start = None;
+                }
             }
-            held.push((code, event.test_ms, durations.len()));
-            durations.push(0.0);
-            if overlap_start.is_none() && held.len() > 1 {
-                overlap_start = Some(event.test_ms);
-            }
-        } else if event.kind == "keyup" {
-            if let Some(index) = held.iter().position(|(key, _, _)| key == &code) {
-                let (_, time, index) = held.remove(index);
-                durations[index] = event.test_ms - time;
-            }
-            if let Some(start) = overlap_start
-                && held.len() == 1
-            {
-                overlap += event.test_ms - start;
-                overlap_start = None;
-            }
+            _ => {}
         }
     }
     KeyTiming {

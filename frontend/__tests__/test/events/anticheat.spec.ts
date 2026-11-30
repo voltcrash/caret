@@ -9,7 +9,7 @@ import {
   getTimingFingerprint,
   getTimingReview,
 } from "../../../../backend/src/anticheat";
-import type { EventLog, TestEventNoMs } from "@caret/web-shared/events/types";
+import type { EventLog, TestEventNoMs } from "@caret/typing-engine/text";
 import "../../__harness__/native-engine.node";
 import { analyzeLog } from "@caret/typing-engine/browser.client";
 import { toEngineLog } from "@caret/typing-engine/text";
@@ -156,7 +156,7 @@ function payload(log: EventLog): CompletedEvent {
   }).stats;
   return completedEvent({
     ...summary,
-    mode: log.context.mode,
+    mode: log.context.mode as CompletedEvent["mode"],
     mode2: log.context.mode2,
     bailedOut: log.context.bailedOut,
   });

@@ -34,9 +34,13 @@ fn recovery_actions_and_messages_match_every_frozen_typescript_path() {
 }
 #[test]
 fn configuration_and_stale_reply_failures_have_codes_without_recovery_side_effects() {
+    let parse_error = serde_json::from_value::<typing_engine::Config>(json!({"mode": "invalid"}))
+        .unwrap_err()
+        .to_string();
+    assert!(parse_error.contains("Invalid mode"), "{parse_error}");
     let error = typing_engine::Session::new(
         typing_engine::Config {
-            mode: "invalid".into(),
+            time: -1.0,
             ..Default::default()
         },
         vec![],

@@ -150,13 +150,16 @@ fn oversized_duration_logs_are_rejected_and_duration_mismatch_short_circuits() {
         .into_iter()
         .find(|(name, ..)| name == "time-15")
         .unwrap();
-    if let Some(end) = oversized
-        .events
-        .iter_mut()
-        .rev()
-        .find(|e| e.kind == "timer" && e.data["event"] == "end")
-    {
-        end.test_ms = typing_engine::validation::MAX_HISTORY_MS + 1000.0;
+    if let Some(end) = oversized.events.iter_mut().rev().find(|e| {
+        matches!(
+            e,
+            typing_engine::wire::Event::Timer {
+                data: typing_engine::wire::TimerData::End { .. },
+                ..
+            }
+        )
+    }) {
+        *end.test_ms_mut() = typing_engine::validation::MAX_HISTORY_MS + 1000.0;
     }
     assert!(verify(&oversized, &completed, BEHAVIOR_VERSION).is_err());
 
@@ -164,13 +167,16 @@ fn oversized_duration_logs_are_rejected_and_duration_mismatch_short_circuits() {
         .into_iter()
         .find(|(name, ..)| name == "time-15")
         .unwrap();
-    if let Some(end) = long_log
-        .events
-        .iter_mut()
-        .rev()
-        .find(|e| e.kind == "timer" && e.data["event"] == "end")
-    {
-        end.test_ms = typing_engine::validation::MAX_HISTORY_MS;
+    if let Some(end) = long_log.events.iter_mut().rev().find(|e| {
+        matches!(
+            e,
+            typing_engine::wire::Event::Timer {
+                data: typing_engine::wire::TimerData::End { .. },
+                ..
+            }
+        )
+    }) {
+        *end.test_ms_mut() = typing_engine::validation::MAX_HISTORY_MS;
     }
     mismatched["testDuration"] = json!(15.0);
     assert_eq!(fields(&long_log, &mismatched), ["testDuration"]);
@@ -244,10 +250,7 @@ fn linear_speed_history_matches_per_boundary_chars_and_handles_large_logs() {
             target_words,
             mode: "words".into(),
             mode2: "2000".into(),
-            bailed_out: false,
-            korean_status: false,
-            custom_text_limit_mode: None,
-            custom_text_limit_value: None,
+            ..Default::default()
         },
         events,
     };
@@ -269,19 +272,18 @@ fn v2_logs_bind_result_modifiers_and_require_them() {
         .unwrap();
 
     // v2 log missing modifier fields fails validation.
-    let mut raw = serde_json::to_value(&log).unwrap();
-    raw["version"] = json!(typing_engine::EVENT_LOG_VERSION);
-    assert!(typing_engine::verification::verify_value(&raw, &completed, BEHAVIOR_VERSION).is_err());
+    let mut v2 = log.clone();
+    v2.version = typing_engine::EVENT_LOG_VERSION;
+    assert!(verify(&v2, &completed, BEHAVIOR_VERSION).is_err());
 
     // Populate modifier context matching completed event -> verified.
-    raw["context"]["punctuation"] = json!(false);
-    raw["context"]["numbers"] = json!(false);
-    raw["context"]["funbox"] = json!([]);
-    raw["context"]["difficulty"] = json!("normal");
-    raw["context"]["language"] = json!("english");
-    raw["context"]["stopOnLetter"] = json!(false);
-    let verified =
-        typing_engine::verification::verify_value(&raw, &completed, BEHAVIOR_VERSION).unwrap();
+    v2.context.punctuation = Some(false);
+    v2.context.numbers = Some(false);
+    v2.context.funbox = Some(vec![]);
+    v2.context.difficulty = Some("normal".into());
+    v2.context.language = Some("english".into());
+    v2.context.stop_on_letter = Some(false);
+    let verified = verify(&v2, &completed, BEHAVIOR_VERSION).unwrap();
     assert!(verified.mismatches.is_empty());
 
     // Forging XP/difficulty/language/stopOnLetter modifiers is caught.
@@ -292,13 +294,12 @@ fn v2_logs_bind_result_modifiers_and_require_them() {
     forged["difficulty"] = json!("master");
     forged["language"] = json!("english_10k");
     forged["stopOnLetter"] = json!(true);
-    let mismatched: Vec<String> =
-        typing_engine::verification::verify_value(&raw, &forged, BEHAVIOR_VERSION)
-            .unwrap()
-            .mismatches
-            .into_iter()
-            .map(|m| m.field)
-            .collect();
+    let mismatched: Vec<String> = verify(&v2, &forged, BEHAVIOR_VERSION)
+        .unwrap()
+        .mismatches
+        .into_iter()
+        .map(|m| m.field)
+        .collect();
     assert_eq!(
         mismatched,
         [
@@ -311,64 +312,61 @@ fn v2_logs_bind_result_modifiers_and_require_them() {
         ]
     );
 
-    // Session::log emits v2 with modifier context populated.
+    // Session::to_log emits v2 with modifier context populated.
     let session = typing_engine::Session::new(
         typing_engine::Config {
             punctuation: true,
             numbers: true,
-            difficulty: "expert".into(),
+            difficulty: typing_engine::Difficulty::Expert,
             language: "english_1k".into(),
-            stop_on_error: "letter".into(),
+            stop_on_error: typing_engine::StopOnError::Letter,
             ..typing_engine::Config::default()
         },
         vec![Text::from("hello")],
     )
     .unwrap();
-    let emitted = session.log();
-    assert_eq!(emitted["version"], typing_engine::EVENT_LOG_VERSION);
-    assert_eq!(emitted["context"]["punctuation"], true);
-    assert_eq!(emitted["context"]["numbers"], true);
-    assert_eq!(emitted["context"]["difficulty"], "expert");
-    assert_eq!(emitted["context"]["language"], "english_1k");
-    assert_eq!(emitted["context"]["stopOnLetter"], true);
+    let emitted = session.to_log();
+    assert_eq!(emitted.version, typing_engine::EVENT_LOG_VERSION);
+    assert_eq!(emitted.context.punctuation, Some(true));
+    assert_eq!(emitted.context.numbers, Some(true));
+    assert_eq!(emitted.context.difficulty.as_deref(), Some("expert"));
+    assert_eq!(emitted.context.language.as_deref(), Some("english_1k"));
+    assert_eq!(emitted.context.stop_on_letter, Some(true));
 }
 
 #[test]
 fn v2_logs_verify_language_names_with_punctuation_such_as_code_cpp() {
-    let (_, log, mut completed) = recordings()
+    let (_, mut log, mut completed) = recordings()
         .into_iter()
         .find(|(name, ..)| name == "time-15")
         .unwrap();
-    let mut raw = serde_json::to_value(&log).unwrap();
-    raw["version"] = json!(typing_engine::EVENT_LOG_VERSION);
-    raw["context"]["punctuation"] = json!(false);
-    raw["context"]["numbers"] = json!(false);
-    raw["context"]["funbox"] = json!([]);
-    raw["context"]["difficulty"] = json!("normal");
-    raw["context"]["language"] = json!("code_c++");
-    raw["context"]["stopOnLetter"] = json!(false);
+    log.version = typing_engine::EVENT_LOG_VERSION;
+    log.context.punctuation = Some(false);
+    log.context.numbers = Some(false);
+    log.context.funbox = Some(vec![]);
+    log.context.difficulty = Some("normal".into());
+    log.context.language = Some("code_c++".into());
+    log.context.stop_on_letter = Some(false);
     completed["language"] = json!("code_c++");
 
-    let verdict =
-        typing_engine::verification::verify_value(&raw, &completed, BEHAVIOR_VERSION).unwrap();
+    let verdict = verify(&log, &completed, BEHAVIOR_VERSION).unwrap();
     assert!(verdict.mismatches.is_empty());
 
     let mut forged = completed.clone();
     forged["language"] = json!("code_c");
-    let mismatched: Vec<String> =
-        typing_engine::verification::verify_value(&raw, &forged, BEHAVIOR_VERSION)
-            .unwrap()
-            .mismatches
-            .into_iter()
-            .map(|m| m.field)
-            .collect();
+    let mismatched: Vec<String> = verify(&log, &forged, BEHAVIOR_VERSION)
+        .unwrap()
+        .mismatches
+        .into_iter()
+        .map(|m| m.field)
+        .collect();
     assert_eq!(mismatched, ["language"]);
 
-    raw["context"]["language"] = json!("a".repeat(129));
-    assert!(typing_engine::verification::verify_value(&raw, &completed, BEHAVIOR_VERSION).is_err());
+    log.context.language = Some("a".repeat(129));
+    assert!(verify(&log, &completed, BEHAVIOR_VERSION).is_err());
 
-    raw["context"]["language"] = json!("");
-    assert!(typing_engine::verification::verify_value(&raw, &completed, BEHAVIOR_VERSION).is_err());
+    log.context.language = Some(String::new());
+    assert!(verify(&log, &completed, BEHAVIOR_VERSION).is_err());
 }
 
 #[test]
@@ -380,13 +378,10 @@ fn v1_logs_are_flagged_legacy_while_v2_logs_are_not() {
 
     // v1 log cannot achieve non-legacy verification even with matching metrics
     // or forged modifiers.
-    let v1_raw = serde_json::to_value(&log).unwrap();
     let mut forged_modifiers = completed.clone();
     forged_modifiers["punctuation"] = json!(true);
     forged_modifiers["difficulty"] = json!("master");
-    let v1_verdict =
-        typing_engine::verification::verify_value(&v1_raw, &forged_modifiers, BEHAVIOR_VERSION)
-            .unwrap();
+    let v1_verdict = verify(&log, &forged_modifiers, BEHAVIOR_VERSION).unwrap();
     assert!(v1_verdict.same_behavior);
     assert!(v1_verdict.legacy_log);
     assert!(v1_verdict.mismatches.is_empty());
@@ -394,23 +389,21 @@ fn v1_logs_are_flagged_legacy_while_v2_logs_are_not() {
     // v1 log with tampered metrics still reports metric mismatches.
     let mut forged_wpm = completed.clone();
     forged_wpm["wpm"] = json!(completed["wpm"].as_f64().unwrap() + 50.0);
-    let v1_mismatch =
-        typing_engine::verification::verify_value(&v1_raw, &forged_wpm, BEHAVIOR_VERSION).unwrap();
+    let v1_mismatch = verify(&log, &forged_wpm, BEHAVIOR_VERSION).unwrap();
     assert!(v1_mismatch.legacy_log);
     assert_eq!(v1_mismatch.mismatches.len(), 1);
     assert_eq!(v1_mismatch.mismatches[0].field, "wpm");
 
     // v2 log with bound modifiers is not legacy.
-    let mut v2_raw = v1_raw;
-    v2_raw["version"] = json!(typing_engine::EVENT_LOG_VERSION);
-    v2_raw["context"]["punctuation"] = json!(false);
-    v2_raw["context"]["numbers"] = json!(false);
-    v2_raw["context"]["funbox"] = json!([]);
-    v2_raw["context"]["difficulty"] = json!("normal");
-    v2_raw["context"]["language"] = json!("english");
-    v2_raw["context"]["stopOnLetter"] = json!(false);
-    let v2_verdict =
-        typing_engine::verification::verify_value(&v2_raw, &completed, BEHAVIOR_VERSION).unwrap();
+    let mut v2 = log;
+    v2.version = typing_engine::EVENT_LOG_VERSION;
+    v2.context.punctuation = Some(false);
+    v2.context.numbers = Some(false);
+    v2.context.funbox = Some(vec![]);
+    v2.context.difficulty = Some("normal".into());
+    v2.context.language = Some("english".into());
+    v2.context.stop_on_letter = Some(false);
+    let v2_verdict = verify(&v2, &completed, BEHAVIOR_VERSION).unwrap();
     assert!(v2_verdict.same_behavior);
     assert!(!v2_verdict.legacy_log);
     assert!(v2_verdict.mismatches.is_empty());
@@ -467,10 +460,7 @@ fn speed_history_sums_all_words_regardless_of_first_seen_order() {
             target_words: vec![Text::from("hello "), Text::from("abc")],
             mode: "time".into(),
             mode2: "1".into(),
-            bailed_out: false,
-            korean_status: false,
-            custom_text_limit_mode: None,
-            custom_text_limit_value: None,
+            ..Default::default()
         },
         events,
     };

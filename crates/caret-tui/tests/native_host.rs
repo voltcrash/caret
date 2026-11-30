@@ -1,11 +1,11 @@
 use caret_tui::engine::EngineHost;
-use typing_engine::{Config, Text, generation::Language};
+use typing_engine::{Config, Mode, Text, generation::Language};
 
 #[test]
 fn native_host_preserves_input_clocks_repeat_targets_and_missing_keyboard_data() {
     let mut host = EngineHost::new(
         Config {
-            mode: "words".into(),
+            mode: Mode::Words,
             words: 2,
             ..Default::default()
         },
@@ -31,13 +31,12 @@ fn native_host_preserves_input_clocks_repeat_targets_and_missing_keyboard_data()
     assert_eq!(result.acc, 100.0);
     assert_eq!(result.test_duration, 1.0);
     assert!(result.key_duration.is_empty());
-    assert!(
-        host.log()
-            .unwrap()
-            .events
-            .iter()
-            .all(|event| event.kind != "keydown" && event.kind != "keyup")
-    );
+    assert!(host.log().unwrap().events.iter().all(|event| {
+        !matches!(
+            event,
+            typing_engine::wire::Event::Keydown { .. } | typing_engine::wire::Event::Keyup { .. }
+        )
+    }));
     host.restart(true, 1200.0, 11_200.0).unwrap();
     assert_eq!(host.words, original);
     assert_eq!(host.seed, 42);

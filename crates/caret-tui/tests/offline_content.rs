@@ -4,18 +4,24 @@ use caret_tui::{
     options::{Cli, FUNBOXES, custom_text},
 };
 use clap::Parser;
-use typing_engine::{Command, Config};
+use typing_engine::{Command, Config, Mode};
 
 #[test]
 fn bundled_modes_run_without_files_or_network() {
-    for mode in ["words", "time", "quote", "custom", "zen"] {
+    for mode in [
+        Mode::Words,
+        Mode::Time,
+        Mode::Quote,
+        Mode::Custom,
+        Mode::Zen,
+    ] {
         let content = OfflineContent::bundled().unwrap();
         assert_eq!(content.language.words.len(), 200);
-        let custom = (mode == "custom")
+        let custom = (mode == Mode::Custom)
             .then(|| custom_text("one two three", "repeat", "section", 1.0).unwrap());
         let mut host = EngineHost::offline(
             Config {
-                mode: mode.into(),
+                mode,
                 words: 3,
                 time: 1.0,
                 ..Default::default()
@@ -57,11 +63,13 @@ fn bundled_modes_run_without_files_or_network() {
         assert!(host.state().ended, "{mode}");
         assert!(host.result().is_some(), "{mode}: {:?}", host.result_error());
         let log = host.log().unwrap();
-        assert!(
-            log.events
-                .iter()
-                .all(|e| !["keydown", "keyup"].contains(&e.kind.as_str()))
-        );
+        assert!(log.events.iter().all(|e| {
+            !matches!(
+                e,
+                typing_engine::wire::Event::Keydown { .. }
+                    | typing_engine::wire::Event::Keyup { .. }
+            )
+        }));
         assert_eq!(
             serde_json::to_value(host.result().unwrap()).unwrap(),
             serde_json::to_value(typing_engine::stats::typed_summary(&log).unwrap()).unwrap()
@@ -73,7 +81,7 @@ fn all_bundled_quote_groups_and_advertised_transforms_prepare() {
     for group in 0..=3 {
         let host = EngineHost::offline(
             Config {
-                mode: "quote".into(),
+                mode: Mode::Quote,
                 quote_length: vec![group],
                 ..Default::default()
             },
@@ -87,7 +95,7 @@ fn all_bundled_quote_groups_and_advertised_transforms_prepare() {
     for name in FUNBOXES {
         let host = EngineHost::offline(
             Config {
-                mode: "words".into(),
+                mode: Mode::Words,
                 words: 5,
                 funbox: vec![(*name).into()],
                 ..Default::default()
@@ -161,7 +169,7 @@ fn custom_crlf_newline_tab_and_non_bmp_text_remain_typable() {
         caret_tui::options::custom_text_auto("one\r\n\t界😀", "repeat", "word", None).unwrap();
     let mut host = EngineHost::offline(
         Config {
-            mode: "custom".into(),
+            mode: Mode::Custom,
             ..Default::default()
         },
         OfflineContent::bundled().unwrap(),
@@ -210,7 +218,7 @@ fn plain_text_separators_and_bom_do_not_truncate_non_bmp_units() {
     assert_eq!(custom.text[2], typing_engine::Text::from("\u{12000}"));
     let mut host = EngineHost::offline(
         Config {
-            mode: "custom".into(),
+            mode: Mode::Custom,
             ..Default::default()
         },
         OfflineContent::bundled().unwrap(),

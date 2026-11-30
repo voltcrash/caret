@@ -87,7 +87,7 @@ impl EngineHost {
         Ok(self.session().live_stats(now)?)
     }
     pub fn log(&self) -> Result<Log> {
-        Ok(serde_json::from_value(self.session().log())?)
+        Ok(self.session().to_log())
     }
     pub fn custom_limit(&self) -> Option<typing_engine::results::Limit> {
         self.custom.as_ref().map(|c| c.limit.clone())
@@ -149,17 +149,17 @@ impl EngineHost {
             self.words[change.index] = change.word;
         }
         // Mechanical transport projection; no input reconstruction or score formulas.
-        for event in update.events.iter().filter(|event| event.kind == "input") {
-            let index = event.data["wordIndex"]
-                .as_u64()
-                .expect("Native input index") as usize;
-            self.inputs
-                .resize(self.inputs.len().max(index + 1), Text::default());
-            self.inputs[index] = stats::text(&event.data["inputValue"]);
-            if event.data["clearedNextWord"] == true
-                && let Some(next) = self.inputs.get_mut(index + 1)
-            {
-                *next = Text::default();
+        for event in &update.events {
+            if let typing_engine::wire::Event::Input { data, .. } = event {
+                let index = data.word_index();
+                self.inputs
+                    .resize(self.inputs.len().max(index + 1), Text::default());
+                self.inputs[index] = data.input_value().clone();
+                if data.cleared_next_word()
+                    && let Some(next) = self.inputs.get_mut(index + 1)
+                {
+                    *next = Text::default();
+                }
             }
         }
         if update.state.ended && self.completion.is_none() {
@@ -185,7 +185,7 @@ impl EngineHost {
 pub fn smoke() -> Result<()> {
     let mut host = EngineHost::new(
         Config {
-            mode: "words".into(),
+            mode: typing_engine::Mode::Words,
             words: 2,
             ..Default::default()
         },
@@ -212,16 +212,17 @@ pub fn smoke() -> Result<()> {
         return Err("Native smoke session did not complete".into());
     }
     let log = host.log()?;
-    if log
-        .events
-        .iter()
-        .any(|event| event.kind == "keydown" || event.kind == "keyup")
-    {
+    if log.events.iter().any(|event| {
+        matches!(
+            event,
+            typing_engine::wire::Event::Keydown { .. } | typing_engine::wire::Event::Keyup { .. }
+        )
+    }) {
         return Err("Smoke inserted unobserved keyboard telemetry".into());
     }
-    let modes = ["time", "words", "quote", "custom", "zen"];
-    for mode in modes {
-        let custom = if mode == "custom" {
+    let modes = typing_engine::Mode::ALL;
+    for &mode in modes {
+        let custom = if mode == typing_engine::Mode::Custom {
             Some(crate::options::custom_text_auto(
                 "alpha beta",
                 "repeat",
@@ -233,7 +234,7 @@ pub fn smoke() -> Result<()> {
         };
         let mut host = EngineHost::offline(
             Config {
-                mode: mode.into(),
+                mode,
                 words: 2,
                 time: 1.0,
                 ..Default::default()
@@ -242,13 +243,13 @@ pub fn smoke() -> Result<()> {
             custom,
             42,
         )?;
-        if mode == "zen" {
+        if mode == typing_engine::Mode::Zen {
             host.insert("alpha ", 100.0, 1000.0)?;
             host.command(Command::Bailout {
                 now: 1100.0,
                 date: 2000.0,
             })?;
-        } else if mode == "time" {
+        } else if mode == typing_engine::Mode::Time {
             let word = host.words[0].display_lossy();
             host.insert(&word, 100.0, 1000.0)?;
             host.command(Command::Advance {

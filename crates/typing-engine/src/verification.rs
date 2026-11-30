@@ -72,37 +72,8 @@ fn same(submitted: &Value, replayed: &Value) -> bool {
     }
 }
 
-/// Compare a submitted completed result with the one its log replays to.
-/// `behavior_version` is the client engine's `BEHAVIOR_VERSION`.
-pub fn verify(
-    log: &Log,
-    submitted: &Value,
-    behavior_version: u32,
-) -> Result<Verification, EngineError> {
-    verify_with_context(log, None, submitted, behavior_version)
-}
-
-/// Parse an event log JSON value (preserving v2 modifier context fields) and verify it.
-pub fn verify_value(
-    raw_log: &Value,
-    submitted: &Value,
-    behavior_version: u32,
-) -> Result<Verification, EngineError> {
-    let log: Log = serde_json::from_value(raw_log.clone()).map_err(|_| {
-        EngineError::new(
-            crate::error::ErrorCode::InvalidLog,
-            "Invalid or oversized historical log",
-        )
-    })?;
-    let context = raw_log.get("context").and_then(Value::as_object);
-    verify_with_context(&log, context, submitted, behavior_version)
-}
-
-fn modifier_expectations(
-    log_version: u32,
-    context: Option<&serde_json::Map<String, Value>>,
-) -> Result<Vec<(&'static str, Value)>, EngineError> {
-    if log_version < crate::EVENT_LOG_VERSION {
+fn modifier_expectations(log: &Log) -> Result<Vec<(&'static str, Value)>, EngineError> {
+    if log.version < crate::EVENT_LOG_VERSION {
         return Ok(vec![]);
     }
     let fail = || {
@@ -111,51 +82,49 @@ fn modifier_expectations(
             "Invalid or missing v2 event log modifiers",
         )
     };
-    let Some(ctx) = context else {
-        return Err(fail());
-    };
-    let mut expected = vec![];
-    for field in ["punctuation", "numbers", "stopOnLetter"] {
-        match ctx.get(field) {
-            Some(Value::Bool(v)) => expected.push((field, Value::Bool(*v))),
-            _ => return Err(fail()),
-        }
-    }
-    match ctx.get("difficulty") {
-        Some(Value::String(diff)) if ["normal", "expert", "master"].contains(&diff.as_str()) => {
-            expected.push(("difficulty", Value::String(diff.clone())));
-        }
-        _ => return Err(fail()),
-    }
-    match ctx.get("language") {
-        Some(Value::String(lang)) if !lang.is_empty() && lang.len() <= 128 => {
-            expected.push(("language", Value::String(lang.clone())));
-        }
-        _ => return Err(fail()),
-    }
-    match ctx.get("funbox") {
-        Some(Value::Array(items))
-            if items.len() <= 64
-                && items.iter().all(|item| {
-                    item.as_str()
-                        .is_some_and(|name| crate::funboxes::get(name).is_some())
-                }) =>
-        {
-            expected.push(("funbox", Value::Array(items.clone())));
-        }
-        _ => return Err(fail()),
-    }
-    Ok(expected)
+    let ctx = &log.context;
+    let punctuation = ctx.punctuation.ok_or_else(fail)?;
+    let numbers = ctx.numbers.ok_or_else(fail)?;
+    let stop_on_letter = ctx.stop_on_letter.ok_or_else(fail)?;
+    let difficulty = ctx
+        .difficulty
+        .as_deref()
+        .filter(|diff| ["normal", "expert", "master"].contains(diff))
+        .ok_or_else(fail)?;
+    let language = ctx
+        .language
+        .as_deref()
+        .filter(|lang| !lang.is_empty() && lang.len() <= 128)
+        .ok_or_else(fail)?;
+    let funbox = ctx
+        .funbox
+        .as_ref()
+        .filter(|items| {
+            items.len() <= 64
+                && items
+                    .iter()
+                    .all(|name| crate::funboxes::get(name).is_some())
+        })
+        .ok_or_else(fail)?;
+    Ok(vec![
+        ("punctuation", Value::Bool(punctuation)),
+        ("numbers", Value::Bool(numbers)),
+        ("stopOnLetter", Value::Bool(stop_on_letter)),
+        ("difficulty", json!(difficulty)),
+        ("language", json!(language)),
+        ("funbox", json!(funbox)),
+    ])
 }
 
-fn verify_with_context(
+/// Compare a submitted completed result with the one its log replays to.
+/// `behavior_version` is the client engine's `BEHAVIOR_VERSION`.
+pub fn verify(
     log: &Log,
-    raw_context: Option<&serde_json::Map<String, Value>>,
     submitted: &Value,
     behavior_version: u32,
 ) -> Result<Verification, EngineError> {
     validation::log(log)?;
-    let modifier_expected = modifier_expectations(log.version, raw_context)?;
+    let modifier_expected = modifier_expectations(log)?;
     if behavior_version != crate::BEHAVIOR_VERSION {
         return Ok(Verification {
             same_behavior: false,

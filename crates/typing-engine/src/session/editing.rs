@@ -2,8 +2,9 @@ use super::{Checkpoint, ContentState, DeferredInput, InsertionLayout, Preflight,
 use crate::{
     Text, round2,
     text::{delete_word, is_space, normalize},
+    wire::{CompositionData, DeleteData, Event, InputData, InsertData, KeyData, TimerData},
 };
-use serde_json::{Value, json};
+use serde_json::Value;
 
 impl Session {
     pub fn preflight(&self, data: Text, layout: &InsertionLayout) -> Preflight {
@@ -11,7 +12,7 @@ impl Session {
         let input = self.current();
         let observation = crate::input::Input {
             data,
-            input_value: if self.clear_input_display {
+            input_value: if self.run.clear_input_display {
                 Text::default()
             } else {
                 input.clone()
@@ -25,9 +26,9 @@ impl Session {
             data: normalized.clone(),
             ..observation
         };
-        let blocked = self.run.ended()
-            || !matches!(self.content_state, ContentState::Available)
-            || self.run.pending_finish().is_some()
+        let blocked = self.run.state.ended()
+            || !matches!(self.run.content_state, ContentState::Available)
+            || self.run.state.pending_finish().is_some()
             || observation.data.len() > 65536
             || crate::input::blocked(&self.config, &observation, self.has_newline);
         let display_length = target.len() - usize::from(target.0.last() == Some(&32));
@@ -37,7 +38,7 @@ impl Session {
             && observation.data.len() == 1
             && !self.config.blind_mode
             && !self.config.hide_extra_letters
-            && !self.config.delete_on_error.contains("hard")
+            && !self.config.delete_on_error.is_hard()
             && input.len() >= display_length
             && !crate::input::should_advance(&self.config, &observation)
             && self.config.mode != "zen";
@@ -60,12 +61,12 @@ impl Session {
         if data.len() > 65536 {
             return Err("Composition exceeds input bound".into());
         }
-        if !self.run.active()
-            || matches!(self.content_state, ContentState::Recovery)
-            || self.run.pending_finish().is_some()
-            || matches!(self.content_state, ContentState::Waiting(_))
+        if !self.run.state.active()
+            || matches!(self.run.content_state, ContentState::Recovery)
+            || self.run.state.pending_finish().is_some()
+            || matches!(self.run.content_state, ContentState::Waiting(_))
             || !self.all_generated
-            || self.index + 1 < self.words.len()
+            || self.run.index + 1 < self.words.len()
         {
             return Ok(false);
         }
@@ -75,12 +76,12 @@ impl Session {
     }
 
     pub(super) fn process_input(&mut self, mut input: DeferredInput) {
-        while !self.run.ended()
-            && self.run.pending_finish().is_none()
+        while !self.run.state.ended()
+            && self.run.state.pending_finish().is_none()
             && let Some(unit) = input.units.pop_front()
         {
-            self.completion_checkpoint =
-                input.units.is_empty() && input.final_in_batch && !self.composing;
+            self.run.completion_checkpoint =
+                input.units.is_empty() && input.final_in_batch && !self.run.composing;
             self.insert(
                 unit,
                 input.now,
@@ -89,14 +90,14 @@ impl Session {
                 input.automatic,
                 input.composition,
             );
-            if matches!(self.content_state, ContentState::Waiting(_)) {
+            if matches!(self.run.content_state, ContentState::Waiting(_)) {
                 if !input.units.is_empty() {
-                    self.deferred_input = Some(input);
+                    self.run.deferred_input = Some(input);
                 }
                 break;
             }
         }
-        self.completion_checkpoint = true;
+        self.run.completion_checkpoint = true;
     }
 
     pub(super) fn insert(
@@ -113,27 +114,27 @@ impl Session {
     }
 
     pub(super) fn drain_indentation(&mut self, now: f64, date: f64) {
-        if matches!(self.content_state, ContentState::Waiting(_))
-            || self.run.ended()
-            || self.run.pending_finish().is_some()
+        if matches!(self.run.content_state, ContentState::Waiting(_))
+            || self.run.state.ended()
+            || self.run.state.pending_finish().is_some()
         {
             return;
         }
-        if self.defer_automatic && self.indent_pending {
-            self.indent_pending = false;
-            self.automatic.push_back((now, date));
+        if self.defer_automatic && self.run.indent_pending {
+            self.run.indent_pending = false;
+            self.run.automatic.push_back((now, date));
             return;
         }
-        while self.indent_pending
-            && !self.run.ended()
-            && !matches!(self.content_state, ContentState::Waiting(_))
-            && self.run.pending_finish().is_none()
+        while self.run.indent_pending
+            && !self.run.state.ended()
+            && !matches!(self.run.content_state, ContentState::Waiting(_))
+            && self.run.state.pending_finish().is_none()
         {
-            self.indent_pending = false;
+            self.run.indent_pending = false;
             self.insert_one(9, now, date, None, true, false);
-            if self.defer_automatic && self.indent_pending {
-                self.indent_pending = false;
-                self.automatic.push_back((now, date));
+            if self.defer_automatic && self.run.indent_pending {
+                self.run.indent_pending = false;
+                self.run.automatic.push_back((now, date));
                 break;
             }
         }
@@ -161,7 +162,7 @@ impl Session {
         if crate::input::blocked(
             &self.config,
             &crate::input::Input {
-                input_value: if self.clear_input_display {
+                input_value: if self.run.clear_input_display {
                     Text::default()
                 } else {
                     input.clone()
@@ -181,15 +182,15 @@ impl Session {
             .config
             .expansion(unit, target.0.get(input.len()).copied());
         if let Some(replacement) = replacement {
-            let checkpoint = self.completion_checkpoint;
+            let checkpoint = self.run.completion_checkpoint;
             let replacement: Vec<_> = replacement.encode_utf16().collect();
             for (index, unit) in replacement.iter().enumerate() {
-                self.completion_checkpoint = checkpoint && index + 1 == replacement.len();
-                if !self.run.ended() {
+                self.run.completion_checkpoint = checkpoint && index + 1 == replacement.len();
+                if !self.run.state.ended() {
                     self.insert(*unit, now, date, shift, automatic, composition);
                 }
             }
-            self.completion_checkpoint = checkpoint;
+            self.run.completion_checkpoint = checkpoint;
             return;
         }
         let observation = crate::input::Input {
@@ -201,7 +202,7 @@ impl Session {
         let mut raw_next = input.clone();
         raw_next.0.push(unit);
         let word_correct = raw_next == target;
-        let next = if self.clear_input_display {
+        let next = if self.run.clear_input_display {
             if decision.stopped {
                 Text::default()
             } else {
@@ -210,34 +211,44 @@ impl Session {
         } else {
             decision.input_value
         };
-        self.clear_input_display = false;
-        self.visual_input_override = decision.visual_input_override;
+        self.run.clear_input_display = false;
+        self.run.visual_input_override = decision.visual_input_override;
         let correct = decision.correct;
         let stopped = decision.stopped;
         let advance = decision.advance;
         self.start(now, date);
-        let mut data = json!({"inputType":"insertText", "data":Text(vec![unit]), "correct":correct, "wordIndex":self.index,
-            "charIndex":input.len(), "inputValue":next});
-        for (key, yes) in [
-            ("inputStopped", stopped),
-            ("commitsWord", advance),
-            ("lastWord", self.index + 1 == self.words.len()),
-            ("automatic", automatic),
-            ("isCompositionEnding", composition),
-        ] {
-            if yes {
-                data[key] = json!(true);
-            }
-        }
-        self.input
-            .resize(self.input.len().max(self.index + 1), Text::default());
+        let event = Event::Input {
+            test_ms: now,
+            data: InputData::InsertText {
+                data: InsertData {
+                    word_index: self.run.index,
+                    char_index: input.len(),
+                    input_value: next.clone(),
+                    data: Text(vec![unit]),
+                    correct,
+                    automatic: automatic.then_some(true),
+                    is_composition_ending: composition.then_some(true),
+                    input_stopped: stopped.then_some(true),
+                    commits_word: advance.then_some(true),
+                    last_word: (self.run.index + 1 == self.words.len()).then_some(true),
+                },
+            },
+        };
+        self.run.input.resize(
+            self.run.input.len().max(self.run.index + 1),
+            Text::default(),
+        );
         if advance {
-            self.pace
-                .correct(self.index, next == target, &target, self.config.blind_mode);
+            self.pace.correct(
+                self.run.index,
+                next == target,
+                &target,
+                self.config.blind_mode,
+            );
         }
-        self.input[self.index] = next;
-        let previous = self.live.last_input_at();
-        self.record("input", now, data);
+        self.run.input[self.run.index] = next;
+        let previous = self.run.live.last_input_at();
+        self.record(event);
         let learner = self
             .generator
             .as_mut()
@@ -260,7 +271,7 @@ impl Session {
             commit,
             word_correct,
             advance,
-            checkpoint: self.completion_checkpoint,
+            checkpoint: self.run.completion_checkpoint,
         };
         if advance && let Err(_) = self.refill() {
             if self
@@ -269,8 +280,8 @@ impl Session {
                 .and_then(|generator| generator.pending_request())
                 .is_some()
             {
-                if self.index + 1 >= self.words.len() {
-                    self.content_state = ContentState::Waiting(checkpoint);
+                if self.run.index + 1 >= self.words.len() {
+                    self.run.content_state = ContentState::Waiting(checkpoint);
                     return;
                 }
             } else {
@@ -299,16 +310,16 @@ impl Session {
             advance,
             checkpoint,
         } = checkpoint;
-        let checkpoint = checkpoint && !self.composing;
+        let checkpoint = checkpoint && !self.run.composing;
         // The actual browser navigates before checking difficulty/minimum burst.
-        let committed_index = self.index;
+        let committed_index = self.run.index;
         if advance {
-            self.clear_input_display = true;
+            self.run.clear_input_display = true;
         }
         let progressed =
-            advance && (self.index + 1 < self.words.len() || self.config.mode == "zen");
+            advance && (self.run.index + 1 < self.words.len() || self.config.mode == "zen");
         if progressed {
-            self.index += 1;
+            self.run.index += 1;
         }
         if checkpoint
             && self.config.mode != "zen"
@@ -322,10 +333,10 @@ impl Session {
             return;
         }
         if checkpoint && progressed && self.config.min_burst != "off" {
-            let burst = self.live.burst(
+            let burst = self.run.live.burst(
                 committed_index,
                 self.origin(),
-                now - self.run.start_time().unwrap_or(now),
+                now - self.run.state.start_time().unwrap_or(now),
             );
             let length = if self.config.mode == "zen" {
                 input.len() + 1
@@ -359,29 +370,47 @@ impl Session {
         {
             self.finish(finish_now, finish_date, None);
         }
-        if !self.run.ended()
+        if !self.run.state.ended()
             && correct
             && self.config.is_code_language()
             && self.target().0.first() == Some(&9)
             && self.target().0.get(self.current().len()) == Some(&9)
         {
-            self.indent_pending = true;
+            self.run.indent_pending = true;
         }
     }
 
     fn log_delete(&mut self, kind: &str, now: f64, char_index: usize, next: Text, automatic: bool) {
-        let mut data = json!({"inputType":kind,"wordIndex":self.index,"charIndex":char_index,"inputValue":next});
-        if automatic {
-            data["automatic"] = json!(true);
-        }
-        self.record("input", now, data);
-        self.input
-            .resize(self.input.len().max(self.index + 1), Text::default());
-        self.input[self.index] = next;
+        let delete = DeleteData {
+            word_index: self.run.index,
+            char_index,
+            input_value: next.clone(),
+            automatic: automatic.then_some(true),
+            cleared_next_word: None,
+        };
+        let input = if kind == "deleteWordBackward" {
+            InputData::DeleteWordBackward { data: delete }
+        } else {
+            InputData::DeleteContentBackward { data: delete }
+        };
+        self.record(Event::Input {
+            test_ms: now,
+            data: input,
+        });
+        self.run.input.resize(
+            self.run.input.len().max(self.run.index + 1),
+            Text::default(),
+        );
+        self.run.input[self.run.index] = next;
     }
 
     fn previous_input(&self, kind: &str) -> Text {
-        let mut input = self.input.get(self.index).cloned().unwrap_or_default();
+        let mut input = self
+            .run
+            .input
+            .get(self.run.index)
+            .cloned()
+            .unwrap_or_default();
         if kind == "deleteWordBackward" {
             input.0.clear();
         } else if self.nospace() || matches!(input.0.last(), Some(32 | 10)) {
@@ -392,7 +421,7 @@ impl Session {
 
     fn delete_error(&mut self, now: f64) {
         let input = self.current();
-        let whole = self.config.delete_on_error.starts_with("word");
+        let whole = self.config.delete_on_error.is_word();
         let kind = if whole {
             "deleteWordBackward"
         } else {
@@ -415,11 +444,11 @@ impl Session {
                 );
             }
         }
-        if self.config.delete_on_error.contains("hard")
+        if self.config.delete_on_error.is_hard()
             && input.len() <= 1
-            && self.index > self.earliest_visible_word
+            && self.run.index > self.run.earliest_visible_word
         {
-            self.index -= 1;
+            self.run.index -= 1;
             let previous = self.previous_input(kind);
             self.log_delete(kind, now, previous.len(), previous, true);
         }
@@ -427,30 +456,32 @@ impl Session {
 
     /// Pure beforeinput guard; deletion repeats this check before mutation.
     pub fn can_delete(&self) -> bool {
-        if !self.run.active()
-            || !matches!(self.content_state, ContentState::Available)
-            || self.run.pending_finish().is_some()
+        if !self.run.state.active()
+            || !matches!(self.run.content_state, ContentState::Available)
+            || self.run.state.pending_finish().is_some()
         {
             return false;
         }
-        let input = if self.clear_input_display {
+        let input = if self.run.clear_input_display {
             Text::default()
         } else {
             self.current()
         };
         let empty = Text::default();
         let previous = self
+            .run
             .index
             .checked_sub(1)
-            .and_then(|index| self.input.get(index))
+            .and_then(|index| self.run.input.get(index))
             .unwrap_or(&empty);
-        let previous_correct = self.index > 0 && self.words.get(self.index - 1) == Some(previous);
+        let previous_correct =
+            self.run.index > 0 && self.words.get(self.run.index - 1) == Some(previous);
         crate::input::can_delete(
             &self.config,
             &input,
-            self.index,
+            self.run.index,
             previous_correct,
-            self.index > self.earliest_visible_word,
+            self.run.index > self.run.earliest_visible_word,
         )
     }
 
@@ -464,7 +495,7 @@ impl Session {
         if !self.can_delete() {
             return;
         }
-        self.clear_input_display = false;
+        self.run.clear_input_display = false;
         let input = self.current();
         let after = observed.unwrap_or_else(|| {
             if kind == "deleteWordBackward" {
@@ -489,10 +520,10 @@ impl Session {
         }
         let regression = input.is_empty() || unindent || sentinel_removed;
         let next = if regression {
-            if self.index == 0 {
+            if self.run.index == 0 {
                 Text::default()
             } else {
-                self.index -= 1;
+                self.run.index -= 1;
                 self.previous_input(kind)
             }
         } else {
@@ -511,24 +542,22 @@ impl Session {
             false,
         );
         if sentinel_removed && !unindent && !input.is_empty() {
-            if let Some(data) = self.recorder.last_data_mut() {
-                data["clearedNextWord"] = json!(true);
-            }
-            if let Some(input) = self.input.get_mut(self.index + 1) {
+            self.run.recorder.mark_last_cleared_next_word();
+            if let Some(input) = self.run.input.get_mut(self.run.index + 1) {
                 input.0.clear();
             }
         }
     }
 
     pub(super) fn advance(&mut self, now: f64, date: f64) {
-        if !self.run.active()
-            || matches!(self.content_state, ContentState::Recovery)
-            || self.run.pending_finish().is_some()
+        if !self.run.state.active()
+            || matches!(self.run.content_state, ContentState::Recovery)
+            || self.run.state.pending_finish().is_some()
         {
             return;
         }
-        let start = self.run.start_time().unwrap_or(now);
-        let drift = round2(now - (start + f64::from(self.ticks + 1) * 1000.0));
+        let start = self.run.state.start_time().unwrap_or(now);
+        let drift = round2(now - (start + f64::from(self.run.ticks + 1) * 1000.0));
         if drift < 0.0 {
             return;
         }
@@ -537,34 +566,37 @@ impl Session {
             return;
         }
         let due = ((now - start) / 1000.0).floor() as u32;
-        while self.run.active() && self.run.pending_finish().is_none() && self.ticks < due {
-            self.ticks += 1;
-            let mut data = json!({"event":"step","timer":self.ticks});
-            if self.drift.slow_timer() {
-                data["slowTimer"] = json!(true);
-            }
-            if self.ticks < due {
-                data["catchup"] = json!(true);
-            } else {
-                data["drift"] = json!(drift);
-            }
-            self.record("timer", now, data);
-            if self.ticks == due
+        while self.run.state.active()
+            && self.run.state.pending_finish().is_none()
+            && self.run.ticks < due
+        {
+            self.run.ticks += 1;
+            let step = TimerData::Step {
+                timer: f64::from(self.run.ticks),
+                drift: (self.run.ticks >= due).then_some(drift),
+                slow_timer: self.drift.slow_timer().then_some(true),
+                catchup: (self.run.ticks < due).then_some(true),
+            };
+            self.record(Event::Timer {
+                test_ms: now,
+                data: step,
+            });
+            if self.run.ticks == due
                 && (self.config.min_wpm == "custom" || self.config.min_acc == "custom")
             {
-                let chars = self.live.chars(true);
+                let chars = self.run.live.chars(true);
                 let wpm = crate::js_round(crate::stats::wpm(
                     chars.correct_word,
                     (now - start) / 1000.0,
                 ));
-                let accuracy = if self.live.has_input() {
-                    self.live.accuracy()
+                let accuracy = if self.run.live.has_input() {
+                    self.run.live.accuracy()
                 } else {
                     100.0
                 };
                 let reason = if self.config.min_wpm == "custom"
                     && wpm < self.config.min_wpm_custom_speed
-                    && self.index > 3
+                    && self.run.index > 3
                 {
                     Some("min speed")
                 } else if self.config.min_acc == "custom" && accuracy < self.config.min_acc_custom {
@@ -577,32 +609,16 @@ impl Session {
                 }
             }
             let limit = self.time_limit();
-            if limit.is_some_and(|limit| limit > 0.0 && f64::from(self.ticks) >= limit) {
+            if limit.is_some_and(|limit| limit > 0.0 && f64::from(self.run.ticks) >= limit) {
                 self.finish(now, date, None);
             }
         }
     }
 
-    pub(super) fn observe(
-        &mut self,
-        kind: &str,
-        now: f64,
-        mut data: Value,
-    ) -> Result<(), crate::error::EngineError> {
-        // Result loading may yield after finalization. New observations must
-        // not extend a finished test's keyboard timeline. Still allow releases
-        // of already-held keys, including finalize()'s estimated releases.
-        if (self.run.ended() || self.run.pending_finish().is_some()) && kind != "keyup" {
-            return Ok(());
-        }
-        if !data.is_object() {
-            return Err("Observation data must be an object".into());
-        }
-        if kind == "keydown" || kind == "keyup" {
-            let code = data["code"].as_str().ok_or("Missing key code")?.to_owned();
-            let tracked = (code.len() == 4
-                && code.starts_with("Key")
-                && code.as_bytes()[3].is_ascii_uppercase())
+    fn observe_key(&mut self, down: bool, now: f64, mut data: KeyData) {
+        let code = data.code.as_str();
+        let tracked =
+            (code.len() == 4 && code.starts_with("Key") && code.as_bytes()[3].is_ascii_uppercase())
                 || (code.len() == 6
                     && code.starts_with("Digit")
                     && code.as_bytes()[5].is_ascii_digit())
@@ -640,73 +656,117 @@ impl Session {
                     "Tab",
                     "NoCode",
                 ]
-                .contains(&code.as_str());
-            let indexed_no_code = code.strip_prefix("NoCode").is_some_and(|suffix| {
-                !suffix.is_empty() && suffix.bytes().all(|c| c.is_ascii_digit())
-            });
-            if !tracked && !(kind == "keyup" && indexed_no_code) {
-                return Ok(());
+                .contains(&code);
+        let indexed_no_code = code
+            .strip_prefix("NoCode")
+            .is_some_and(|suffix| !suffix.is_empty() && suffix.bytes().all(|c| c.is_ascii_digit()));
+        if !tracked && !(!down && indexed_no_code) {
+            return;
+        }
+        let mut key = data.code.clone();
+        if down {
+            if let Some(index) = self.run.pressed.iter().position(|(k, _)| k == &data.code) {
+                self.run.pressed.remove(index);
+                self.record(Event::Keyup {
+                    test_ms: now,
+                    data: data.clone(),
+                });
             }
-            let mut key = code.clone();
-            if kind == "keydown" {
-                if let Some(index) = self.pressed.iter().position(|(key, _)| key == &code) {
-                    self.pressed.remove(index);
-                    self.record("keyup", now, data.clone());
-                }
-                if code == "NoCode" {
-                    key = format!("NoCode{}", self.no_code_index);
-                    self.no_code_index += 1;
-                }
-                self.pressed.push((key.clone(), round2(now)));
-            } else {
-                if code == "NoCode" {
-                    if self.no_code_index == 0 {
-                        return Ok(());
-                    }
-                    key = format!("NoCode{}", self.no_code_index - 1);
-                    if !self.pressed.iter().any(|(code, _)| code == &key) {
-                        return Ok(());
-                    }
-                    self.no_code_index -= 1;
-                }
-                let Some(index) = self.pressed.iter().position(|(code, _)| code == &key) else {
-                    return Ok(());
-                };
-                self.pressed.remove(index);
+            if data.code == "NoCode" {
+                key = format!("NoCode{}", self.run.no_code_index);
+                self.run.no_code_index += 1;
             }
-            data["code"] = json!(key);
-            self.record(kind, now, data);
-        } else if kind == "composition" || kind == "timer" {
-            if kind == "composition" {
-                if data["event"] == "start" {
-                    self.composing = true;
-                } else if data["event"] == "end" {
-                    self.composing = false;
-                }
-                data["wordIndex"] = json!(self.index);
-            }
-            self.record(kind, now, data);
+            self.run.pressed.push((key.clone(), round2(now)));
         } else {
-            return Err("Unsupported observation type".into());
+            if data.code == "NoCode" {
+                if self.run.no_code_index == 0 {
+                    return;
+                }
+                key = format!("NoCode{}", self.run.no_code_index - 1);
+                if !self.run.pressed.iter().any(|(code, _)| code == &key) {
+                    return;
+                }
+                self.run.no_code_index -= 1;
+            }
+            let Some(index) = self.run.pressed.iter().position(|(code, _)| code == &key) else {
+                return;
+            };
+            self.run.pressed.remove(index);
+        }
+        data.code = key;
+        self.record(if down {
+            Event::Keydown { test_ms: now, data }
+        } else {
+            Event::Keyup { test_ms: now, data }
+        });
+    }
+
+    pub(super) fn observe(
+        &mut self,
+        kind: &str,
+        now: f64,
+        data: Value,
+    ) -> Result<(), crate::error::EngineError> {
+        // Result loading may yield after finalization. New observations must
+        // not extend a finished test's keyboard timeline. Still allow releases
+        // of already-held keys, including finalize()'s estimated releases.
+        if (self.run.state.ended() || self.run.state.pending_finish().is_some()) && kind != "keyup"
+        {
+            return Ok(());
+        }
+        if !data.is_object() {
+            return Err("Observation data must be an object".into());
+        }
+        match kind {
+            "keydown" | "keyup" => {
+                let key = crate::wire::parse_key_value(&data)?;
+                self.observe_key(kind == "keydown", now, key);
+            }
+            "composition" => {
+                let mut comp = crate::wire::parse_composition_value(&data, false)?;
+                match &comp {
+                    CompositionData::Start { .. } => self.run.composing = true,
+                    CompositionData::End { .. } => self.run.composing = false,
+                    CompositionData::Update { .. } => {}
+                }
+                comp.set_word_index(self.run.index);
+                self.record(Event::Composition {
+                    test_ms: now,
+                    data: comp,
+                });
+            }
+            "timer" => {
+                let timer = crate::wire::parse_timer_value(&data)?;
+                self.record(Event::Timer {
+                    test_ms: now,
+                    data: timer,
+                });
+            }
+            _ => return Err("Unsupported observation type".into()),
         }
         Ok(())
     }
 
     pub(super) fn finalize(&mut self) {
-        let average = self.recorder.average_key_duration();
-        for (key, now) in self.pressed.clone() {
-            let _ = self.observe("keyup", now + average, json!({"code":key,"estimated":true}));
-        }
-        self.recorder.trim_to_timer();
-        self.live = crate::live::Live::default();
-        for event in self.recorder.events() {
-            self.live.record(
-                &event.kind,
-                event.now,
-                &event.data,
-                &self.words,
-                self.korean,
+        let average = self.run.recorder.average_key_duration();
+        for (key, now) in self.run.pressed.clone() {
+            self.observe_key(
+                false,
+                now + average,
+                KeyData {
+                    code: key,
+                    ctrl: None,
+                    shift: None,
+                    alt: None,
+                    meta: None,
+                    estimated: Some(true),
+                },
             );
+        }
+        self.run.recorder.trim_to_timer();
+        self.run.live = crate::live::Live::default();
+        for event in self.run.recorder.events() {
+            self.run.live.record(event, &self.words, self.korean);
         }
     }
 }

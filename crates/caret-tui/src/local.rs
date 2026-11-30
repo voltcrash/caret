@@ -5,16 +5,15 @@ use crate::{
     history::History,
     input::Capabilities,
     setup::Setup,
-    storage::{self, Settings, Store},
+    storage::{self, Settings, Store, StoredResult},
 };
-use serde_json::Value;
 
 pub struct Local {
     pub store: Store,
     pub preferences: Settings,
     pub history: History,
-    pub pending: Vec<Value>,
-    pub latest_result: Option<Value>,
+    pub pending: Vec<StoredResult>,
+    pub latest_result: Option<StoredResult>,
     pub replay: Option<crate::replay::Replay>,
 }
 impl Local {
@@ -45,7 +44,7 @@ impl Local {
     }
     pub fn retry(&mut self) -> Result<()> {
         while let Some(record) = self.pending.first() {
-            self.store.save(record)?;
+            self.store.save_result(record)?;
             self.pending.remove(0);
         }
         Ok(())
