@@ -131,6 +131,20 @@ it("keeps startup pending until the first test finishes initializing", async () 
   release();
 });
 
+it("waits for a superseding preparation before marking startup ready", async () => {
+  mocks.restart.mockImplementationOnce(async () => {
+    resetTypingLifecycle("preparing.loading");
+  });
+  const release = mountTypingScope();
+  const entered = enterTypingRoute();
+  await vi.waitFor(() => expect(mocks.restart).toHaveBeenCalledOnce());
+  expect(isTypingReady()).toBe(false);
+  resetTypingLifecycle("ready");
+  await entered;
+  expect(isTypingReady()).toBe(true);
+  release();
+});
+
 it("activates after slow preferences without expiring before restart is available", async () => {
   vi.useFakeTimers();
   const preferences = Promise.withResolvers<undefined>();

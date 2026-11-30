@@ -1,3 +1,4 @@
+import { createEffect, createRoot } from "solid-js";
 import { setIsScreenshotting } from "#shared/states/core.ts";
 import { setScreenshotWatermark } from "../state/result";
 import { preferencesReadiness } from "#app/readiness.ts";
@@ -28,6 +29,7 @@ import * as TestUI from "../runtime/test/ui";
 import { restart } from "../runtime/test/logic";
 import { resetAltGrState } from "../runtime/layout-emulator";
 import { getTypingLifecycle } from "#features/typing/state/test-lifecycle/controller.ts";
+import { isPreparing } from "#features/typing/state/test-lifecycle/machine.ts";
 import {
   disposeEarlyTyping,
   replayEarlyTyping,
@@ -57,6 +59,28 @@ function applyPostReadyFocus(early: {
   }
 }
 
+/** Wait when a superseding restart replaces startup preparation before replay. */
+async function waitForPreparationSettled(mount: {
+  isCurrent: () => boolean;
+}): Promise<void> {
+  const lifecycle = getTypingLifecycle();
+  if (!mount.isCurrent() || !isPreparing(lifecycle.state())) return;
+  await new Promise<void>((resolve) => {
+    createRoot((dispose) => {
+      let finished = false;
+      const done = (): void => {
+        if (finished) return;
+        finished = true;
+        dispose();
+        resolve();
+      };
+      createEffect(() => {
+        if (!mount.isCurrent() || !isPreparing(lifecycle.state())) done();
+      });
+    });
+  });
+}
+
 /** Returning always starts a new test; never resumes detached engine/DOM state. */
 export async function enterTypingRoute(): Promise<void> {
   const mount = captureTypingMount();
@@ -70,14 +94,20 @@ export async function enterTypingRoute(): Promise<void> {
     if (!mount.activate()) return;
     resetIncompleteTests();
     await restart({ noAnim: true });
-    if (!mount.isCurrent()) return;
+    await waitForPreparationSettled(mount);
+    if (!mount.isCurrent() || lifecycle.state().phase.startsWith("error.")) {
+      return;
+    }
     try {
       early = replayEarlyTyping();
     } catch (replayError) {
       console.error("Early typing replay failed; resetting test", replayError);
       early = { replayed: false, tapped: false };
       await restart({ noAnim: true });
-      if (!mount.isCurrent()) return;
+      await waitForPreparationSettled(mount);
+      if (!mount.isCurrent() || lifecycle.state().phase.startsWith("error.")) {
+        return;
+      }
     }
     initialized = true;
   } catch (error) {
