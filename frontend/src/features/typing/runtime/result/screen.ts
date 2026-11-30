@@ -1,6 +1,5 @@
 import { captureTypingPresentation } from "../../scope";
 import { resultFadeMs } from "../completion/transition";
-import { getTypingLifecycle } from "#features/typing/state/test-lifecycle/controller.ts";
 import { updateTags } from "./tags";
 export { updateSavedResultId, updateTagsAfterEdit } from "./tags";
 import { updateResultChartDataVisibility } from "./chart-visibility";
@@ -62,7 +61,6 @@ import { canQuickRestart as canQuickRestartFn } from "../quick-restart";
 import { blurInputElement } from "#features/typing/input/input-element.ts";
 import * as ConnectionState from "#shared/states/connection.ts";
 
-import { getCurrentQuote } from "#shared/states/test.ts";
 import { isTestInvalid } from "#features/typing/state/run-flags.ts";
 
 import {
@@ -101,6 +99,7 @@ export async function update(
   randomQuote: Quote | null,
   dontSave: boolean,
   lease = captureTypingPresentation(),
+  onReady?: () => void,
 ): Promise<void> {
   if (!lease.isCurrent()) return;
   resetResultAnnotations();
@@ -178,7 +177,7 @@ export async function update(
     if (!isAuthenticated()) {
       setResultState("quote", { rateVisible: false, reportVisible: false });
     } else {
-      updateRateQuote(getCurrentQuote());
+      updateRateQuote(randomQuote);
       setResultState("quote", "reportVisible", true);
     }
   }
@@ -222,7 +221,7 @@ export async function update(
   }
   void Funbox.clear();
 
-  getTypingLifecycle().send({ type: "RESULT_READY" });
+  onReady?.();
   await showResultScreen(Misc.applyReducedMotion(resultFadeMs));
   if (!lease.isCurrent()) return;
 
