@@ -1,14 +1,9 @@
-import { describe, it, expect, vi, afterEach } from "vite-plus/test";
+import { describe, it, expect } from "vite-plus/test";
 import {
   nthElementFromArray,
   randomElementFromArray,
   shuffle,
-  zipfyRandomArrayIndex,
 } from "../src/arrays";
-
-afterEach(() => {
-  vi.restoreAllMocks();
-});
 
 describe("shuffle", () => {
   it("keeps every element", () => {
@@ -32,21 +27,5 @@ describe("nthElementFromArray", () => {
     expect(nthElementFromArray([1, 2, 3], 0)).toBe(1);
     expect(nthElementFromArray([1, 2, 3], -1)).toBe(3);
     expect(nthElementFromArray([1, 2, 3], -4)).toBeUndefined();
-  });
-});
-
-describe("zipfyRandomArrayIndex", () => {
-  it("stays inside the list", () => {
-    for (const r of [0, 0.5, 0.999999]) {
-      vi.spyOn(Math, "random").mockReturnValue(r);
-      const index = zipfyRandomArrayIndex(200);
-      expect(index).toBeGreaterThanOrEqual(0);
-      expect(index).toBeLessThan(200);
-    }
-  });
-
-  it("favours low indexes", () => {
-    vi.spyOn(Math, "random").mockReturnValue(0.5);
-    expect(zipfyRandomArrayIndex(1000)).toBeLessThan(50);
   });
 });

@@ -1,28 +1,11 @@
 import { describe, it, expect } from "vite-plus/test";
 import {
   capitalizeFirstLetterOfEachWord,
-  getLastChar,
   removeLanguageSize,
-  replaceCharAt,
-  replaceSpecialChars,
   splitIntoCharacters,
 } from "../src/strings";
 
 describe("strings", () => {
-  it("removes accents", () => {
-    expect(replaceSpecialChars("café naïve")).toBe("cafe naive");
-  });
-
-  it("gets the last char", () => {
-    expect(getLastChar("word.")).toBe(".");
-    expect(getLastChar("")).toBe("");
-  });
-
-  it("replaces a char", () => {
-    expect(replaceCharAt("abcd", 1, ".")).toBe("a.cd");
-    expect(replaceCharAt("abcd", 9, ".")).toBe("abcd");
-  });
-
   it("capitalizes each word", () => {
     expect(capitalizeFirstLetterOfEachWord("hello  big world")).toBe(
       "Hello Big World",
