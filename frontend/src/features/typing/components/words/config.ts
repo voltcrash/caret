@@ -1,6 +1,5 @@
 import { isTypingRouteActive } from "../../scope";
 import { updateWordLetters } from "./rendering";
-import { updateWordWrapperClasses } from "./wrapper-classes";
 import { updateWordJoining } from "./joining";
 import { updateHintsPositionDebounced } from "./hints";
 import { configEvent } from "#shared/events/config.ts";
@@ -37,26 +36,7 @@ export function onWordsConfigChange({
       });
     }
   }
-  if (
-    [
-      "highlightMode",
-      "typedEffect",
-      "blindMode",
-      "indicateTypos",
-      "tapeMode",
-      "hideExtraLetters",
-      "flipTestColors",
-      "colorfulMode",
-      "showAllLines",
-      "fontSize",
-      "fontFamily",
-      "maxLineWidth",
-      "tapeMargin",
-    ].includes(key)
-  ) {
-    if (key !== "fontFamily") updateWordWrapperClasses();
-    if (["typedEffect", "fontFamily", "fontSize"].includes(key)) {
-      updateWordJoining(key, getWordsEl());
-    }
+  if (key === "fontFamily") {
+    updateWordJoining(key, getWordsEl());
   }
 }
