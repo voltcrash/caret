@@ -242,7 +242,7 @@ export function useEngineInputProjection(): void {
               for (const funbox of getActiveFunboxesWithFunction(
                 "handleSpace",
               )) {
-                funbox.functions.handleSpace();
+                funbox.functions.handleSpace(data.wordIndex);
               }
               if (peekConfig().liveBurstStyle !== "off") {
                 lastBurst = session.wordBurst(data.wordIndex, command.now);
