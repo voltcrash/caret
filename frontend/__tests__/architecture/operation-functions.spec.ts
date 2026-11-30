@@ -3,6 +3,7 @@ import { isAppRoute, type AppRoute } from "@caret/contracts/contract";
 import { readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vite-plus/test";
+import { webOperationIds } from "../../src/functions/operations/web-operations";
 
 const dir = resolve(import.meta.dirname, "../../src/functions/operations");
 const routes = contract as unknown as Record<string, Record<string, AppRoute>>;
@@ -19,7 +20,9 @@ const definitions = readdirSync(dir)
 
 describe("web operation server functions", () => {
   it("define one narrow function per operation, named for its ID", () => {
-    expect(definitions.length).toBeGreaterThan(50);
+    expect(definitions.map((it) => it.id).toSorted()).toEqual(
+      [...webOperationIds].toSorted(),
+    );
     for (const { file, exported, id } of definitions) {
       const [group = "", name = ""] = (id ?? "").split(".");
       expect(file).toBe(`${group}.ts`);
