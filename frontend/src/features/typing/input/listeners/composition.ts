@@ -2,7 +2,6 @@ import { isDebugLogging } from "#shared/utils/logger.ts";
 import { useInputListener } from "#shared/hooks/useInputListener.ts";
 import * as CompositionState from "#shared/states/composition.ts";
 import * as TestLogic from "../../runtime/test/logic";
-import { setLastInsertCompositionTextData } from "../state";
 import { onInsertText } from "../handlers/insert-text";
 import { logTestEvent } from "../../runtime/events/data";
 import {
@@ -11,7 +10,6 @@ import {
   isTestActive,
 } from "#shared/states/test.ts";
 import { getActiveWordIndex } from "#features/typing/state/active-word.ts";
-import { setCompositionText } from "#features/typing/state/composition.ts";
 
 export function bindCompositionListeners(inputEl: HTMLTextAreaElement): void {
   useInputListener(inputEl, "compositionstart", (event) => {
@@ -27,7 +25,7 @@ export function bindCompositionListeners(inputEl: HTMLTextAreaElement): void {
     if (isTestRestarting() || isResultCalculating()) return;
     CompositionState.setComposing(true);
     CompositionState.setData("");
-    setLastInsertCompositionTextData("");
+    CompositionState.setLastInsertCompositionTextData("");
     if (!isTestActive()) {
       TestLogic.startTest(now);
     }
@@ -48,7 +46,6 @@ export function bindCompositionListeners(inputEl: HTMLTextAreaElement): void {
 
     if (isTestRestarting() || isResultCalculating()) return;
     CompositionState.setData(event.data);
-    setCompositionText(event.data);
 
     const now = performance.now();
 
@@ -68,10 +65,7 @@ export function bindCompositionListeners(inputEl: HTMLTextAreaElement): void {
     }
 
     const blocked = isTestRestarting() || isResultCalculating();
-    CompositionState.setComposing(false);
-    CompositionState.setData("");
-    setCompositionText("");
-    setLastInsertCompositionTextData("");
+    CompositionState.resetComposition();
 
     if (blocked) return;
     const now = performance.now();

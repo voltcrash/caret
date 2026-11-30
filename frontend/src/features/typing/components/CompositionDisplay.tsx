@@ -1,7 +1,7 @@
 import { Show } from "solid-js";
 
-import { getCompositionText } from "#features/typing/state/composition.ts";
 import { getConfig } from "#shared/config/store.ts";
+import * as CompositionState from "#shared/states/composition.ts";
 import { testFocusState } from "#shared/states/test.ts";
 import { cn } from "#shared/utils/cn.ts";
 
@@ -21,7 +21,7 @@ export function CompositionDisplay() {
           transition: isOutOfFocus() ? "0.25s" : "none",
         }}
       >
-        {getCompositionText()}
+        {CompositionState.getData() || " "}
       </div>
     </Show>
   );

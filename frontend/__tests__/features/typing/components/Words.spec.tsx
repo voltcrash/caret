@@ -77,15 +77,6 @@ vi.mock(
     setCurrentLiveStats: vi.fn(),
   }),
 );
-vi.mock(
-  "../../../../src/features/typing/state/composition",
-  async (importOriginal) => ({
-    ...(await importOriginal<
-      typeof import("../../../../src/features/typing/state/composition")
-    >()),
-    setCompositionText: vi.fn(),
-  }),
-);
 vi.mock("../../../../src/ts/states/background", () => ({
   getBackground: () => ({ url: "" }),
 }));
@@ -153,6 +144,7 @@ vi.mock(
 );
 vi.mock("../../../../src/features/typing/runtime/events/data", () => ({
   getCurrentInput: () => mocks.input,
+  getInputForWord: () => mocks.input,
 }));
 vi.mock("../../../../src/features/typing/runtime/events/live-cache", () => ({
   getLiveCachedAccuracy: () => mocks.accuracy,

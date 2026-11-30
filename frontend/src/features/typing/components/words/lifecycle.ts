@@ -23,7 +23,6 @@ import { getResultElement } from "../../state/result";
 import { setTestFocusState } from "#shared/states/test.ts";
 import { getActiveWordIndex } from "#features/typing/state/active-word.ts";
 import { setCurrentLiveStats } from "#features/typing/state/live-stats.ts";
-import { setCompositionText } from "#features/typing/state/composition.ts";
 import {
   getWordsElement as getWordsEl,
   getTypingTestElement,
@@ -293,9 +292,6 @@ export function onTestRestart(source: "testPage" | "resultPage"): void {
   lineState.currentTestLine = 0;
   lineState.currentLinesJumping = 0;
   lineState.lineTransition = false;
-  if (peekConfig().compositionDisplay === "below") {
-    setCompositionText(" ");
-  }
   void SoundController.clearAllSounds();
   cancelPendingAnimationFramesStartingWith("test-ui");
   showWords();

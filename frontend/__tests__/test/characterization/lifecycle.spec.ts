@@ -151,16 +151,13 @@ vi.mock(
     },
   }),
 );
-vi.mock(
-  "../../../src/features/typing/state/composition",
-  async (importOriginal) => ({
-    ...(await importOriginal<
-      typeof import("../../../src/features/typing/state/composition")
-    >()),
-    getKoreanStatus: () => false,
-    setKoreanStatus: vi.fn(),
-  }),
-);
+vi.mock("../../../src/ts/states/composition", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("../../../src/ts/states/composition")
+  >()),
+  getKoreanStatus: () => false,
+  setKoreanStatus: vi.fn(),
+}));
 vi.mock("../../../src/ts/states/core", () => ({
   getCustomTextIndicator: () => mocks.customIndicator,
   isAuthenticated: () => false,

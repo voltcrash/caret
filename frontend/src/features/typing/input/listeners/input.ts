@@ -3,10 +3,6 @@ import { useInputListener } from "#shared/hooks/useInputListener.ts";
 import { onDelete } from "../handlers/delete";
 import { onInsertText } from "../handlers/insert-text";
 import { isSupportedInputType } from "../helpers/input-type";
-import {
-  getLastInsertCompositionTextData,
-  setLastInsertCompositionTextData,
-} from "../state";
 import * as TestUI from "../../runtime/test/ui";
 import { onBeforeInsertText } from "../handlers/before-insert-text";
 import { onBeforeDelete } from "../handlers/before-delete";
@@ -134,8 +130,8 @@ export function bindInputListeners(inputEl: HTMLTextAreaElement): void {
       }
 
       // in case the data is the same as the last one, just ignore it
-      if (getLastInsertCompositionTextData() !== event.data) {
-        setLastInsertCompositionTextData(event.data ?? "");
+      if (CompositionState.getLastInsertCompositionTextData() !== event.data) {
+        CompositionState.setLastInsertCompositionTextData(event.data ?? "");
         TestUI.afterTestCompositionUpdate();
       }
     } else {

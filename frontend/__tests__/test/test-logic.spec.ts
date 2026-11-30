@@ -147,15 +147,10 @@ vi.mock(
     getIncompleteSeconds: () => 0,
   }),
 );
-vi.mock(
-  "../../src/features/typing/state/composition",
-  async (importOriginal) => ({
-    ...(await importOriginal<
-      typeof import("../../src/features/typing/state/composition")
-    >()),
-    setKoreanStatus: mocks.korean,
-  }),
-);
+vi.mock("../../src/ts/states/composition", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../src/ts/states/composition")>()),
+  setKoreanStatus: mocks.korean,
+}));
 vi.mock("../../src/ts/states/core", () => ({
   getCustomTextIndicator: () => undefined,
   isAuthenticated: () => mocks.user !== null,

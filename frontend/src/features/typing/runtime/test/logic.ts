@@ -39,7 +39,6 @@ import {
   setIsRepeated,
 } from "#features/typing/state/repeat.ts";
 import { pushIncompleteTest } from "#features/typing/state/incomplete-tests.ts";
-import { setKoreanStatus } from "#features/typing/state/composition.ts";
 import * as TestWords from "./words";
 import { configEvent } from "#shared/events/config.ts";
 import * as AnalyticsController from "#shared/controllers/analytics-controller.ts";
@@ -250,10 +249,9 @@ export async function restart(options = {} as RestartOptions): Promise<void> {
     Replay.pauseReplay();
     setBailedOut(false);
     PaceCaret.reset();
-    setKoreanStatus(false);
+    CompositionState.setKoreanStatus(false);
     clearQuoteStats();
-    CompositionState.setComposing(false);
-    CompositionState.setData("");
+    CompositionState.resetComposition();
     Strings.clearWordDirectionCache();
     testLogicState.testReinitCount = 0;
     testLogicState.lastInitError = null;

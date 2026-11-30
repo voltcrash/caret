@@ -7,7 +7,6 @@ import { hideLoaderBar } from "#shared/states/loader-bar.ts";
 import { resetModifierState } from "../state/modifiers";
 import { setFocus, setTestFocusState } from "#shared/states/test.ts";
 import { resetIncompleteTests } from "#features/typing/state/incomplete-tests.ts";
-import { setCompositionText } from "#features/typing/state/composition.ts";
 import * as Composition from "#shared/states/composition.ts";
 import {
   cancelPendingAnimationFrame,
@@ -118,9 +117,8 @@ export function exitTypingRoute(): void {
   window.speechSynthesis?.cancel();
   resetModifierState();
   resetAltGrState();
-  Composition.setComposing(false);
-  Composition.setData("");
-  setCompositionText("");
+  Composition.resetComposition();
+  Composition.setKoreanStatus(false);
   setIsScreenshotting(false);
   setScreenshotWatermark(undefined);
   setFocus(false);

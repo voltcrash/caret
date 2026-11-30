@@ -5,7 +5,6 @@ const state = createAppOwned(() => ({
   incorrectShiftsInARow: 0,
   awaitingNextWord: false,
   lastBailoutAttempt: -1,
-  lastInsertCompositionTextData: "",
 }));
 
 export function isCorrectShiftUsed(): boolean {
@@ -42,12 +41,4 @@ export function getLastBailoutAttempt(): number {
 
 export function setLastBailoutAttempt(value: number): void {
   state().lastBailoutAttempt = value;
-}
-
-export function getLastInsertCompositionTextData(): string {
-  return state().lastInsertCompositionTextData;
-}
-
-export function setLastInsertCompositionTextData(value: string): void {
-  state().lastInsertCompositionTextData = value;
 }

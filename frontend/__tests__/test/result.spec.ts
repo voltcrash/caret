@@ -103,15 +103,10 @@ vi.mock(
     isTestInvalid: () => state.testInvalid,
   }),
 );
-vi.mock(
-  "../../src/features/typing/state/composition",
-  async (importOriginal) => ({
-    ...(await importOriginal<
-      typeof import("../../src/features/typing/state/composition")
-    >()),
-    getKoreanStatus: () => false,
-  }),
-);
+vi.mock("../../src/ts/states/composition", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../src/ts/states/composition")>()),
+  getKoreanStatus: () => false,
+}));
 vi.mock("../../src/ts/engine/analysis.client", () => ({
   getAccuracy: () => state.accuracy,
   getRawHistory: () => [],
