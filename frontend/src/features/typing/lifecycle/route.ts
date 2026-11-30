@@ -50,10 +50,10 @@ function applyPostReadyFocus(early: {
     TestUI.focusWords();
     return;
   }
+  const active = document.activeElement;
   if (
     !isCoarsePointer() &&
-    (document.activeElement === null ||
-      document.activeElement === document.body)
+    (active === null || active === document.body || active.tagName === "MAIN")
   ) {
     TestUI.focusWords(true);
   }

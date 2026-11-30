@@ -63,7 +63,10 @@ export function AppLayout(props: ParentProps): JSXElement {
     onCleanup(
       router.subscribe("onResolved", (event) => {
         if (event.pathChanged && event.toLocation.hash === "") {
-          untrack(main)?.focus({ preventScroll: true });
+          const el = untrack(main);
+          if (el !== undefined && !el.contains(document.activeElement)) {
+            el.focus({ preventScroll: true });
+          }
         }
       }),
     );
