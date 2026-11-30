@@ -34,23 +34,25 @@ type CTX = {
   restoreTimeout?: ReturnType<typeof setTimeout>;
 };
 
+function teardownCtx(ctx: CTX): void {
+  cancelPendingAnimationFrame("monkey-power.addPower");
+  resetCtx(ctx, true);
+  if (ctx.frame !== undefined) cancelAnimationFrame(ctx.frame);
+  ctx.frame = undefined;
+  ctx.particles = [];
+  ctx.rendering = false;
+  ctx.caret = undefined;
+  ctx.canvas = undefined;
+  ctx.context2d = undefined;
+  ctx.lastFrame = undefined;
+}
+
 const getCtx = createTypingOwned<CTX>(() => {
   const ctx: CTX = {
     particles: [],
     rendering: false,
   };
-  onCleanup(() => {
-    cancelPendingAnimationFrame("monkey-power.addPower");
-    resetCtx(ctx, true);
-    if (ctx.frame !== undefined) cancelAnimationFrame(ctx.frame);
-    ctx.frame = undefined;
-    ctx.particles = [];
-    ctx.rendering = false;
-    ctx.caret = undefined;
-    ctx.canvas = undefined;
-    ctx.context2d = undefined;
-    ctx.lastFrame = undefined;
-  });
+  onCleanup(() => teardownCtx(ctx));
   return ctx;
 });
 const gravity = 1000;
@@ -159,7 +161,7 @@ function resetCtx(ctx: CTX, immediate = false): void {
   const restore = (): void => {
     ctx.restoreTimeout = undefined;
     document.body.style.transition = "all .25s, transform .05s";
-    document.body.style.removeProperty("overflow");
+    document.documentElement.classList.remove("overflow-x-clip");
   };
   if (immediate) restore();
   else ctx.restoreTimeout = setTimeout(restore, 1000);
@@ -198,7 +200,7 @@ export async function addPower(good = true, extra = false): Promise<void> {
 
     // Shake
     if (["3", "4"].includes(peekConfig().monkeyPowerLevel)) {
-      document.body.style.overflow = "hidden";
+      document.documentElement.classList.add("overflow-x-clip");
       const shake = [
         Math.round(shakeAmount - Math.random() * shakeAmount),
         Math.round(shakeAmount - Math.random() * shakeAmount),
@@ -262,17 +264,7 @@ export function MonkeyPower(): JSXElement {
 
   onCleanup(() => {
     window.removeEventListener("resize", resize);
-    cancelPendingAnimationFrame("monkey-power.addPower");
-    const ctx = getCtx();
-    resetCtx(ctx, true);
-    if (ctx.frame !== undefined) cancelAnimationFrame(ctx.frame);
-    ctx.frame = undefined;
-    ctx.particles = [];
-    ctx.rendering = false;
-    ctx.caret = undefined;
-    ctx.canvas = undefined;
-    ctx.context2d = undefined;
-    ctx.lastFrame = undefined;
+    teardownCtx(getCtx());
   });
 
   return (
