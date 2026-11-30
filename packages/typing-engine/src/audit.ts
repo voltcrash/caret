@@ -8,6 +8,7 @@ import {
 import { versions } from "./versions";
 import type { AuditQuery } from "../generated/types/AuditQuery";
 import type { AuditResponse } from "../generated/types/AuditResponse";
+import type { ChallengeRequirements } from "../generated/types/ChallengeRequirements";
 import type { ChallengeResult } from "../generated/types/ChallengeResult";
 import type { CrossStats } from "../generated/types/CrossStats";
 import type { DistStats } from "../generated/types/DistStats";
@@ -23,6 +24,7 @@ import { EngineFailure, invoke } from "./failure";
 export type {
   AuditQuery,
   AuditResponse,
+  ChallengeRequirements,
   ChallengeResult,
   CrossStats,
   DistStats,
@@ -54,7 +56,7 @@ export type Audit = {
   challenge: (
     result: ChallengeResult,
     config: Record<string, unknown>,
-    requirements: Record<string, unknown> | null,
+    requirements: ChallengeRequirements | null,
   ) => string[];
   compatible: (names: string[]) => boolean;
 };

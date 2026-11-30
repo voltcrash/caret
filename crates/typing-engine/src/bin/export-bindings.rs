@@ -52,6 +52,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     typing_engine::restart::RestartOptions::export_all(&config)?;
     typing_engine::restart::RestartDecision::export_all(&config)?;
     typing_engine::generation::Prepare::export_all(&config)?;
+    typing_engine::generation::QuoteCatalogInput::export_all(&config)?;
+    typing_engine::generation::ContentMetadata::export_all(&config)?;
     typing_engine::generation::Generated::export_all(&config)?;
     typing_engine::generation::NextWord::export_all(&config)?;
     typing_engine::quotes::Quote::export_all(&config)?;

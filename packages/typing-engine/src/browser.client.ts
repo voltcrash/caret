@@ -14,6 +14,8 @@ import type { Text } from "../generated/types/Text";
 import type { Update } from "../generated/types/Update";
 
 import type { Prepare } from "../generated/types/Prepare";
+import type { QuoteCatalogInput } from "../generated/types/QuoteCatalogInput";
+import type { ContentMetadata } from "../generated/types/ContentMetadata";
 import type { Generated } from "../generated/types/Generated";
 import type { NextWord } from "../generated/types/NextWord";
 import type { QuoteCollection } from "../generated/types/QuoteCollection";
@@ -331,22 +333,19 @@ export class BrowserContent {
     invoke(() => this.live().prepare(JSON.stringify(input), repeating));
   }
   quoteCatalog(
-    asset: NonNullable<Prepare["quotes"]>,
+    asset: QuoteCatalogInput["quotes"],
     lengths: number[] | null,
     random: Random,
   ): QuoteCollection {
+    const input: QuoteCatalogInput = {
+      quotes: asset,
+      random,
+      quoteLength: lengths,
+    };
     return invoke(
       () =>
         JSON.parse(
-          this.live().quote_catalog(
-            JSON.stringify({
-              quotes: asset,
-              random,
-              config: { quoteLength: lengths ?? [] },
-              language: { name: "", words: [] },
-            }),
-            lengths !== null,
-          ),
+          this.live().quote_catalog(JSON.stringify(input)),
         ) as QuoteCollection,
     );
   }
@@ -411,14 +410,8 @@ export class BrowserContent {
       invoke(() => this.live().session(repeating)),
     );
   }
-  metadata(): { allWordsGenerated: boolean; currentQuote: Quote | null } {
-    return invoke(
-      () =>
-        JSON.parse(this.live().metadata()) as {
-          allWordsGenerated: boolean;
-          currentQuote: Quote | null;
-        },
-    );
+  metadata(): ContentMetadata {
+    return invoke(() => JSON.parse(this.live().metadata()) as ContentMetadata);
   }
   dispose(): void {
     const handle = this.handle;

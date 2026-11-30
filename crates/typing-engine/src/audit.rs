@@ -2,7 +2,7 @@
 //! server, its calibration tooling and the event log viewer. Kept apart from the
 //! typing binding so its Wasm module ships only where it is used.
 use crate::{
-    challenges::{self, ChallengeResult},
+    challenges::{self, ChallengeRequirements, ChallengeResult},
     error::{EngineError, ErrorCode},
     funboxes,
     stats::Log,
@@ -49,8 +49,7 @@ pub enum Query {
         result: ChallengeResult,
         #[ts(type = "Record<string, unknown>")]
         config: Map<String, Value>,
-        #[ts(type = "Record<string, unknown> | null")]
-        requirements: Option<Map<String, Value>>,
+        requirements: Option<Box<ChallengeRequirements>>,
     },
     Compatible {
         names: Vec<String>,
@@ -127,7 +126,7 @@ pub fn audit(query: Query) -> Result<Response, EngineError> {
             config,
             requirements,
         } => Response::Challenge {
-            result: challenges::verify(&result, &config, requirements.as_ref())
+            result: challenges::verify(&result, &config, requirements.as_deref())
                 .map_err(|message| EngineError::new(ErrorCode::InvalidInput, message))?,
         },
         Query::Compatible { names } => Response::Compatible {

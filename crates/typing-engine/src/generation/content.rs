@@ -24,6 +24,15 @@ pub struct Prepare {
     pub sections: Vec<crate::content::Source>,
 }
 
+#[derive(Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct QuoteCatalogInput {
+    pub quotes: crate::quotes::QuoteAsset,
+    pub random: Random,
+    #[serde(default)]
+    pub quote_length: Option<Vec<i32>>,
+}
+
 #[derive(Default)]
 enum Preparation {
     #[default]
