@@ -1,11 +1,9 @@
 //! Indexed live derivation; storage grows with words, never with repeated edits.
 //! Stable timestamp/rank ordering matches explicit legacy log reads, even for delayed input.
 use crate::{
-    Text,
-    recorder::RecordedData,
-    round2,
+    Text, round2,
     stats::{self, Chars},
-    wire::{CompositionData, InputData},
+    wire::{CompositionData, Event, InputData},
 };
 use std::{
     cmp::Ordering,
@@ -77,27 +75,24 @@ pub(crate) struct Live {
     spacing: Option<f64>,
 }
 impl Live {
-    pub fn record(&mut self, data: &RecordedData, now: f64, targets: &[Text], korean: bool) {
+    pub fn record(&mut self, event: &Event, targets: &[Text], korean: bool) {
         let stamp = Stamp {
-            at: round2(now),
-            rank: data.rank(),
+            at: round2(event.test_ms()),
+            rank: event.rank(),
             sequence: self.sequence,
         };
         self.sequence += 1;
-        if let RecordedData::Input(input) = data {
+        if let Event::Input { data, .. } = event {
             self.spacing = self.last_input_at.map(|last| round2(stamp.at - last));
             self.last_input_at = Some(stamp.at);
-            if let InputData::InsertText { data } | InputData::InsertCompositionText { data } =
-                input
+            if let InputData::InsertText { data } | InputData::InsertCompositionText { data } = data
             {
                 self.total += 1;
                 self.correct += usize::from(data.correct);
             }
         }
-        let index = match data {
-            RecordedData::Input(input) => input.word_index(),
-            RecordedData::Composition(comp) => comp.word_index(),
-            RecordedData::Keydown(_) | RecordedData::Keyup(_) | RecordedData::Timer(_) => return,
+        let Some(index) = event.word_index() else {
+            return;
         };
         let word = self.words.entry(index).or_insert_with(|| Word::new(stamp));
         self.order.remove(&(word.first, index));
@@ -105,28 +100,32 @@ impl Live {
         self.order.insert((word.first, index));
         if stamp >= word.last {
             word.last = stamp;
-            word.last_space = matches!(data, RecordedData::Input(input) if input.is_space_insert());
+            word.last_space = event.input_data().is_some_and(InputData::is_space_insert);
         }
-        if let RecordedData::Input(input) = data
+        if let Event::Input { data, .. } = event
             && word.last_input.is_none_or(|last| stamp >= last)
         {
             word.last_input = Some(stamp);
-            word.input = input.effective_input_value();
+            word.input = data.effective_input_value();
             if word.input.is_empty() {
                 self.nonempty.remove(&index);
             } else {
                 self.nonempty.insert(index);
             }
         }
-        let insert = match data {
-            RecordedData::Input(
-                InputData::InsertText { data } | InputData::InsertCompositionText { data },
-            ) => Some(data.char_index),
+        let insert = match event {
+            Event::Input {
+                data: InputData::InsertText { data } | InputData::InsertCompositionText { data },
+                ..
+            } => Some(data.char_index),
             _ => None,
         };
         if matches!(
-            data,
-            RecordedData::Composition(CompositionData::Start { .. })
+            event,
+            Event::Composition {
+                data: CompositionData::Start { .. },
+                ..
+            }
         ) || insert == Some(0)
         {
             word.first_key = Some(word.first_key.map_or(stamp, |first| first.min(stamp)));
@@ -205,17 +204,7 @@ impl Live {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::wire::Event;
     use serde_json::{Value, json};
-    fn to_recorded(event: &Event) -> RecordedData {
-        match event {
-            Event::Input { data, .. } => RecordedData::Input(data.clone()),
-            Event::Keydown { data, .. } => RecordedData::Keydown(data.clone()),
-            Event::Keyup { data, .. } => RecordedData::Keyup(data.clone()),
-            Event::Timer { data, .. } => RecordedData::Timer(data.clone()),
-            Event::Composition { data, .. } => RecordedData::Composition(data.clone()),
-        }
-    }
     fn root() -> std::path::PathBuf {
         std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../packages/typing-fixtures")
     }
@@ -252,12 +241,7 @@ mod tests {
             for frame in reference["frames"].as_array().unwrap() {
                 let length = frame["length"].as_u64().unwrap() as usize;
                 for event in &log.events[cursor..length] {
-                    live.record(
-                        &to_recorded(event),
-                        event.test_ms(),
-                        &log.context.target_words,
-                        log.context.korean_status,
-                    );
+                    live.record(event, &log.context.target_words, log.context.korean_status);
                 }
                 cursor = length;
                 assert_eq!(
@@ -311,16 +295,13 @@ mod tests {
                     target_words: targets.clone(),
                     mode: "time".into(),
                     mode2: "0".into(),
-                    bailed_out: false,
-                    korean_status: false,
-                    custom_text_limit_mode: None,
-                    custom_text_limit_value: None,
+                    ..Default::default()
                 },
                 events: vec![],
             };
             for index in indices {
                 let event = &events[index];
-                live.record(&to_recorded(event), event.test_ms(), &targets, false);
+                live.record(event, &targets, false);
                 log.events.push(event.clone());
                 log.events
                     .sort_by(|a, b| a.test_ms().total_cmp(&b.test_ms()));
@@ -335,7 +316,7 @@ mod tests {
             }
             for _ in 0..10000 {
                 let event = &events[0];
-                live.record(&to_recorded(event), event.test_ms(), &targets, false);
+                live.record(event, &targets, false);
             }
             assert_eq!(live.words.len(), 2);
             assert_eq!(live.order.len(), 2);

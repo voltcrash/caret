@@ -127,58 +127,39 @@ impl InputData {
     }
 }
 
+fn opt_flag<S: SerializeMap>(map: &mut S, key: &str, value: Option<bool>) -> Result<(), S::Error> {
+    if let Some(v) = value {
+        map.serialize_entry(key, &v)?;
+    }
+    Ok(())
+}
+
 impl Serialize for InputData {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         let mut map = serializer.serialize_map(None)?;
+        let kind = match self {
+            Self::InsertText { .. } => "insertText",
+            Self::InsertCompositionText { .. } => "insertCompositionText",
+            Self::DeleteContentBackward { .. } => "deleteContentBackward",
+            Self::DeleteWordBackward { .. } => "deleteWordBackward",
+        };
+        map.serialize_entry("inputType", kind)?;
+        map.serialize_entry("wordIndex", &self.word_index())?;
+        map.serialize_entry("charIndex", &self.char_index())?;
+        map.serialize_entry("inputValue", self.input_value())?;
         match self {
             Self::InsertText { data } | Self::InsertCompositionText { data } => {
-                map.serialize_entry(
-                    "inputType",
-                    if matches!(self, Self::InsertText { .. }) {
-                        "insertText"
-                    } else {
-                        "insertCompositionText"
-                    },
-                )?;
-                map.serialize_entry("wordIndex", &data.word_index)?;
-                map.serialize_entry("charIndex", &data.char_index)?;
-                map.serialize_entry("inputValue", &data.input_value)?;
                 map.serialize_entry("data", &data.data)?;
                 map.serialize_entry("correct", &data.correct)?;
-                if let Some(v) = data.automatic {
-                    map.serialize_entry("automatic", &v)?;
-                }
-                if let Some(v) = data.is_composition_ending {
-                    map.serialize_entry("isCompositionEnding", &v)?;
-                }
-                if let Some(v) = data.input_stopped {
-                    map.serialize_entry("inputStopped", &v)?;
-                }
-                if let Some(v) = data.commits_word {
-                    map.serialize_entry("commitsWord", &v)?;
-                }
-                if let Some(v) = data.last_word {
-                    map.serialize_entry("lastWord", &v)?;
-                }
+                opt_flag(&mut map, "automatic", data.automatic)?;
+                opt_flag(&mut map, "isCompositionEnding", data.is_composition_ending)?;
+                opt_flag(&mut map, "inputStopped", data.input_stopped)?;
+                opt_flag(&mut map, "commitsWord", data.commits_word)?;
+                opt_flag(&mut map, "lastWord", data.last_word)?;
             }
             Self::DeleteContentBackward { data } | Self::DeleteWordBackward { data } => {
-                map.serialize_entry(
-                    "inputType",
-                    if matches!(self, Self::DeleteContentBackward { .. }) {
-                        "deleteContentBackward"
-                    } else {
-                        "deleteWordBackward"
-                    },
-                )?;
-                map.serialize_entry("wordIndex", &data.word_index)?;
-                map.serialize_entry("charIndex", &data.char_index)?;
-                map.serialize_entry("inputValue", &data.input_value)?;
-                if let Some(v) = data.automatic {
-                    map.serialize_entry("automatic", &v)?;
-                }
-                if let Some(v) = data.cleared_next_word {
-                    map.serialize_entry("clearedNextWord", &v)?;
-                }
+                opt_flag(&mut map, "automatic", data.automatic)?;
+                opt_flag(&mut map, "clearedNextWord", data.cleared_next_word)?;
             }
         }
         map.end()
@@ -333,6 +314,22 @@ pub enum Event {
 }
 
 impl Event {
+    pub(crate) fn rank(&self) -> u8 {
+        match self {
+            Self::Keyup { .. } => 0,
+            Self::Keydown { .. } => 1,
+            Self::Input { .. } => 2,
+            Self::Composition { .. } => 3,
+            Self::Timer { .. } => 4,
+        }
+    }
+
+    pub(crate) fn shifted(&self, origin: f64) -> Self {
+        let mut copy = self.clone();
+        *copy.test_ms_mut() = crate::round2(copy.test_ms() - origin);
+        copy
+    }
+
     pub fn test_ms(&self) -> f64 {
         match self {
             Self::Input { test_ms, .. }
@@ -372,36 +369,28 @@ impl Event {
 impl Serialize for Event {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         let mut s = serializer.serialize_struct("Event", 3)?;
+        let kind = match self {
+            Self::Input { .. } => "input",
+            Self::Keydown { .. } => "keydown",
+            Self::Keyup { .. } => "keyup",
+            Self::Timer { .. } => "timer",
+            Self::Composition { .. } => "composition",
+        };
+        s.serialize_field("type", kind)?;
+        s.serialize_field("testMs", &self.test_ms())?;
         match self {
-            Self::Input { test_ms, data } => {
-                s.serialize_field("type", "input")?;
-                s.serialize_field("testMs", test_ms)?;
-                s.serialize_field("data", data)?;
+            Self::Input { data, .. } => s.serialize_field("data", data)?,
+            Self::Keydown { data, .. } | Self::Keyup { data, .. } => {
+                s.serialize_field("data", data)?
             }
-            Self::Keydown { test_ms, data } => {
-                s.serialize_field("type", "keydown")?;
-                s.serialize_field("testMs", test_ms)?;
-                s.serialize_field("data", data)?;
-            }
-            Self::Keyup { test_ms, data } => {
-                s.serialize_field("type", "keyup")?;
-                s.serialize_field("testMs", test_ms)?;
-                s.serialize_field("data", data)?;
-            }
-            Self::Timer { test_ms, data } => {
-                s.serialize_field("type", "timer")?;
-                s.serialize_field("testMs", test_ms)?;
-                s.serialize_field("data", data)?;
-            }
-            Self::Composition { test_ms, data } => {
-                s.serialize_field("type", "composition")?;
-                s.serialize_field("testMs", test_ms)?;
-                s.serialize_field("data", data)?;
-            }
+            Self::Timer { data, .. } => s.serialize_field("data", data)?,
+            Self::Composition { data, .. } => s.serialize_field("data", data)?,
         }
         s.end()
     }
 }
+
+const INVALID_EVENT: &str = "Invalid event";
 
 #[inline(never)]
 fn parse_text_value(value: &Value) -> Result<Text, &'static str> {
@@ -410,13 +399,13 @@ fn parse_text_value(value: &Value) -> Result<Text, &'static str> {
         Value::Array(items) => {
             let mut units = Vec::with_capacity(items.len());
             for item in items {
-                let n = item.as_u64().ok_or("invalid utf16 unit")?;
-                let unit = u16::try_from(n).map_err(|_| "invalid utf16 unit")?;
+                let n = item.as_u64().ok_or(INVALID_EVENT)?;
+                let unit = u16::try_from(n).map_err(|_| INVALID_EVENT)?;
                 units.push(unit);
             }
             Ok(Text(units))
         }
-        _ => Err("invalid text"),
+        _ => Err(INVALID_EVENT),
     }
 }
 
@@ -425,17 +414,17 @@ fn opt_bool(obj: &serde_json::Map<String, Value>, key: &str) -> Result<Option<bo
     match obj.get(key) {
         None | Some(Value::Null) => Ok(None),
         Some(Value::Bool(v)) => Ok(Some(*v)),
-        _ => Err("invalid boolean field"),
+        _ => Err(INVALID_EVENT),
     }
 }
 
 #[inline(never)]
 pub(crate) fn parse_key_value(value: &Value) -> Result<KeyData, &'static str> {
-    let obj = value.as_object().ok_or("invalid key object")?;
+    let obj = value.as_object().ok_or(INVALID_EVENT)?;
     let code = obj
         .get("code")
         .and_then(Value::as_str)
-        .ok_or("missing key code")?
+        .ok_or(INVALID_EVENT)?
         .to_owned();
     Ok(KeyData {
         code,
@@ -449,34 +438,34 @@ pub(crate) fn parse_key_value(value: &Value) -> Result<KeyData, &'static str> {
 
 #[inline(never)]
 pub(crate) fn parse_timer_value(value: &Value) -> Result<TimerData, &'static str> {
-    let obj = value.as_object().ok_or("invalid timer object")?;
+    let obj = value.as_object().ok_or(INVALID_EVENT)?;
     let event = obj
         .get("event")
         .and_then(Value::as_str)
-        .ok_or("missing timer event")?;
+        .ok_or(INVALID_EVENT)?;
     let timer = obj
         .get("timer")
         .and_then(Value::as_f64)
-        .ok_or("missing timer value")?;
+        .ok_or(INVALID_EVENT)?;
     match event {
         "start" => Ok(TimerData::Start {
             timer,
             date: obj
                 .get("date")
                 .and_then(Value::as_f64)
-                .ok_or("missing timer date")?,
+                .ok_or(INVALID_EVENT)?,
         }),
         "end" => Ok(TimerData::End {
             timer,
             date: obj
                 .get("date")
                 .and_then(Value::as_f64)
-                .ok_or("missing timer date")?,
+                .ok_or(INVALID_EVENT)?,
         }),
         "step" => {
             let drift = match obj.get("drift") {
                 None | Some(Value::Null) => None,
-                Some(v) => Some(v.as_f64().ok_or("invalid timer drift")?),
+                Some(v) => Some(v.as_f64().ok_or(INVALID_EVENT)?),
             };
             Ok(TimerData::Step {
                 timer,
@@ -485,61 +474,61 @@ pub(crate) fn parse_timer_value(value: &Value) -> Result<TimerData, &'static str
                 catchup: opt_bool(obj, "catchup")?,
             })
         }
-        _ => Err("invalid timer event"),
+        _ => Err(INVALID_EVENT),
     }
 }
 
 #[inline(never)]
 pub(crate) fn parse_composition_value(value: &Value) -> Result<CompositionData, &'static str> {
-    let obj = value.as_object().ok_or("invalid composition object")?;
+    let obj = value.as_object().ok_or(INVALID_EVENT)?;
     let event = obj
         .get("event")
         .and_then(Value::as_str)
-        .ok_or("missing composition event")?;
+        .ok_or(INVALID_EVENT)?;
     let word_index = match obj.get("wordIndex") {
         None | Some(Value::Null) => 0,
-        Some(v) => v.as_u64().ok_or("invalid wordIndex")? as usize,
+        Some(v) => v.as_u64().ok_or(INVALID_EVENT)? as usize,
     };
     match event {
         "start" => Ok(CompositionData::Start { word_index }),
         "update" => Ok(CompositionData::Update {
             word_index,
-            data: parse_text_value(obj.get("data").ok_or("missing composition data")?)?,
+            data: parse_text_value(obj.get("data").ok_or(INVALID_EVENT)?)?,
         }),
         "end" => Ok(CompositionData::End {
             word_index,
-            data: parse_text_value(obj.get("data").ok_or("missing composition data")?)?,
+            data: parse_text_value(obj.get("data").ok_or(INVALID_EVENT)?)?,
         }),
-        _ => Err("invalid composition event"),
+        _ => Err(INVALID_EVENT),
     }
 }
 
 #[inline(never)]
 fn parse_input_value(value: &Value) -> Result<InputData, &'static str> {
-    let obj = value.as_object().ok_or("invalid input object")?;
+    let obj = value.as_object().ok_or(INVALID_EVENT)?;
     let kind = obj
         .get("inputType")
         .and_then(Value::as_str)
-        .ok_or("missing inputType")?;
+        .ok_or(INVALID_EVENT)?;
     let word_index = obj
         .get("wordIndex")
         .and_then(Value::as_u64)
-        .ok_or("missing wordIndex")? as usize;
+        .ok_or(INVALID_EVENT)? as usize;
     let char_index = obj
         .get("charIndex")
         .and_then(Value::as_u64)
-        .ok_or("missing charIndex")? as usize;
+        .ok_or(INVALID_EVENT)? as usize;
     match kind {
         "insertText" | "insertCompositionText" => {
             let insert = InsertData {
                 word_index,
                 char_index,
-                input_value: parse_text_value(obj.get("inputValue").ok_or("missing inputValue")?)?,
-                data: parse_text_value(obj.get("data").ok_or("missing data")?)?,
+                input_value: parse_text_value(obj.get("inputValue").ok_or(INVALID_EVENT)?)?,
+                data: parse_text_value(obj.get("data").ok_or(INVALID_EVENT)?)?,
                 correct: obj
                     .get("correct")
                     .and_then(Value::as_bool)
-                    .ok_or("missing correct")?,
+                    .ok_or(INVALID_EVENT)?,
                 automatic: opt_bool(obj, "automatic")?,
                 is_composition_ending: opt_bool(obj, "isCompositionEnding")?,
                 input_stopped: opt_bool(obj, "inputStopped")?,
@@ -570,7 +559,7 @@ fn parse_input_value(value: &Value) -> Result<InputData, &'static str> {
                 Ok(InputData::DeleteWordBackward { data: delete })
             }
         }
-        _ => Err("invalid inputType"),
+        _ => Err(INVALID_EVENT),
     }
 }
 
@@ -597,7 +586,7 @@ fn parse_event(kind: &str, test_ms: f64, raw: &Value) -> Result<Event, &'static 
             test_ms,
             data: parse_composition_value(raw)?,
         }),
-        _ => Err("unknown event type"),
+        _ => Err(INVALID_EVENT),
     }
 }
 

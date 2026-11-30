@@ -1,80 +1,26 @@
 //! Session event recording: ordered capture and event log materialization.
+//! Recorded events store their rounded capture timestamp in `test_ms` until
+//! materialized relative to `origin()`.
 use crate::{
     round2,
-    wire::{CompositionData, Event, InputData, KeyData, TimerData},
+    wire::{Event, InputData, TimerData},
 };
 use std::collections::BTreeMap;
-
-#[derive(Clone, Debug)]
-pub(crate) enum RecordedData {
-    Input(InputData),
-    Keydown(KeyData),
-    Keyup(KeyData),
-    Timer(TimerData),
-    Composition(CompositionData),
-}
-
-impl RecordedData {
-    /// Sort rank among events sharing a timestamp: releases before presses before input.
-    pub(crate) fn rank(&self) -> u8 {
-        match self {
-            Self::Keyup(_) => 0,
-            Self::Keydown(_) => 1,
-            Self::Input(_) => 2,
-            Self::Composition(_) => 3,
-            Self::Timer(_) => 4,
-        }
-    }
-}
-
-#[derive(Clone, Debug)]
-pub(crate) struct Recorded {
-    pub(crate) now: f64,
-    pub(crate) data: RecordedData,
-}
-
-impl Recorded {
-    /// The wire event, timed from the log's `origin`.
-    pub(crate) fn at(&self, origin: f64) -> Event {
-        let test_ms = round2(self.now - origin);
-        match &self.data {
-            RecordedData::Input(data) => Event::Input {
-                test_ms,
-                data: data.clone(),
-            },
-            RecordedData::Keydown(data) => Event::Keydown {
-                test_ms,
-                data: data.clone(),
-            },
-            RecordedData::Keyup(data) => Event::Keyup {
-                test_ms,
-                data: data.clone(),
-            },
-            RecordedData::Timer(data) => Event::Timer {
-                test_ms,
-                data: data.clone(),
-            },
-            RecordedData::Composition(data) => Event::Composition {
-                test_ms,
-                data: data.clone(),
-            },
-        }
-    }
-}
 
 /// A session's recorded events, with the ordering state the event log reports.
 #[derive(Default)]
 pub(crate) struct Recorder {
-    events: Vec<Recorded>,
+    events: Vec<Event>,
     last_order: Option<(f64, u8)>,
     reordered: bool,
 }
 
 impl Recorder {
-    /// Records an event at `now` (rounded), noting when it precedes the latest one.
-    pub(crate) fn push(&mut self, now: f64, data: RecordedData) {
-        let now = round2(now);
-        let order = (now, data.rank());
+    /// Records an event (rounding its timestamp), noting when it precedes the latest one.
+    pub(crate) fn push(&mut self, mut event: Event) {
+        let now = round2(event.test_ms());
+        *event.test_ms_mut() = now;
+        let order = (now, event.rank());
         if let Some(previous) = self.last_order {
             let comparison = order
                 .0
@@ -88,19 +34,27 @@ impl Recorder {
         } else {
             self.last_order = Some(order);
         }
-        self.events.push(Recorded { now, data });
+        self.events.push(event);
     }
 
     /// The log's time origin: the timer start, else the earliest event.
     pub(crate) fn origin(&self) -> f64 {
         self.events
             .iter()
-            .find(|e| matches!(e.data, RecordedData::Timer(TimerData::Start { .. })))
-            .map(|e| e.now)
+            .find(|e| {
+                matches!(
+                    e,
+                    Event::Timer {
+                        data: TimerData::Start { .. },
+                        ..
+                    }
+                )
+            })
+            .map(Event::test_ms)
             .unwrap_or_else(|| {
                 self.events
                     .iter()
-                    .map(|e| e.now)
+                    .map(Event::test_ms)
                     .reduce(f64::min)
                     .unwrap_or(0.0)
             })
@@ -112,37 +66,40 @@ impl Recorder {
             .get(count..)
             .unwrap_or_default()
             .iter()
-            .map(|event| event.at(origin))
+            .map(|event| event.shifted(origin))
             .collect()
     }
 
-    /// Every wire event in time order (ties by [`RecordedData::rank`]), timed from the origin.
+    /// Every wire event in time order (ties by [`Event::rank`]), timed from the origin.
     pub(crate) fn log_events(&self) -> Vec<Event> {
         let mut events = self.events.clone();
         events.sort_by(|a, b| {
-            a.now
-                .total_cmp(&b.now)
-                .then(a.data.rank().cmp(&b.data.rank()))
+            a.test_ms()
+                .total_cmp(&b.test_ms())
+                .then(a.rank().cmp(&b.rank()))
         });
         let origin = self.origin();
-        events.iter().map(|event| event.at(origin)).collect()
+        for event in &mut events {
+            *event.test_ms_mut() = round2(event.test_ms() - origin);
+        }
+        events
     }
 
     /// Mean press duration of matched keydown/keyup pairs; 80 ms without any.
     pub(crate) fn average_key_duration(&self) -> f64 {
         let mut down = BTreeMap::new();
         for event in &self.events {
-            if let RecordedData::Keydown(data) = &event.data {
-                down.insert(data.code.as_str(), event.now);
+            if let Event::Keydown { test_ms, data } = event {
+                down.insert(data.code.as_str(), *test_ms);
             }
         }
         let mut durations = vec![];
         for event in &self.events {
-            let RecordedData::Keyup(data) = &event.data else {
+            let Event::Keyup { test_ms, data } = event else {
                 continue;
             };
             if let Some(start) = down.remove(data.code.as_str()) {
-                let duration = event.now - start;
+                let duration = *test_ms - start;
                 if duration > 0.0 {
                     durations.push(duration);
                 }
@@ -155,18 +112,14 @@ impl Recorder {
         }
     }
 
-    pub(crate) fn events(&self) -> &[Recorded] {
+    pub(crate) fn events(&self) -> &[Event] {
         &self.events
     }
 
     /// Mark the latest delete event as having cleared the next word.
     pub(crate) fn mark_last_cleared_next_word(&mut self) {
-        if let Some(Recorded {
-            data:
-                RecordedData::Input(
-                    InputData::DeleteContentBackward { data }
-                    | InputData::DeleteWordBackward { data },
-                ),
+        if let Some(Event::Input {
+            data: InputData::DeleteContentBackward { data } | InputData::DeleteWordBackward { data },
             ..
         }) = self.events.last_mut()
         {
@@ -195,28 +148,43 @@ impl Recorder {
         let start = self
             .events
             .iter()
-            .find(|e| matches!(e.data, RecordedData::Timer(TimerData::Start { .. })))
-            .map(|e| e.now);
+            .find(|e| {
+                matches!(
+                    e,
+                    Event::Timer {
+                        data: TimerData::Start { .. },
+                        ..
+                    }
+                )
+            })
+            .map(Event::test_ms);
         let end = self
             .events
             .iter()
-            .find(|e| matches!(e.data, RecordedData::Timer(TimerData::End { .. })))
-            .map(|e| e.now);
+            .find(|e| {
+                matches!(
+                    e,
+                    Event::Timer {
+                        data: TimerData::End { .. },
+                        ..
+                    }
+                )
+            })
+            .map(Event::test_ms);
         let last_pre = self
             .events
             .iter()
             .enumerate()
             .filter(|(_, e)| {
-                matches!(e.data, RecordedData::Keydown(_))
-                    && start.is_some_and(|start| e.now < start)
+                matches!(e, Event::Keydown { .. }) && start.is_some_and(|start| e.test_ms() < start)
             })
             .map(|(i, _)| i)
             .next_back();
         let post_codes: Vec<String> = self
             .events
             .iter()
-            .filter_map(|e| match &e.data {
-                RecordedData::Keydown(data) if end.is_some_and(|end| e.now > end) => {
+            .filter_map(|e| match e {
+                Event::Keydown { test_ms, data } if end.is_some_and(|end| *test_ms > end) => {
                     Some(data.code.clone())
                 }
                 _ => None,
@@ -226,17 +194,18 @@ impl Recorder {
         self.retain(|e| {
             let current = index;
             index += 1;
+            let now = e.test_ms();
             if let Some(start) = start
-                && e.now < start
-                && (matches!(e.data, RecordedData::Keyup(_))
-                    || (matches!(e.data, RecordedData::Keydown(_)) && Some(current) != last_pre))
+                && now < start
+                && (matches!(e, Event::Keyup { .. })
+                    || (matches!(e, Event::Keydown { .. }) && Some(current) != last_pre))
             {
                 return false;
             }
             if let Some(end) = end
-                && e.now > end
-                && (matches!(e.data, RecordedData::Input(_) | RecordedData::Keydown(_))
-                    || matches!(&e.data, RecordedData::Keyup(data) if post_codes.contains(&data.code)))
+                && now > end
+                && (matches!(e, Event::Input { .. } | Event::Keydown { .. })
+                    || matches!(e, Event::Keyup { data, .. } if post_codes.contains(&data.code)))
             {
                 return false;
             }
@@ -245,12 +214,12 @@ impl Recorder {
     }
 
     /// Keeps the events `keep` accepts, then orders later events after the latest survivor.
-    fn retain(&mut self, keep: impl FnMut(&Recorded) -> bool) {
+    fn retain(&mut self, keep: impl FnMut(&Event) -> bool) {
         self.events.retain(keep);
         self.last_order = self
             .events
             .iter()
-            .map(|event| (event.now, event.data.rank()))
+            .map(|event| (event.test_ms(), event.rank()))
             .max_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
     }
 }
@@ -258,7 +227,10 @@ impl Recorder {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{Text, wire::DeleteData};
+    use crate::{
+        Text,
+        wire::{DeleteData, KeyData},
+    };
 
     fn key(code: &str) -> KeyData {
         KeyData {
@@ -271,25 +243,18 @@ mod tests {
         }
     }
 
-    fn dummy_input() -> RecordedData {
-        RecordedData::Input(InputData::DeleteContentBackward {
-            data: DeleteData {
-                word_index: 0,
-                char_index: 0,
-                input_value: Text::default(),
-                automatic: None,
-                cleared_next_word: None,
+    fn dummy_input(now: f64) -> Event {
+        Event::Input {
+            test_ms: now,
+            data: InputData::DeleteContentBackward {
+                data: DeleteData {
+                    word_index: 0,
+                    char_index: 0,
+                    input_value: Text::default(),
+                    automatic: None,
+                    cleared_next_word: None,
+                },
             },
-        })
-    }
-
-    fn kind_name(data: &RecordedData) -> &'static str {
-        match data {
-            RecordedData::Input(_) => "input",
-            RecordedData::Keydown(_) => "keydown",
-            RecordedData::Keyup(_) => "keyup",
-            RecordedData::Timer(_) => "timer",
-            RecordedData::Composition(_) => "composition",
         }
     }
 
@@ -307,35 +272,44 @@ mod tests {
         recorder
             .events()
             .iter()
-            .map(|event| (kind_name(&event.data), event.now))
+            .map(|event| (event_kind(event), event.test_ms()))
             .collect()
     }
 
     #[test]
     fn flags_events_older_than_the_latest_until_cleared() {
         let mut recorder = Recorder::default();
-        recorder.push(10.0, dummy_input());
+        recorder.push(dummy_input(10.0));
         // Same time, lower rank: a keydown sorts before the input it caused.
-        recorder.push(10.0, RecordedData::Keydown(key("KeyA")));
+        recorder.push(Event::Keydown {
+            test_ms: 10.0,
+            data: key("KeyA"),
+        });
         assert!(recorder.reordered());
         recorder.clear_reordered();
-        recorder.push(10.0, dummy_input());
+        recorder.push(dummy_input(10.0));
         assert!(!recorder.reordered());
     }
 
     #[test]
     fn times_wire_events_from_the_timer_start_in_rank_order() {
         let mut recorder = Recorder::default();
-        recorder.push(5.0, RecordedData::Keydown(key("KeyA")));
-        recorder.push(
-            10.0,
-            RecordedData::Timer(TimerData::Start {
+        recorder.push(Event::Keydown {
+            test_ms: 5.0,
+            data: key("KeyA"),
+        });
+        recorder.push(Event::Timer {
+            test_ms: 10.0,
+            data: TimerData::Start {
                 timer: 0.0,
                 date: 0.0,
-            }),
-        );
-        recorder.push(12.004, dummy_input());
-        recorder.push(12.0, RecordedData::Keyup(key("KeyA")));
+            },
+        });
+        recorder.push(dummy_input(12.004));
+        recorder.push(Event::Keyup {
+            test_ms: 12.0,
+            data: key("KeyA"),
+        });
         assert_eq!(recorder.origin(), 10.0);
         let log: Vec<_> = recorder
             .log_events()
@@ -358,38 +332,68 @@ mod tests {
     fn averages_matched_presses_with_a_default() {
         let mut recorder = Recorder::default();
         assert_eq!(recorder.average_key_duration(), 80.0);
-        recorder.push(0.0, RecordedData::Keydown(key("KeyA")));
-        recorder.push(40.0, RecordedData::Keyup(key("KeyA")));
-        recorder.push(50.0, RecordedData::Keydown(key("KeyB")));
-        recorder.push(110.0, RecordedData::Keyup(key("KeyB")));
+        recorder.push(Event::Keydown {
+            test_ms: 0.0,
+            data: key("KeyA"),
+        });
+        recorder.push(Event::Keyup {
+            test_ms: 40.0,
+            data: key("KeyA"),
+        });
+        recorder.push(Event::Keydown {
+            test_ms: 50.0,
+            data: key("KeyB"),
+        });
+        recorder.push(Event::Keyup {
+            test_ms: 110.0,
+            data: key("KeyB"),
+        });
         assert_eq!(recorder.average_key_duration(), 50.0);
     }
 
     #[test]
     fn trims_key_events_outside_the_timer() {
         let mut recorder = Recorder::default();
-        recorder.push(1.0, RecordedData::Keydown(key("KeyA")));
-        recorder.push(2.0, RecordedData::Keyup(key("KeyA")));
-        recorder.push(3.0, RecordedData::Keydown(key("KeyB")));
-        recorder.push(
-            4.0,
-            RecordedData::Timer(TimerData::Start {
+        recorder.push(Event::Keydown {
+            test_ms: 1.0,
+            data: key("KeyA"),
+        });
+        recorder.push(Event::Keyup {
+            test_ms: 2.0,
+            data: key("KeyA"),
+        });
+        recorder.push(Event::Keydown {
+            test_ms: 3.0,
+            data: key("KeyB"),
+        });
+        recorder.push(Event::Timer {
+            test_ms: 4.0,
+            data: TimerData::Start {
                 timer: 0.0,
                 date: 0.0,
-            }),
-        );
-        recorder.push(5.0, dummy_input());
-        recorder.push(
-            6.0,
-            RecordedData::Timer(TimerData::End {
+            },
+        });
+        recorder.push(dummy_input(5.0));
+        recorder.push(Event::Timer {
+            test_ms: 6.0,
+            data: TimerData::End {
                 timer: 0.0,
                 date: 0.0,
-            }),
-        );
-        recorder.push(7.0, RecordedData::Keyup(key("KeyB")));
-        recorder.push(8.0, RecordedData::Keydown(key("KeyC")));
-        recorder.push(8.0, dummy_input());
-        recorder.push(9.0, RecordedData::Keyup(key("KeyC")));
+            },
+        });
+        recorder.push(Event::Keyup {
+            test_ms: 7.0,
+            data: key("KeyB"),
+        });
+        recorder.push(Event::Keydown {
+            test_ms: 8.0,
+            data: key("KeyC"),
+        });
+        recorder.push(dummy_input(8.0));
+        recorder.push(Event::Keyup {
+            test_ms: 9.0,
+            data: key("KeyC"),
+        });
         recorder.trim_to_timer();
         assert_eq!(
             kinds(&recorder),
@@ -402,7 +406,10 @@ mod tests {
             ]
         );
         // Later events order after the latest survivor, not the trimmed ones.
-        recorder.push(8.0, RecordedData::Keyup(key("KeyD")));
+        recorder.push(Event::Keyup {
+            test_ms: 8.0,
+            data: key("KeyD"),
+        });
         assert!(!recorder.reordered());
     }
 }

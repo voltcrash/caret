@@ -1,10 +1,8 @@
 use super::{Checkpoint, ContentState, DeferredInput, InsertionLayout, Preflight, Session};
 use crate::{
-    Text,
-    recorder::RecordedData,
-    round2,
+    Text, round2,
     text::{delete_word, is_space, normalize},
-    wire::{CompositionData, DeleteData, InputData, InsertData, KeyData, TimerData},
+    wire::{CompositionData, DeleteData, Event, InputData, InsertData, KeyData, TimerData},
 };
 use serde_json::Value;
 
@@ -219,20 +217,23 @@ impl Session {
         let stopped = decision.stopped;
         let advance = decision.advance;
         self.start(now, date);
-        let data = RecordedData::Input(InputData::InsertText {
-            data: InsertData {
-                word_index: self.index,
-                char_index: input.len(),
-                input_value: next.clone(),
-                data: Text(vec![unit]),
-                correct,
-                automatic: automatic.then_some(true),
-                is_composition_ending: composition.then_some(true),
-                input_stopped: stopped.then_some(true),
-                commits_word: advance.then_some(true),
-                last_word: (self.index + 1 == self.words.len()).then_some(true),
+        let event = Event::Input {
+            test_ms: now,
+            data: InputData::InsertText {
+                data: InsertData {
+                    word_index: self.index,
+                    char_index: input.len(),
+                    input_value: next.clone(),
+                    data: Text(vec![unit]),
+                    correct,
+                    automatic: automatic.then_some(true),
+                    is_composition_ending: composition.then_some(true),
+                    input_stopped: stopped.then_some(true),
+                    commits_word: advance.then_some(true),
+                    last_word: (self.index + 1 == self.words.len()).then_some(true),
+                },
             },
-        });
+        };
         self.input
             .resize(self.input.len().max(self.index + 1), Text::default());
         if advance {
@@ -241,7 +242,7 @@ impl Session {
         }
         self.input[self.index] = next;
         let previous = self.live.last_input_at();
-        self.record(now, data);
+        self.record(event);
         let learner = self
             .generator
             .as_mut()
@@ -386,7 +387,10 @@ impl Session {
         } else {
             InputData::DeleteContentBackward { data: delete }
         };
-        self.record(now, RecordedData::Input(input));
+        self.record(Event::Input {
+            test_ms: now,
+            data: input,
+        });
         self.input
             .resize(self.input.len().max(self.index + 1), Text::default());
         self.input[self.index] = next;
@@ -555,7 +559,10 @@ impl Session {
                 slow_timer: self.drift.slow_timer().then_some(true),
                 catchup: (self.ticks < due).then_some(true),
             };
-            self.record(now, RecordedData::Timer(step));
+            self.record(Event::Timer {
+                test_ms: now,
+                data: step,
+            });
             if self.ticks == due
                 && (self.config.min_wpm == "custom" || self.config.min_acc == "custom")
             {
@@ -642,7 +649,10 @@ impl Session {
         if down {
             if let Some(index) = self.pressed.iter().position(|(k, _)| k == &data.code) {
                 self.pressed.remove(index);
-                self.record(now, RecordedData::Keyup(data.clone()));
+                self.record(Event::Keyup {
+                    test_ms: now,
+                    data: data.clone(),
+                });
             }
             if data.code == "NoCode" {
                 key = format!("NoCode{}", self.no_code_index);
@@ -666,14 +676,11 @@ impl Session {
             self.pressed.remove(index);
         }
         data.code = key;
-        self.record(
-            now,
-            if down {
-                RecordedData::Keydown(data)
-            } else {
-                RecordedData::Keyup(data)
-            },
-        );
+        self.record(if down {
+            Event::Keydown { test_ms: now, data }
+        } else {
+            Event::Keyup { test_ms: now, data }
+        });
     }
 
     pub(super) fn observe(
@@ -704,11 +711,17 @@ impl Session {
                     CompositionData::Update { .. } => {}
                 }
                 comp.set_word_index(self.index);
-                self.record(now, RecordedData::Composition(comp));
+                self.record(Event::Composition {
+                    test_ms: now,
+                    data: comp,
+                });
             }
             "timer" => {
                 let timer = crate::wire::parse_timer_value(&data)?;
-                self.record(now, RecordedData::Timer(timer));
+                self.record(Event::Timer {
+                    test_ms: now,
+                    data: timer,
+                });
             }
             _ => return Err("Unsupported observation type".into()),
         }
@@ -734,8 +747,7 @@ impl Session {
         self.recorder.trim_to_timer();
         self.live = crate::live::Live::default();
         for event in self.recorder.events() {
-            self.live
-                .record(&event.data, event.now, &self.words, self.korean);
+            self.live.record(event, &self.words, self.korean);
         }
     }
 }
