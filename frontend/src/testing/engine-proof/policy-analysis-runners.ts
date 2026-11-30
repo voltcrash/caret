@@ -1,5 +1,6 @@
 import type {
   BrowserSession,
+  Config,
   Cursor,
   Log,
   PolicyQuery,
@@ -14,13 +15,13 @@ export async function runPoliciesProof(
 ): Promise<string | undefined> {
   const input = JSON.parse(fixture) as {
     quick: {
-      mode: string;
+      mode: Config["mode"];
       words: number;
       time: number;
       limit: { mode: string; value: number };
       customIsLong: boolean;
     }[];
-    quotes: { mode: string; repeatQuotes: string }[];
+    quotes: { mode: Config["mode"]; repeatQuotes: Config["repeatQuotes"] }[];
     quotePreparation: Prepare;
   };
   const { loadEngine } = await import("@caret/typing-engine/browser.client");

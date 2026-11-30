@@ -1,11 +1,11 @@
 use caret_tui::engine::EngineHost;
-use typing_engine::{Config, Text, generation::Language};
+use typing_engine::{Config, Mode, Text, generation::Language};
 
 #[test]
 fn native_host_preserves_input_clocks_repeat_targets_and_missing_keyboard_data() {
     let mut host = EngineHost::new(
         Config {
-            mode: "words".into(),
+            mode: Mode::Words,
             words: 2,
             ..Default::default()
         },

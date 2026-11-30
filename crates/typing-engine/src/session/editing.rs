@@ -38,7 +38,7 @@ impl Session {
             && observation.data.len() == 1
             && !self.config.blind_mode
             && !self.config.hide_extra_letters
-            && !self.config.delete_on_error.contains("hard")
+            && !self.config.delete_on_error.is_hard()
             && input.len() >= display_length
             && !crate::input::should_advance(&self.config, &observation)
             && self.config.mode != "zen";
@@ -408,7 +408,7 @@ impl Session {
 
     fn delete_error(&mut self, now: f64) {
         let input = self.current();
-        let whole = self.config.delete_on_error.starts_with("word");
+        let whole = self.config.delete_on_error.is_word();
         let kind = if whole {
             "deleteWordBackward"
         } else {
@@ -431,7 +431,7 @@ impl Session {
                 );
             }
         }
-        if self.config.delete_on_error.contains("hard")
+        if self.config.delete_on_error.is_hard()
             && input.len() <= 1
             && self.index > self.earliest_visible_word
         {

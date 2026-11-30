@@ -185,7 +185,7 @@ impl EngineHost {
 pub fn smoke() -> Result<()> {
     let mut host = EngineHost::new(
         Config {
-            mode: "words".into(),
+            mode: typing_engine::Mode::Words,
             words: 2,
             ..Default::default()
         },
@@ -220,9 +220,9 @@ pub fn smoke() -> Result<()> {
     }) {
         return Err("Smoke inserted unobserved keyboard telemetry".into());
     }
-    let modes = ["time", "words", "quote", "custom", "zen"];
-    for mode in modes {
-        let custom = if mode == "custom" {
+    let modes = typing_engine::Mode::ALL;
+    for &mode in modes {
+        let custom = if mode == typing_engine::Mode::Custom {
             Some(crate::options::custom_text_auto(
                 "alpha beta",
                 "repeat",
@@ -234,7 +234,7 @@ pub fn smoke() -> Result<()> {
         };
         let mut host = EngineHost::offline(
             Config {
-                mode: mode.into(),
+                mode,
                 words: 2,
                 time: 1.0,
                 ..Default::default()
@@ -243,13 +243,13 @@ pub fn smoke() -> Result<()> {
             custom,
             42,
         )?;
-        if mode == "zen" {
+        if mode == typing_engine::Mode::Zen {
             host.insert("alpha ", 100.0, 1000.0)?;
             host.command(Command::Bailout {
                 now: 1100.0,
                 date: 2000.0,
             })?;
-        } else if mode == "time" {
+        } else if mode == typing_engine::Mode::Time {
             let word = host.words[0].display_lossy();
             host.insert(&word, 100.0, 1000.0)?;
             host.command(Command::Advance {

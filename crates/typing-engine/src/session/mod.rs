@@ -3,7 +3,10 @@ mod drift;
 mod editing;
 mod types;
 
-pub use config::Config;
+pub use config::{
+    ConfidenceMode, Config, DeleteOnError, Difficulty, MinBurst, MinThreshold, Mode, RepeatQuotes,
+    StopOnError,
+};
 use drift::DriftTracker;
 pub(crate) use types::Retained;
 use types::{Checkpoint, ContentState, DeferredInput, RunState};
@@ -731,7 +734,7 @@ impl Session {
             events: self.recorder.log_events(),
             context: crate::stats::Context {
                 target_words: self.words.clone(),
-                mode: self.config.mode.clone(),
+                mode: self.config.mode.as_str().into(),
                 mode2,
                 korean_status: self.korean,
                 bailed_out: self.bailed_out,
@@ -739,9 +742,9 @@ impl Session {
                 punctuation: Some(self.config.punctuation),
                 numbers: Some(self.config.numbers),
                 funbox: Some(self.config.funbox.clone()),
-                difficulty: Some(self.config.difficulty.clone()),
+                difficulty: Some(self.config.difficulty.as_str().into()),
                 language: Some(language),
-                stop_on_letter: Some(self.config.stop_on_error == "letter"),
+                stop_on_letter: Some(self.config.stop_on_error == StopOnError::Letter),
                 custom_text_limit_mode: self.custom_limit.as_ref().map(|l| l.mode.clone()),
                 custom_text_limit_value: self.custom_limit.as_ref().map(|l| l.value),
             },

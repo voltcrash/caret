@@ -32,7 +32,10 @@ pub mod verification;
 pub mod weak_spot;
 pub mod wire;
 
-pub use session::{Command, Config, Session};
+pub use session::{
+    Command, ConfidenceMode, Config, DeleteOnError, Difficulty, MinBurst, MinThreshold, Mode,
+    RepeatQuotes, Session, StopOnError,
+};
 pub use text::Text;
 
 pub const BINDING_VERSION: u32 = 1;

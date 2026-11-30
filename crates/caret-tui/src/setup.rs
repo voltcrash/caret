@@ -96,11 +96,7 @@ impl Setup {
     pub fn adjust(&mut self, direction: i32) {
         let c = &mut self.config;
         match self.selected {
-            0 => cycle(
-                &mut c.mode,
-                &["time", "words", "quote", "custom", "zen"],
-                direction,
-            ),
+            0 => cycle_copy(&mut c.mode, typing_engine::Mode::ALL, direction),
             1 => {
                 c.words =
                     (i64::from(c.words) + i64::from(direction) * 10).clamp(0, 1_000_000) as u32
@@ -108,18 +104,22 @@ impl Setup {
             2 => c.time = (c.time + f64::from(direction) * 15.0).clamp(0.0, 1_000_000.0),
             3 => c.punctuation = !c.punctuation,
             4 => c.numbers = !c.numbers,
-            5 => cycle(
-                &mut c.difficulty,
-                &["normal", "expert", "master"],
+            5 => cycle_copy(&mut c.difficulty, typing_engine::Difficulty::ALL, direction),
+            6 => cycle_copy(
+                &mut c.stop_on_error,
+                typing_engine::StopOnError::ALL,
                 direction,
             ),
-            6 => cycle(&mut c.stop_on_error, &["off", "word", "letter"], direction),
-            7 => cycle(
+            7 => cycle_copy(
                 &mut c.delete_on_error,
-                &["off", "word", "letter", "word_hard", "letter_hard"],
+                typing_engine::DeleteOnError::ALL,
                 direction,
             ),
-            8 => cycle(&mut c.confidence_mode, &["off", "on", "max"], direction),
+            8 => cycle_copy(
+                &mut c.confidence_mode,
+                typing_engine::ConfidenceMode::ALL,
+                direction,
+            ),
             9 => c.freedom_mode = !c.freedom_mode,
             10 => c.strict_space = !c.strict_space,
             11 => c.quote_length = vec![(c.quote_length[0] + direction).rem_euclid(4)],
@@ -157,7 +157,7 @@ impl Setup {
             pick(
                 "mode",
                 &["time", "words", "quote", "custom", "zen"],
-                &c.mode,
+                c.mode.as_str(),
             )
             .section("test"),
             Row::value(
@@ -178,18 +178,27 @@ impl Setup {
             ),
             toggle("punctuation", c.punctuation),
             toggle("numbers", c.numbers),
-            pick("difficulty", &["normal", "expert", "master"], &c.difficulty).section("behavior"),
+            pick(
+                "difficulty",
+                &["normal", "expert", "master"],
+                c.difficulty.as_str(),
+            )
+            .section("behavior"),
             pick(
                 "stop on error",
                 &["off", "word", "letter"],
-                &c.stop_on_error,
+                c.stop_on_error.as_str(),
             ),
             pick(
                 "delete on error",
                 &["off", "word", "letter", "word_hard", "letter_hard"],
-                &c.delete_on_error,
+                c.delete_on_error.as_str(),
             ),
-            pick("confidence mode", &["off", "on", "max"], &c.confidence_mode),
+            pick(
+                "confidence mode",
+                &["off", "on", "max"],
+                c.confidence_mode.as_str(),
+            ),
             toggle("freedom mode", c.freedom_mode),
             toggle("strict space", c.strict_space),
             Row::choice(
@@ -222,4 +231,12 @@ impl Setup {
     pub fn cycle_limit(&mut self) {
         cycle(&mut self.limit, &["section", "word", "time"], 1);
     }
+}
+
+fn cycle_copy<T: Copy + PartialEq>(value: &mut T, choices: &[T], direction: i32) {
+    let index = choices
+        .iter()
+        .position(|choice| choice == value)
+        .unwrap_or(0) as i32;
+    *value = choices[(index + direction).rem_euclid(choices.len() as i32) as usize];
 }

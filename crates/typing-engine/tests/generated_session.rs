@@ -1,5 +1,5 @@
 use typing_engine::{
-    Command, Config, Session, Text,
+    Command, Config, Mode, Session, Text,
     generation::{CustomLimit, CustomText, Generator, Language},
     random::Random,
 };
@@ -35,7 +35,7 @@ fn insert(session: &mut Session, data: Text, now: f64) -> typing_engine::session
 #[test]
 fn finite_session_generates_past_initial_window_and_finishes_on_final_bare_word() {
     let config = Config {
-        mode: "words".into(),
+        mode: Mode::Words,
         words: 150,
         ..Config::default()
     };
@@ -65,7 +65,7 @@ fn finite_session_generates_past_initial_window_and_finishes_on_final_bare_word(
 #[test]
 fn plus_zero_refills_before_deciding_completion() {
     let config = Config {
-        mode: "words".into(),
+        mode: Mode::Words,
         words: 3,
         funbox: vec!["plus_zero".into()],
         ..Config::default()
@@ -97,7 +97,7 @@ fn custom_time_and_infinite_limits_do_not_finish_at_prepared_content_end() {
         let mut session = Session::from_generator(
             generator(
                 Config {
-                    mode: "custom".into(),
+                    mode: Mode::Custom,
                     ..Config::default()
                 },
                 Some(custom),
@@ -126,7 +126,7 @@ fn custom_time_and_infinite_limits_do_not_finish_at_prepared_content_end() {
 fn log_deltas_signal_rebasing_and_finalize_invalidation() {
     let mut session = Session::new(
         Config {
-            mode: "words".into(),
+            mode: Mode::Words,
             words: 1,
             ..Config::default()
         },
@@ -161,8 +161,11 @@ fn log_deltas_signal_rebasing_and_finalize_invalidation() {
 fn invalid_configuration_and_overdue_work_leave_session_unchanged() {
     let mut session = Session::new(Config::default(), vec![Text::from("word ")]).unwrap();
     let snapshot = serde_json::to_value(session.snapshot()).unwrap();
+    assert!(
+        serde_json::from_value::<Config>(serde_json::json!({"difficulty": "unknown"})).is_err()
+    );
     let config = Config {
-        difficulty: "unknown".into(),
+        time: -1.0,
         ..Config::default()
     };
     assert!(
@@ -216,7 +219,7 @@ fn prepared_content_flags_include_tabs_and_newlines_beyond_initial_window() {
     let mut session = Session::from_generator(
         generator(
             Config {
-                mode: "custom".into(),
+                mode: Mode::Custom,
                 ..Config::default()
             },
             Some(custom),
@@ -240,7 +243,7 @@ fn prepared_content_flags_include_tabs_and_newlines_beyond_initial_window() {
 fn timestamp_ties_and_delayed_inputs_signal_sorted_log_invalidation() {
     let mut session = Session::new(
         Config {
-            mode: "time".into(),
+            mode: Mode::Time,
             time: 0.0,
             ..Config::default()
         },
@@ -262,7 +265,7 @@ fn timestamp_ties_and_delayed_inputs_signal_sorted_log_invalidation() {
 #[test]
 fn attached_zen_generation_never_refills_targets_or_changes_headless_input_contract() {
     let config = Config {
-        mode: "zen".into(),
+        mode: Mode::Zen,
         ..Config::default()
     };
     let mut prepared = Session::from_generator(generator(config.clone(), None), false).unwrap();

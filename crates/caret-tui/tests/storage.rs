@@ -5,7 +5,7 @@ use caret_tui::{
     storage::{self, Paths, Store},
 };
 use serde_json::{Value, json};
-use typing_engine::Config;
+use typing_engine::{Config, Mode};
 
 fn paths(root: &std::path::Path) -> Paths {
     Paths {
@@ -16,7 +16,7 @@ fn paths(root: &std::path::Path) -> Paths {
 fn finished() -> EngineHost {
     let mut host = EngineHost::offline(
         Config {
-            mode: "words".into(),
+            mode: Mode::Words,
             words: 10,
             ..Default::default()
         },

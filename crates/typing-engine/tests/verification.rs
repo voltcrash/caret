@@ -317,9 +317,9 @@ fn v2_logs_bind_result_modifiers_and_require_them() {
         typing_engine::Config {
             punctuation: true,
             numbers: true,
-            difficulty: "expert".into(),
+            difficulty: typing_engine::Difficulty::Expert,
             language: "english_1k".into(),
-            stop_on_error: "letter".into(),
+            stop_on_error: typing_engine::StopOnError::Letter,
             ..typing_engine::Config::default()
         },
         vec![Text::from("hello")],

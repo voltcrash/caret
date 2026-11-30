@@ -8,7 +8,7 @@ use caret_tui::{
     ui::{Screen, View, draw},
 };
 use ratatui::{Terminal, backend::TestBackend, buffer::Buffer};
-use typing_engine::Config;
+use typing_engine::{Config, Mode};
 
 struct Fixture {
     _temp: tempfile::TempDir,
@@ -95,7 +95,7 @@ fn header_shows_logo_theme_and_nav_until_typing_starts() {
 #[test]
 fn idle_test_shows_config_bar_with_active_mode_and_untyped_words() {
     let fixture = fixture(Config {
-        mode: "words".into(),
+        mode: Mode::Words,
         words: 25,
         ..Default::default()
     });
@@ -116,7 +116,7 @@ fn idle_test_shows_config_bar_with_active_mode_and_untyped_words() {
 #[test]
 fn active_test_hides_config_and_counts_words_in_main_color() {
     let mut fixture = fixture(Config {
-        mode: "words".into(),
+        mode: Mode::Words,
         words: 25,
         ..Default::default()
     });
@@ -134,7 +134,7 @@ fn active_test_hides_config_and_counts_words_in_main_color() {
 #[test]
 fn result_shows_big_wpm_acc_chart_and_stat_groups() {
     let mut fixture = fixture(Config {
-        mode: "words".into(),
+        mode: Mode::Words,
         words: 10,
         ..Default::default()
     });
@@ -190,7 +190,7 @@ fn settings_render_button_groups_with_active_choice_in_main() {
 #[test]
 fn history_lists_saved_results_in_a_table_with_pb_crown() {
     let mut fixture = fixture(Config {
-        mode: "words".into(),
+        mode: Mode::Words,
         words: 10,
         ..Default::default()
     });
@@ -267,7 +267,7 @@ fn tiny_terminals_get_a_centred_resize_notice() {
 #[test]
 fn every_screen_fits_the_minimum_terminal() {
     let mut fixture = fixture(Config {
-        mode: "words".into(),
+        mode: Mode::Words,
         words: 10,
         ..Default::default()
     });

@@ -6,12 +6,12 @@ use caret_tui::{
     replay::Replay,
     storage::{Paths, Settings, Store},
 };
-use typing_engine::{Config, replay::Cursor};
+use typing_engine::{Config, Mode, replay::Cursor};
 
 fn finished() -> EngineHost {
     let mut host = EngineHost::offline(
         Config {
-            mode: "words".into(),
+            mode: Mode::Words,
             words: 10,
             ..Default::default()
         },

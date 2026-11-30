@@ -215,9 +215,9 @@ impl Content {
 mod tests {
     use super::*;
 
-    fn sample_prepare(mode: &str) -> Prepare {
+    fn sample_prepare(mode: crate::Mode) -> Prepare {
         let config = GenerationConfig {
-            mode: mode.into(),
+            mode,
             words: 5,
             ..GenerationConfig::default()
         };
@@ -254,7 +254,7 @@ mod tests {
     #[test]
     fn preview_preserves_cached_output_while_mutable_generator_invalidates_it() {
         let mut content = Content::default();
-        content.prepare(sample_prepare("words")).unwrap();
+        content.prepare(sample_prepare(crate::Mode::Words)).unwrap();
 
         let generated = content.generate(false).unwrap();
         let preview = content.preview(7).unwrap();
@@ -290,14 +290,14 @@ mod tests {
     #[test]
     fn prepare_increments_generation_and_recycles_session_learning() {
         let mut content = Content::default();
-        content.prepare(sample_prepare("words")).unwrap();
+        content.prepare(sample_prepare(crate::Mode::Words)).unwrap();
         assert_eq!(content.prepared_generator().unwrap().prepared_generation, 0);
 
         let session = content.start_session(false).unwrap();
         content.recycle_session(session);
         assert!(content.prepared_generator().is_err());
 
-        content.prepare(sample_prepare("words")).unwrap();
+        content.prepare(sample_prepare(crate::Mode::Words)).unwrap();
         assert_eq!(content.prepared_generator().unwrap().prepared_generation, 1);
         assert!(!content.prepared_generator().unwrap().previous.is_empty());
     }
@@ -306,7 +306,7 @@ mod tests {
     fn prepare_repeating_quote_requires_previous_quote() {
         let mut content = Content::default();
         let error = content
-            .prepare_repeating(sample_prepare("quote"), true)
+            .prepare_repeating(sample_prepare(crate::Mode::Quote), true)
             .unwrap_err();
         assert_eq!(error.message, "Missing previous quote");
     }

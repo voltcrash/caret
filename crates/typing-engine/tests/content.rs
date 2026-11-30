@@ -165,12 +165,12 @@ fn section_requests_are_owned_bounded_and_cancelled_by_generation() {
 
 fn section_generator(prefetch: Vec<Source>) -> typing_engine::generation::Generator {
     use typing_engine::{
-        Config,
+        Config, Mode,
         generation::{Assets, Generator, Language},
         random::Random,
     };
     let config = Config {
-        mode: "words".into(),
+        mode: Mode::Words,
         words: 12,
         punctuation: true,
         funbox: vec!["poetry".into()],
@@ -233,7 +233,7 @@ fn deferred_initial_generation_resumes_without_repeating_words_or_random_draws()
 #[test]
 fn content_retains_initial_generator_while_session_creation_waits() {
     use typing_engine::{
-        Config,
+        Config, Mode,
         generation::{Content, Language, Prepare},
         random::Random,
     };
@@ -241,7 +241,7 @@ fn content_retains_initial_generator_while_session_creation_waits() {
     content
         .prepare(Prepare {
             config: Config {
-                mode: "words".into(),
+                mode: Mode::Words,
                 words: 2,
                 funbox: vec!["poetry".into()],
                 ..Config::default()
@@ -279,17 +279,17 @@ fn content_retains_initial_generator_while_session_creation_waits() {
     );
 }
 
-fn running_section_session(difficulty: &str) -> typing_engine::Session {
+fn running_section_session(difficulty: typing_engine::Difficulty) -> typing_engine::Session {
     use typing_engine::{
-        Config,
+        Config, Mode,
         generation::{Assets, Generator, Language},
         random::Random,
     };
     let generator = Generator::with_assets(
         Config {
-            mode: "time".into(),
+            mode: Mode::Time,
             time: 0.0,
-            difficulty: difficulty.into(),
+            difficulty,
             funbox: vec!["poetry".into()],
             ..Config::default()
         },
@@ -317,7 +317,7 @@ fn commit(
 }
 #[test]
 fn active_session_prefetches_then_preserves_a_committed_batch_until_reply() {
-    let mut session = running_section_session("normal");
+    let mut session = running_section_session(typing_engine::Difficulty::Normal);
     let first = commit(&mut session, "one ", 0.0);
     let request = first.content_request.unwrap();
     assert!(!first.awaiting_content);
@@ -362,7 +362,7 @@ fn active_session_prefetches_then_preserves_a_committed_batch_until_reply() {
 fn reset_and_timeout_cancel_pending_reply_and_remaining_committed_units() {
     use typing_engine::Command;
     for reset in [false, true] {
-        let mut session = running_section_session("normal");
+        let mut session = running_section_session(typing_engine::Difficulty::Normal);
         let waiting = commit(&mut session, &"one ".repeat(101), 0.0);
         assert!(waiting.awaiting_content);
         let request = waiting.content_request.unwrap();
@@ -371,7 +371,7 @@ fn reset_and_timeout_cancel_pending_reply_and_remaining_committed_units() {
                 .apply(Command::Configure {
                     now: 0.0,
                     config: Box::new(typing_engine::Config {
-                        mode: "time".into(),
+                        mode: typing_engine::Mode::Time,
                         time: 1.0,
                         funbox: vec!["poetry".into()],
                         ..typing_engine::Config::default()
@@ -407,7 +407,7 @@ fn reset_and_timeout_cancel_pending_reply_and_remaining_committed_units() {
 #[test]
 fn failure_after_await_uses_reply_time_without_retiming_captured_input() {
     use typing_engine::Command;
-    let mut session = running_section_session("master");
+    let mut session = running_section_session(typing_engine::Difficulty::Master);
     for index in 0..99 {
         commit(&mut session, "one ", index as f64 * 100.0);
     }
@@ -536,7 +536,7 @@ fn initial_source_failure_matches_frozen_recovery_and_requires_reprepare() {
 fn active_source_failure_preserves_captured_input_and_never_scores_an_io_failure() {
     use typing_engine::{Command, error::ErrorCode};
     for exhausted in [false, true] {
-        let mut session = running_section_session("normal");
+        let mut session = running_section_session(typing_engine::Difficulty::Normal);
         let batch = if exhausted {
             "one ".repeat(101)
         } else {

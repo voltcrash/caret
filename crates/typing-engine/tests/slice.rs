@@ -1,6 +1,6 @@
 use serde::Deserialize;
 use serde_json::{Value, json};
-use typing_engine::{Command, Config, Session, Text};
+use typing_engine::{Command, Config, Mode, Session, Text};
 
 #[derive(Deserialize)]
 struct Fixture {
@@ -87,7 +87,10 @@ fn finite_slice_matches_frozen_intermediate_oracle() {
             assert_eq!(log["context"]["punctuation"], fixture.config.punctuation);
             assert_eq!(log["context"]["numbers"], fixture.config.numbers);
             assert_eq!(log["context"]["funbox"], json!(fixture.config.funbox));
-            assert_eq!(log["context"]["difficulty"], fixture.config.difficulty);
+            assert_eq!(
+                log["context"]["difficulty"],
+                fixture.config.difficulty.as_str()
+            );
             assert_eq!(log["context"]["language"], expected_language);
             assert_eq!(
                 log["context"]["stopOnLetter"],
@@ -120,7 +123,7 @@ fn finite_slice_matches_frozen_intermediate_oracle() {
 #[test]
 fn independent_sessions_reset_without_cross_contamination() {
     let config = Config {
-        mode: "words".into(),
+        mode: Mode::Words,
         words: 1,
         ..Config::default()
     };

@@ -1,5 +1,5 @@
 use serde_json::json;
-use typing_engine::{Config, Session, Text};
+use typing_engine::{Config, Difficulty, Mode, Session, Text};
 fn command(
     session: &mut Session,
     value: serde_json::Value,
@@ -9,7 +9,7 @@ fn command(
 fn session() -> Session {
     let mut session = Session::new(
         Config {
-            mode: "words".into(),
+            mode: Mode::Words,
             words: 1,
             ..Config::default()
         },
@@ -101,10 +101,10 @@ fn failure_and_timer_completion_keep_their_engine_reason_until_acknowledged() {
     for timed in [false, true] {
         let mut session = Session::new(
             Config {
-                mode: if timed { "time" } else { "words" }.into(),
+                mode: if timed { Mode::Time } else { Mode::Words },
                 time: 1.0,
                 words: 1,
-                difficulty: "master".into(),
+                difficulty: Difficulty::Master,
                 ..Config::default()
             },
             vec![Text::from("a")],

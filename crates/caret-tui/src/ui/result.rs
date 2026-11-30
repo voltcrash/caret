@@ -23,7 +23,10 @@ fn test_type(config: &typing_engine::Config) -> Vec<Line<'static>> {
     let extras: Vec<_> = [
         (config.punctuation, "punctuation".to_string()),
         (config.numbers, "numbers".to_string()),
-        (config.difficulty != "normal", config.difficulty.clone()),
+        (
+            config.difficulty != typing_engine::Difficulty::Normal,
+            config.difficulty.as_str().to_string(),
+        ),
     ]
     .into_iter()
     .filter_map(|(on, label)| on.then_some(label))

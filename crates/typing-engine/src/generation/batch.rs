@@ -248,9 +248,9 @@ mod tests {
         }
     }
 
-    fn generate(mode: &str, custom: Option<CustomText>, assets: &mut Assets) -> Vec<String> {
+    fn generate(mode: crate::Mode, custom: Option<CustomText>, assets: &mut Assets) -> Vec<String> {
         let config = GenerationConfig {
-            mode: mode.into(),
+            mode,
             words: 8,
             quote_length: vec![0],
             ..GenerationConfig::default()
@@ -267,17 +267,17 @@ mod tests {
     fn seeded_generation_snapshots() {
         let mut assets = Assets::default();
         assert_eq!(
-            generate("words", None, &mut assets),
+            generate(crate::Mode::Words, None, &mut assets),
             vec![
                 "delta ", "gamma ", "zeta ", "epsilon ", "beta ", "delta ", "zeta ", "gamma "
             ]
         );
         assert_eq!(
-            generate("custom", Some(custom("shuffle")), &mut assets),
+            generate(crate::Mode::Custom, Some(custom("shuffle")), &mut assets),
             vec!["two ", "three ", "four ", "one ", "four ", "two "]
         );
         assert_eq!(
-            generate("custom", Some(custom("repeat")), &mut assets),
+            generate(crate::Mode::Custom, Some(custom("repeat")), &mut assets),
             vec!["one ", "two ", "three ", "four ", "one ", "two "]
         );
 
@@ -299,7 +299,7 @@ mod tests {
             ..Assets::default()
         };
         assert_eq!(
-            generate("quote", None, &mut assets),
+            generate(crate::Mode::Quote, None, &mut assets),
             vec!["the ", "quick ", "brown ", "fox ", "jumps "]
         );
     }

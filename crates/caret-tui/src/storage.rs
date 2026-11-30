@@ -350,7 +350,7 @@ pub fn record(
                 &log,
                 &Validity {
                     result: ValidityResult {
-                        mode: host.config.mode.clone(),
+                        mode: host.config.mode.as_str().into(),
                         mode2: mode2.clone(),
                         test_duration: summary.test_duration,
                         wpm: summary.wpm,

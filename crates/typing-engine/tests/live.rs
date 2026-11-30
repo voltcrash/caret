@@ -1,4 +1,4 @@
-use typing_engine::{Command, Config, Session, Text};
+use typing_engine::{Command, ConfidenceMode, Config, Mode, Session, Text};
 fn command(value: serde_json::Value) -> Command {
     serde_json::from_value(value).unwrap()
 }
@@ -6,7 +6,7 @@ fn command(value: serde_json::Value) -> Command {
 fn live_queries_preserve_clock_accuracy_spacing_and_reset_without_log_reads() {
     let mut session = Session::new(
         Config {
-            mode: "time".into(),
+            mode: Mode::Time,
             time: 0.0,
             ..Config::default()
         },
@@ -74,7 +74,7 @@ fn live_queries_preserve_clock_accuracy_spacing_and_reset_without_log_reads() {
 fn owned_delete_preflight_preserves_confidence_freedom_and_visible_word_guards() {
     let mut session = Session::new(
         Config {
-            mode: "words".into(),
+            mode: Mode::Words,
             words: 0,
             ..Config::default()
         },
@@ -89,7 +89,7 @@ fn owned_delete_preflight_preserves_confidence_freedom_and_visible_word_guards()
         .unwrap();
     assert!(!session.can_delete()); // completed previous word, freedom off
     let config = Config {
-        mode: "words".into(),
+        mode: Mode::Words,
         words: 0,
         freedom_mode: true,
         ..Config::default()
@@ -114,9 +114,9 @@ fn owned_delete_preflight_preserves_confidence_freedom_and_visible_word_guards()
         .unwrap();
     assert!(session.can_delete());
     let config = Config {
-        mode: "words".into(),
+        mode: Mode::Words,
         words: 0,
-        confidence_mode: "max".into(),
+        confidence_mode: ConfidenceMode::Max,
         ..Config::default()
     };
     session

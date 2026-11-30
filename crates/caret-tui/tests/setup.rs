@@ -1,5 +1,5 @@
 use caret_tui::{content::OfflineContent, setup::Setup};
-use typing_engine::Config;
+use typing_engine::{Config, Mode};
 
 #[test]
 fn settings_edit_drafts_and_apply_the_same_native_configuration() {
@@ -13,7 +13,7 @@ fn settings_edit_drafts_and_apply_the_same_native_configuration() {
     assert_eq!(original.config.mode, "time");
     assert_eq!(changed.config.mode, "words");
     assert_eq!(changed.words.len(), 40);
-    setup.config.mode = "custom".into();
+    setup.config.mode = Mode::Custom;
     assert!(setup.build(&content, 42).is_err());
     setup.text = "one two".into();
     setup.cycle_order();
