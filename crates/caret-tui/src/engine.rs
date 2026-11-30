@@ -149,17 +149,17 @@ impl EngineHost {
             self.words[change.index] = change.word;
         }
         // Mechanical transport projection; no input reconstruction or score formulas.
-        for event in update.events.iter().filter(|event| event.kind == "input") {
-            let index = event.data["wordIndex"]
-                .as_u64()
-                .expect("Native input index") as usize;
-            self.inputs
-                .resize(self.inputs.len().max(index + 1), Text::default());
-            self.inputs[index] = stats::text(&event.data["inputValue"]);
-            if event.data["clearedNextWord"] == true
-                && let Some(next) = self.inputs.get_mut(index + 1)
-            {
-                *next = Text::default();
+        for event in &update.events {
+            if let typing_engine::wire::Event::Input { data, .. } = event {
+                let index = data.word_index();
+                self.inputs
+                    .resize(self.inputs.len().max(index + 1), Text::default());
+                self.inputs[index] = data.input_value().clone();
+                if data.cleared_next_word()
+                    && let Some(next) = self.inputs.get_mut(index + 1)
+                {
+                    *next = Text::default();
+                }
             }
         }
         if update.state.ended && self.completion.is_none() {
@@ -212,11 +212,12 @@ pub fn smoke() -> Result<()> {
         return Err("Native smoke session did not complete".into());
     }
     let log = host.log()?;
-    if log
-        .events
-        .iter()
-        .any(|event| event.kind == "keydown" || event.kind == "keyup")
-    {
+    if log.events.iter().any(|event| {
+        matches!(
+            event,
+            typing_engine::wire::Event::Keydown { .. } | typing_engine::wire::Event::Keyup { .. }
+        )
+    }) {
         return Err("Smoke inserted unobserved keyboard telemetry".into());
     }
     let modes = ["time", "words", "quote", "custom", "zen"];

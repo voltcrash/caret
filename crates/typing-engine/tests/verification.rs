@@ -150,13 +150,16 @@ fn oversized_duration_logs_are_rejected_and_duration_mismatch_short_circuits() {
         .into_iter()
         .find(|(name, ..)| name == "time-15")
         .unwrap();
-    if let Some(end) = oversized
-        .events
-        .iter_mut()
-        .rev()
-        .find(|e| e.kind == "timer" && e.data["event"] == "end")
-    {
-        end.test_ms = typing_engine::validation::MAX_HISTORY_MS + 1000.0;
+    if let Some(end) = oversized.events.iter_mut().rev().find(|e| {
+        matches!(
+            e,
+            typing_engine::wire::Event::Timer {
+                data: typing_engine::wire::TimerData::End { .. },
+                ..
+            }
+        )
+    }) {
+        *end.test_ms_mut() = typing_engine::validation::MAX_HISTORY_MS + 1000.0;
     }
     assert!(verify(&oversized, &completed, BEHAVIOR_VERSION).is_err());
 
@@ -164,13 +167,16 @@ fn oversized_duration_logs_are_rejected_and_duration_mismatch_short_circuits() {
         .into_iter()
         .find(|(name, ..)| name == "time-15")
         .unwrap();
-    if let Some(end) = long_log
-        .events
-        .iter_mut()
-        .rev()
-        .find(|e| e.kind == "timer" && e.data["event"] == "end")
-    {
-        end.test_ms = typing_engine::validation::MAX_HISTORY_MS;
+    if let Some(end) = long_log.events.iter_mut().rev().find(|e| {
+        matches!(
+            e,
+            typing_engine::wire::Event::Timer {
+                data: typing_engine::wire::TimerData::End { .. },
+                ..
+            }
+        )
+    }) {
+        *end.test_ms_mut() = typing_engine::validation::MAX_HISTORY_MS;
     }
     mismatched["testDuration"] = json!(15.0);
     assert_eq!(fields(&long_log, &mismatched), ["testDuration"]);

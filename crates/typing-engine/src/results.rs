@@ -180,13 +180,21 @@ pub struct Validity {
     pub custom_limit: Limit,
 }
 pub fn date_duration(log: &Log) -> f64 {
-    let find = |kind: &str| {
-        log.events
-            .iter()
-            .find(|event| event.kind == "timer" && event.data["event"] == kind)
-            .and_then(|event| event.data["date"].as_f64())
-    };
-    match (find("start"), find("end")) {
+    let start = log.events.iter().find_map(|event| match event {
+        crate::wire::Event::Timer {
+            data: crate::wire::TimerData::Start { date, .. },
+            ..
+        } => Some(*date),
+        _ => None,
+    });
+    let end = log.events.iter().find_map(|event| match event {
+        crate::wire::Event::Timer {
+            data: crate::wire::TimerData::End { date, .. },
+            ..
+        } => Some(*date),
+        _ => None,
+    });
+    match (start, end) {
         (Some(start), Some(end)) => end - start,
         _ => 0.0,
     }

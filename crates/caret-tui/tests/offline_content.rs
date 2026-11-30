@@ -57,11 +57,13 @@ fn bundled_modes_run_without_files_or_network() {
         assert!(host.state().ended, "{mode}");
         assert!(host.result().is_some(), "{mode}: {:?}", host.result_error());
         let log = host.log().unwrap();
-        assert!(
-            log.events
-                .iter()
-                .all(|e| !["keydown", "keyup"].contains(&e.kind.as_str()))
-        );
+        assert!(log.events.iter().all(|e| {
+            !matches!(
+                e,
+                typing_engine::wire::Event::Keydown { .. }
+                    | typing_engine::wire::Event::Keyup { .. }
+            )
+        }));
         assert_eq!(
             serde_json::to_value(host.result().unwrap()).unwrap(),
             serde_json::to_value(typing_engine::stats::typed_summary(&log).unwrap()).unwrap()

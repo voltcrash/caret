@@ -248,48 +248,72 @@ pub fn log(log: &Log) -> Result<(), EngineError> {
     let mut previous = f64::NEG_INFINITY;
     let mut text_units = 0usize;
     for event in &log.events {
-        if !event.test_ms.is_finite()
-            || event.test_ms.abs() > MAX_HISTORY_MS
-            || event.test_ms < previous
-            || !event.data.is_object()
-            || !flags(&event.data)
-        {
+        let test_ms = event.test_ms();
+        if !test_ms.is_finite() || test_ms.abs() > MAX_HISTORY_MS || test_ms < previous {
             return Err(fail());
         }
-        previous = event.test_ms;
-        let data = &event.data;
-        if event.kind == "input" || event.kind == "composition" {
-            let index = data["wordIndex"].as_u64().ok_or_else(fail)? as usize;
-            if index >= MAX_WORDS
-                || (log.context.mode != "zen" && index > log.context.target_words.len())
-            {
-                return Err(fail());
+        previous = test_ms;
+        match event {
+            crate::wire::Event::Input { data, .. } => {
+                let index = data.word_index();
+                if index >= MAX_WORDS
+                    || (log.context.mode != "zen" && index > log.context.target_words.len())
+                {
+                    return Err(fail());
+                }
+                let length = data.input_value().len();
+                text_units = text_units.saturating_add(length);
+                if length > MAX_WORD_UNITS
+                    || text_units > MAX_JSON_BYTES
+                    || data.char_index() > MAX_WORD_UNITS
+                {
+                    return Err(fail());
+                }
+                if let crate::wire::InputData::InsertText { data }
+                | crate::wire::InputData::InsertCompositionText { data } = data
+                    && data.data.len() > 65536
+                {
+                    return Err(fail());
+                }
             }
-        }
-        if event.kind == "input" {
-            let length = text_length(&data["inputValue"]).ok_or_else(fail)?;
-            text_units = text_units.saturating_add(length);
-            if length > MAX_WORD_UNITS
-                || text_units > MAX_JSON_BYTES
-                || !data["charIndex"]
-                    .as_u64()
-                    .is_some_and(|index| index <= MAX_WORD_UNITS as u64)
-            {
-                return Err(fail());
+            crate::wire::Event::Composition { data, .. } => {
+                let index = data.word_index();
+                if index >= MAX_WORDS
+                    || (log.context.mode != "zen" && index > log.context.target_words.len())
+                {
+                    return Err(fail());
+                }
+                if let crate::wire::CompositionData::Update { data, .. }
+                | crate::wire::CompositionData::End { data, .. } = data
+                    && data.len() > 65536
+                {
+                    return Err(fail());
+                }
             }
-            match data["inputType"].as_str() {
-                Some("insertText" | "insertCompositionText") => {
-                    if !data["correct"].is_boolean()
-                        || !text_length(&data["data"]).is_some_and(|len| len <= 65536)
+            crate::wire::Event::Keydown { data, .. } | crate::wire::Event::Keyup { data, .. } => {
+                if data.code.is_empty() || data.code.len() > 128 {
+                    return Err(fail());
+                }
+            }
+            crate::wire::Event::Timer { data, .. } => match data {
+                crate::wire::TimerData::Start { timer, date }
+                | crate::wire::TimerData::End { timer, date } => {
+                    if !timer.is_finite()
+                        || !(0.0..=1_000_000.0).contains(timer)
+                        || !date.is_finite()
                     {
                         return Err(fail());
                     }
                 }
-                Some("deleteContentBackward" | "deleteWordBackward") => {}
-                _ => return Err(fail()),
-            }
-        } else {
-            observation(&event.kind, data).map_err(|_| fail())?;
+                crate::wire::TimerData::Step { timer, drift, .. } => {
+                    if !timer.is_finite()
+                        || !(0.0..=1_000_000.0).contains(timer)
+                        || drift.is_some_and(|d| !d.is_finite())
+                    {
+                        return Err(fail());
+                    }
+                }
+            },
         }
     }
     Ok(())

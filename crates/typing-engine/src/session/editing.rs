@@ -1,9 +1,12 @@
 use super::{Checkpoint, ContentState, DeferredInput, InsertionLayout, Preflight, Session};
 use crate::{
-    Text, round2,
+    Text,
+    recorder::RecordedData,
+    round2,
     text::{delete_word, is_space, normalize},
+    wire::{CompositionData, DeleteData, InputData, InsertData, KeyData, TimerData},
 };
-use serde_json::{Value, json};
+use serde_json::Value;
 
 impl Session {
     pub fn preflight(&self, data: Text, layout: &InsertionLayout) -> Preflight {
@@ -216,19 +219,20 @@ impl Session {
         let stopped = decision.stopped;
         let advance = decision.advance;
         self.start(now, date);
-        let mut data = json!({"inputType":"insertText", "data":Text(vec![unit]), "correct":correct, "wordIndex":self.index,
-            "charIndex":input.len(), "inputValue":next});
-        for (key, yes) in [
-            ("inputStopped", stopped),
-            ("commitsWord", advance),
-            ("lastWord", self.index + 1 == self.words.len()),
-            ("automatic", automatic),
-            ("isCompositionEnding", composition),
-        ] {
-            if yes {
-                data[key] = json!(true);
-            }
-        }
+        let data = RecordedData::Input(InputData::InsertText {
+            data: InsertData {
+                word_index: self.index,
+                char_index: input.len(),
+                input_value: next.clone(),
+                data: Text(vec![unit]),
+                correct,
+                automatic: automatic.then_some(true),
+                is_composition_ending: composition.then_some(true),
+                input_stopped: stopped.then_some(true),
+                commits_word: advance.then_some(true),
+                last_word: (self.index + 1 == self.words.len()).then_some(true),
+            },
+        });
         self.input
             .resize(self.input.len().max(self.index + 1), Text::default());
         if advance {
@@ -237,7 +241,7 @@ impl Session {
         }
         self.input[self.index] = next;
         let previous = self.live.last_input_at();
-        self.record("input", now, data);
+        self.record(now, data);
         let learner = self
             .generator
             .as_mut()
@@ -370,11 +374,19 @@ impl Session {
     }
 
     fn log_delete(&mut self, kind: &str, now: f64, char_index: usize, next: Text, automatic: bool) {
-        let mut data = json!({"inputType":kind,"wordIndex":self.index,"charIndex":char_index,"inputValue":next});
-        if automatic {
-            data["automatic"] = json!(true);
-        }
-        self.record("input", now, data);
+        let delete = DeleteData {
+            word_index: self.index,
+            char_index,
+            input_value: next.clone(),
+            automatic: automatic.then_some(true),
+            cleared_next_word: None,
+        };
+        let input = if kind == "deleteWordBackward" {
+            InputData::DeleteWordBackward { data: delete }
+        } else {
+            InputData::DeleteContentBackward { data: delete }
+        };
+        self.record(now, RecordedData::Input(input));
         self.input
             .resize(self.input.len().max(self.index + 1), Text::default());
         self.input[self.index] = next;
@@ -511,9 +523,7 @@ impl Session {
             false,
         );
         if sentinel_removed && !unindent && !input.is_empty() {
-            if let Some(data) = self.recorder.last_data_mut() {
-                data["clearedNextWord"] = json!(true);
-            }
+            self.recorder.mark_last_cleared_next_word();
             if let Some(input) = self.input.get_mut(self.index + 1) {
                 input.0.clear();
             }
@@ -539,16 +549,13 @@ impl Session {
         let due = ((now - start) / 1000.0).floor() as u32;
         while self.run.active() && self.run.pending_finish().is_none() && self.ticks < due {
             self.ticks += 1;
-            let mut data = json!({"event":"step","timer":self.ticks});
-            if self.drift.slow_timer() {
-                data["slowTimer"] = json!(true);
-            }
-            if self.ticks < due {
-                data["catchup"] = json!(true);
-            } else {
-                data["drift"] = json!(drift);
-            }
-            self.record("timer", now, data);
+            let step = TimerData::Step {
+                timer: f64::from(self.ticks),
+                drift: (self.ticks >= due).then_some(drift),
+                slow_timer: self.drift.slow_timer().then_some(true),
+                catchup: (self.ticks < due).then_some(true),
+            };
+            self.record(now, RecordedData::Timer(step));
             if self.ticks == due
                 && (self.config.min_wpm == "custom" || self.config.min_acc == "custom")
             {
@@ -583,26 +590,10 @@ impl Session {
         }
     }
 
-    pub(super) fn observe(
-        &mut self,
-        kind: &str,
-        now: f64,
-        mut data: Value,
-    ) -> Result<(), crate::error::EngineError> {
-        // Result loading may yield after finalization. New observations must
-        // not extend a finished test's keyboard timeline. Still allow releases
-        // of already-held keys, including finalize()'s estimated releases.
-        if (self.run.ended() || self.run.pending_finish().is_some()) && kind != "keyup" {
-            return Ok(());
-        }
-        if !data.is_object() {
-            return Err("Observation data must be an object".into());
-        }
-        if kind == "keydown" || kind == "keyup" {
-            let code = data["code"].as_str().ok_or("Missing key code")?.to_owned();
-            let tracked = (code.len() == 4
-                && code.starts_with("Key")
-                && code.as_bytes()[3].is_ascii_uppercase())
+    fn observe_key(&mut self, down: bool, now: f64, mut data: KeyData) {
+        let code = data.code.as_str();
+        let tracked =
+            (code.len() == 4 && code.starts_with("Key") && code.as_bytes()[3].is_ascii_uppercase())
                 || (code.len() == 6
                     && code.starts_with("Digit")
                     && code.as_bytes()[5].is_ascii_digit())
@@ -640,54 +631,86 @@ impl Session {
                     "Tab",
                     "NoCode",
                 ]
-                .contains(&code.as_str());
-            let indexed_no_code = code.strip_prefix("NoCode").is_some_and(|suffix| {
-                !suffix.is_empty() && suffix.bytes().all(|c| c.is_ascii_digit())
-            });
-            if !tracked && !(kind == "keyup" && indexed_no_code) {
-                return Ok(());
-            }
-            let mut key = code.clone();
-            if kind == "keydown" {
-                if let Some(index) = self.pressed.iter().position(|(key, _)| key == &code) {
-                    self.pressed.remove(index);
-                    self.record("keyup", now, data.clone());
-                }
-                if code == "NoCode" {
-                    key = format!("NoCode{}", self.no_code_index);
-                    self.no_code_index += 1;
-                }
-                self.pressed.push((key.clone(), round2(now)));
-            } else {
-                if code == "NoCode" {
-                    if self.no_code_index == 0 {
-                        return Ok(());
-                    }
-                    key = format!("NoCode{}", self.no_code_index - 1);
-                    if !self.pressed.iter().any(|(code, _)| code == &key) {
-                        return Ok(());
-                    }
-                    self.no_code_index -= 1;
-                }
-                let Some(index) = self.pressed.iter().position(|(code, _)| code == &key) else {
-                    return Ok(());
-                };
+                .contains(&code);
+        let indexed_no_code = code
+            .strip_prefix("NoCode")
+            .is_some_and(|suffix| !suffix.is_empty() && suffix.bytes().all(|c| c.is_ascii_digit()));
+        if !tracked && !(!down && indexed_no_code) {
+            return;
+        }
+        let mut key = data.code.clone();
+        if down {
+            if let Some(index) = self.pressed.iter().position(|(k, _)| k == &data.code) {
                 self.pressed.remove(index);
+                self.record(now, RecordedData::Keyup(data.clone()));
             }
-            data["code"] = json!(key);
-            self.record(kind, now, data);
-        } else if kind == "composition" || kind == "timer" {
-            if kind == "composition" {
-                if data["event"] == "start" {
-                    self.composing = true;
-                } else if data["event"] == "end" {
-                    self.composing = false;
-                }
-                data["wordIndex"] = json!(self.index);
+            if data.code == "NoCode" {
+                key = format!("NoCode{}", self.no_code_index);
+                self.no_code_index += 1;
             }
-            self.record(kind, now, data);
+            self.pressed.push((key.clone(), round2(now)));
         } else {
-            return Err("Unsupported observation type".into());
+            if data.code == "NoCode" {
+                if self.no_code_index == 0 {
+                    return;
+                }
+                key = format!("NoCode{}", self.no_code_index - 1);
+                if !self.pressed.iter().any(|(code, _)| code == &key) {
+                    return;
+                }
+                self.no_code_index -= 1;
+            }
+            let Some(index) = self.pressed.iter().position(|(code, _)| code == &key) else {
+                return;
+            };
+            self.pressed.remove(index);
+        }
+        data.code = key;
+        self.record(
+            now,
+            if down {
+                RecordedData::Keydown(data)
+            } else {
+                RecordedData::Keyup(data)
+            },
+        );
+    }
+
+    pub(super) fn observe(
+        &mut self,
+        kind: &str,
+        now: f64,
+        data: Value,
+    ) -> Result<(), crate::error::EngineError> {
+        // Result loading may yield after finalization. New observations must
+        // not extend a finished test's keyboard timeline. Still allow releases
+        // of already-held keys, including finalize()'s estimated releases.
+        if (self.run.ended() || self.run.pending_finish().is_some()) && kind != "keyup" {
+            return Ok(());
+        }
+        if !data.is_object() {
+            return Err("Observation data must be an object".into());
+        }
+        match kind {
+            "keydown" | "keyup" => {
+                let key = crate::wire::parse_key_value(&data)?;
+                self.observe_key(kind == "keydown", now, key);
+            }
+            "composition" => {
+                let mut comp = crate::wire::parse_composition_value(&data)?;
+                match &comp {
+                    CompositionData::Start { .. } => self.composing = true,
+                    CompositionData::End { .. } => self.composing = false,
+                    CompositionData::Update { .. } => {}
+                }
+                comp.set_word_index(self.index);
+                self.record(now, RecordedData::Composition(comp));
+            }
+            "timer" => {
+                let timer = crate::wire::parse_timer_value(&data)?;
+                self.record(now, RecordedData::Timer(timer));
+            }
+            _ => return Err("Unsupported observation type".into()),
         }
         Ok(())
     }
@@ -695,18 +718,24 @@ impl Session {
     pub(super) fn finalize(&mut self) {
         let average = self.recorder.average_key_duration();
         for (key, now) in self.pressed.clone() {
-            let _ = self.observe("keyup", now + average, json!({"code":key,"estimated":true}));
+            self.observe_key(
+                false,
+                now + average,
+                KeyData {
+                    code: key,
+                    ctrl: None,
+                    shift: None,
+                    alt: None,
+                    meta: None,
+                    estimated: Some(true),
+                },
+            );
         }
         self.recorder.trim_to_timer();
         self.live = crate::live::Live::default();
         for event in self.recorder.events() {
-            self.live.record(
-                &event.kind,
-                event.now,
-                &event.data,
-                &self.words,
-                self.korean,
-            );
+            self.live
+                .record(&event.data, event.now, &self.words, self.korean);
         }
     }
 }

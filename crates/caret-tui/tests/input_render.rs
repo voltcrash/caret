@@ -52,13 +52,12 @@ fn terminal_commits_repeats_once_ignores_releases_and_deletes_graphemes_in_utf16
     .unwrap();
     assert_eq!(host.log().unwrap().events.len(), before);
     assert_eq!(host.state().input_value, Text::from("xx"));
-    assert!(
-        host.log()
-            .unwrap()
-            .events
-            .iter()
-            .all(|e| !["keydown", "keyup"].contains(&e.kind.as_str()))
-    );
+    assert!(host.log().unwrap().events.iter().all(|e| {
+        !matches!(
+            e,
+            typing_engine::wire::Event::Keydown { .. } | typing_engine::wire::Event::Keyup { .. }
+        )
+    }));
     let mut capabilities = Capabilities::default();
     capabilities.observe(KeyEvent {
         kind: KeyEventKind::Release,

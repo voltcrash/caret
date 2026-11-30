@@ -2,7 +2,8 @@
 //! use JS Array.from code-point iteration, including its indexing mismatch.
 use crate::{
     Text,
-    stats::{Log, input_value, text, word_index},
+    stats::Log,
+    wire::{Event, InputData},
 };
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -19,22 +20,24 @@ pub fn frame(log: &Log, time: f64) -> Frame {
         active_index: 0,
     };
     for event in &log.events {
-        if event.kind != "input" || event.test_ms > time {
-            continue;
-        }
-        let Some(index) = word_index(event) else {
+        let Event::Input { test_ms, data } = event else {
             continue;
         };
+        if *test_ms > time {
+            continue;
+        }
+        let index = data.word_index();
         frame.inputs.resize(frame.inputs.len().max(index + 1), None);
-        frame.inputs[index] = Some(text(&event.data["inputValue"]));
-        if event.data["clearedNextWord"] == true {
+        frame.inputs[index] = Some(data.input_value().clone());
+        if data.cleared_next_word() {
             frame.inputs.resize(frame.inputs.len().max(index + 2), None);
             frame.inputs[index + 1] = Some(Text::default());
         }
         frame.active_index = index;
-        if event.data["commitsWord"] == true
-            && event.data["lastWord"] != true
-            && event.data["inputStopped"] != true
+        if let InputData::InsertText { data } | InputData::InsertCompositionText { data } = data
+            && data.commits_word == Some(true)
+            && data.last_word != Some(true)
+            && data.input_stopped != Some(true)
         {
             frame.active_index += 1;
         }
@@ -44,7 +47,7 @@ pub fn frame(log: &Log, time: f64) -> Frame {
 pub fn duration(log: &Log) -> f64 {
     log.events
         .iter()
-        .fold(0.0f64, |value, event| value.max(event.test_ms))
+        .fold(0.0f64, |value, event| value.max(event.test_ms()))
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
@@ -85,23 +88,20 @@ pub fn steps(log: &Log, zen: bool) -> Vec<Step> {
     };
     if !zen {
         for event in &log.events {
-            if event.kind == "input"
-                && let Some(index) = word_index(event)
-                && index < final_inputs.len()
+            if let Event::Input { data, .. } = event
+                && data.word_index() < final_inputs.len()
             {
-                final_inputs[index] = Some(input_value(&event.data));
+                final_inputs[data.word_index()] = Some(data.effective_input_value());
             }
         }
     }
     let mut steps = vec![];
     let mut previous = None;
     for event in &log.events {
-        if event.kind != "input" {
-            continue;
-        }
-        let Some(index) = word_index(event) else {
+        let Event::Input { test_ms, data } = event else {
             continue;
         };
+        let index = data.word_index();
         if let Some(previous) = previous
             && previous != index
         {
@@ -118,38 +118,34 @@ pub fn steps(log: &Log, zen: bool) -> Vec<Step> {
             };
             steps.push(Step {
                 action,
-                time: event.test_ms,
+                time: *test_ms,
                 value: None,
             });
         }
-        if event.data["inputType"] == "insertText"
-            || event.data["inputType"] == "insertCompositionText"
-        {
-            if event.data["inputStopped"] != true {
+        match data {
+            InputData::InsertText { data } | InputData::InsertCompositionText { data } => {
+                if data.input_stopped != Some(true) {
+                    steps.push(Step {
+                        action: if data.correct {
+                            Action::CorrectLetter
+                        } else {
+                            Action::IncorrectLetter
+                        },
+                        value: Some(StepValue::Text(data.data.clone())),
+                        time: *test_ms,
+                    });
+                }
+            }
+            InputData::DeleteContentBackward { data } | InputData::DeleteWordBackward { data }
+                if !previous.is_some_and(|previous| index < previous) =>
+            {
                 steps.push(Step {
-                    action: if event.data["correct"] == true {
-                        Action::CorrectLetter
-                    } else {
-                        Action::IncorrectLetter
-                    },
-                    value: Some(StepValue::Text(text(&event.data["data"]))),
-                    time: event.test_ms,
+                    action: Action::SetLetterIndex,
+                    value: Some(StepValue::Index(data.input_value.len())),
+                    time: *test_ms,
                 });
             }
-        } else if (event.data["inputType"] == "deleteContentBackward"
-            || event.data["inputType"] == "deleteWordBackward")
-            && !previous.is_some_and(|previous| index < previous)
-        {
-            let length = if event.data.get("inputValue").is_some() {
-                text(&event.data["inputValue"]).len()
-            } else {
-                event.data["charIndex"].as_u64().unwrap_or(0) as usize
-            };
-            steps.push(Step {
-                action: Action::SetLetterIndex,
-                value: Some(StepValue::Index(length)),
-                time: event.test_ms,
-            });
+            _ => {}
         }
         previous = Some(index);
     }

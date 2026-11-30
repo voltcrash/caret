@@ -12,8 +12,12 @@ pub use types::{
     SessionPhase, Snapshot, State, Update, WordChange,
 };
 
-use crate::{EVENT_LOG_VERSION, Text, recorder::Recorder};
-use serde_json::{Value, json};
+use crate::{
+    EVENT_LOG_VERSION, Text,
+    recorder::{RecordedData, Recorder},
+    wire::TimerData,
+};
+use serde_json::Value;
 use std::collections::VecDeque;
 
 pub struct Session {
@@ -336,9 +340,9 @@ impl Session {
     fn nospace(&self) -> bool {
         self.config.nospace()
     }
-    fn record(&mut self, kind: &str, now: f64, data: Value) {
-        self.live.record(kind, now, &data, &self.words, self.korean);
-        self.recorder.push(kind, now, data);
+    fn record(&mut self, now: f64, data: RecordedData) {
+        self.live.record(&data, now, &self.words, self.korean);
+        self.recorder.push(now, data);
     }
     fn start(&mut self, now: f64, date: f64) {
         if !matches!(self.run, RunState::Ready)
@@ -350,9 +354,8 @@ impl Session {
         self.drift.reset_run();
         self.pace.start(now);
         self.record(
-            "timer",
             now,
-            json!({"event":"start", "timer":0, "date":date}),
+            RecordedData::Timer(TimerData::Start { timer: 0.0, date }),
         );
     }
     fn finish(&mut self, now: f64, date: f64, reason: Option<String>) {
@@ -384,9 +387,11 @@ impl Session {
             generator.reset_requests(self.generation);
         }
         self.record(
-            "timer",
             now,
-            json!({"event":"end", "timer":((now-start)/1000.0).floor(), "date":date}),
+            RecordedData::Timer(TimerData::End {
+                timer: ((now - start) / 1000.0).floor(),
+                date,
+            }),
         );
     }
 

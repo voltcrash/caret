@@ -103,7 +103,7 @@ fn seeded_lifecycle_stress_preserves_log_deltas_isolation_completion_and_live_pa
             let recorded = log
                 .events
                 .iter()
-                .any(|event| event.kind == "input" && event.data.get("correct").is_some());
+                .any(|event| event.input_data().is_some_and(|data| data.is_insert()));
             assert_eq!(
                 live.acc,
                 if recorded {
@@ -115,7 +115,13 @@ fn seeded_lifecycle_stress_preserves_log_deltas_isolation_completion_and_live_pa
             assert!(
                 log.events
                     .iter()
-                    .filter(|event| event.kind == "timer" && event.data["event"] == "end")
+                    .filter(|event| matches!(
+                        event,
+                        typing_engine::wire::Event::Timer {
+                            data: typing_engine::wire::TimerData::End { .. },
+                            ..
+                        }
+                    ))
                     .count()
                     <= 1
             );

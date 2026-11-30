@@ -1,5 +1,5 @@
 use serde_json::{Value, json};
-use typing_engine::{Command, Config, Session, Text, wire::TypedEvent};
+use typing_engine::{Command, Config, Session, Text, wire::Event};
 #[test]
 fn every_command_fixture_event_has_the_generated_discriminated_shape() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -20,7 +20,7 @@ fn every_command_fixture_event_has_the_generated_discriminated_shape() {
             let command: Command = serde_json::from_value(command.clone()).unwrap();
             for event in session.apply(command).unwrap().events {
                 let value = json!(event);
-                let typed: TypedEvent = serde_json::from_value(value.clone())
+                let typed: Event = serde_json::from_value(value.clone())
                     .unwrap_or_else(|error| panic!("{} {value}: {error}", path.display()));
                 // Compare as JavaScript JSON data (number integer/float storage is irrelevant).
                 let actual = json!(typed);
@@ -45,7 +45,7 @@ fn typed_events_reject_unknown_actions_and_invalid_utf16() {
         json!({"inputType":"insertText","wordIndex":0,"charIndex":0,"inputValue":[65536],"data":[97],"correct":true}),
     ] {
         assert!(
-            serde_json::from_value::<TypedEvent>(json!({"type":"input","testMs":0,"data":data}))
+            serde_json::from_value::<Event>(json!({"type":"input","testMs":0,"data":data}))
                 .is_err()
         );
     }

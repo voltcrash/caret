@@ -48,7 +48,7 @@ fn deferred_indentation_retains_capture_time_and_reset_invalidates_old_tasks() {
     );
     assert_eq!(session.state().input_value, Text::from("\t"));
     assert!(next.automatic_pending);
-    assert!(next.events.iter().all(|event| event.test_ms == 0.0));
+    assert!(next.events.iter().all(|event| event.test_ms() == 0.0));
     apply(&mut session, json!({"op":"reset","now":250}));
     let stale = apply(
         &mut session,
@@ -98,7 +98,7 @@ fn browser_sentinel_regression_records_destination_and_clears_next_word() {
     assert_eq!(update.state.word_index, 0);
     assert!(update.state.input_value.is_empty());
     assert_eq!(
-        update.events[0].data,
+        serde_json::to_value(&update.events[0]).unwrap()["data"],
         json!({"inputType":"deleteWordBackward","wordIndex":0,"charIndex":0,"inputValue":[],"clearedNextWord":true})
     );
 }
@@ -119,7 +119,7 @@ fn unicode_deletion_observation_preserves_browser_grapheme_extent() {
         json!({"op":"delete","kind":"deleteContentBackward","observedInput":[],"now":20}),
     );
     assert!(update.state.input_value.is_empty());
-    assert_eq!(update.events[0].data["charIndex"], 2);
+    assert_eq!(update.events[0].input_data().unwrap().char_index(), 2);
     let before = session.log();
     assert!(session.apply(serde_json::from_value(json!({"op":"delete","kind":"deleteContentBackward","observedInput":[120],"now":30})).unwrap()).is_err());
     assert_eq!(session.log(), before);
