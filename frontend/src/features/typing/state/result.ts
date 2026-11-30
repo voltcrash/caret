@@ -57,7 +57,7 @@ export type ResultChartLegendId =
   | "pbLine"
   | "tagPbLine";
 
-export type ResultChartState = {
+type ResultChartState = {
   labels: string[];
   wpmLabel: string;
   wpmAxisTitle: string;
