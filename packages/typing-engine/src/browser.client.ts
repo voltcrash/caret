@@ -77,7 +77,6 @@ export type { Random };
 import { versions } from "./versions";
 
 export { encodeText, decodeText, toEngineLog, toWebLog } from "./text";
-import { encodeText } from "./text";
 
 let warmedModule: Promise<WebAssembly.Module> | undefined;
 
@@ -283,37 +282,6 @@ export class BrowserSession {
       handle.free();
     });
   }
-}
-
-/** Selected synchronous JSON boundary; prior object-control measurements are archived. */
-export function benchmarkBoundary(): { jsonMs: number[] } {
-  const jsonMs: number[] = [];
-  const config: Partial<Config> = { mode: "words", words: 0 };
-  const words = Array.from({ length: 101 }, () => encodeText("a "));
-  for (let sample = 0; sample < 60; sample++) {
-    const session = new BrowserSession(config, words);
-    try {
-      const start = performance.now();
-      for (let index = 0; index < 100; index++) {
-        const update = session.command({
-          op: "insert",
-          data: [97, 32],
-          now: index * 100,
-          date: 0,
-          automatic: null,
-          isCompositionEnding: null,
-          correctShiftUsed: null,
-        });
-        if (update.state.wordIndex !== index + 1) {
-          throw new Error("Boundary benchmark lost progress");
-        }
-      }
-      if (sample >= 10) jsonMs.push((performance.now() - start) / 200);
-    } finally {
-      session.dispose();
-    }
-  }
-  return { jsonMs };
 }
 
 export class BrowserContent {

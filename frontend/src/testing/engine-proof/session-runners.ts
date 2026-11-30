@@ -3,6 +3,7 @@ import type {
   Command,
   Config,
   ContentRequest,
+  Engine,
   Prepare,
   Source,
   Text,
@@ -10,6 +11,39 @@ import type {
 } from "@caret/typing-engine/browser.client";
 
 import type { ProofRunnerContext } from "./types";
+
+function benchmarkBoundary(
+  engine: Engine,
+  encodeText: (text: string) => Text,
+): { jsonMs: number[] } {
+  const jsonMs: number[] = [];
+  const config: Partial<Config> = { mode: "words", words: 0 };
+  const words = Array.from({ length: 101 }, () => encodeText("a "));
+  for (let sample = 0; sample < 60; sample++) {
+    const session = engine.createSession(config, words);
+    try {
+      const start = performance.now();
+      for (let index = 0; index < 100; index++) {
+        const update = session.command({
+          op: "insert",
+          data: [97, 32],
+          now: index * 100,
+          date: 0,
+          automatic: null,
+          isCompositionEnding: null,
+          correctShiftUsed: null,
+        });
+        if (update.state.wordIndex !== index + 1) {
+          throw new Error("Boundary benchmark lost progress");
+        }
+      }
+      if (sample >= 10) jsonMs.push((performance.now() - start) / 200);
+    } finally {
+      session.dispose();
+    }
+  }
+  return { jsonMs };
+}
 
 export async function runFixtureProof(
   ctx: ProofRunnerContext,
@@ -22,7 +56,7 @@ export async function runFixtureProof(
       commands: Command[];
     };
     const started = performance.now();
-    const { loadEngine, benchmarkBoundary, encodeText } =
+    const { loadEngine, encodeText } =
       await import("@caret/typing-engine/browser.client");
     const engine = await loadEngine();
     if (ctx.isDisposed()) return undefined;
@@ -64,7 +98,7 @@ export async function runFixtureProof(
     ctx.setBenchmark(
       JSON.stringify({
         initializationMs,
-        ...benchmarkBoundary(),
+        ...benchmarkBoundary(engine, encodeText),
         memoryBytes: engine.memoryBytes(),
       }),
     );

@@ -1,26 +1,23 @@
 import palettes from "./theme-palettes.json" with { type: "json" };
-import { CustomThemeColors, ThemeName } from "@caret/schemas/configs";
+import {
+  ColorHexValueSchema,
+  CustomThemeColors,
+  ThemeName,
+} from "@caret/schemas/configs";
 import { z } from "zod";
-
-const hexColorSchema = z
-  .string()
-  .regex(
-    /^#([0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/,
-    "Invalid hex color",
-  );
 
 export const ThemeSchema = z.object({
   hasCss: z.boolean().optional(),
-  bg: hexColorSchema,
-  main: hexColorSchema,
-  caret: hexColorSchema,
-  sub: hexColorSchema,
-  subAlt: hexColorSchema,
-  text: hexColorSchema,
-  error: hexColorSchema,
-  errorExtra: hexColorSchema,
-  colorfulError: hexColorSchema,
-  colorfulErrorExtra: hexColorSchema,
+  bg: ColorHexValueSchema,
+  main: ColorHexValueSchema,
+  caret: ColorHexValueSchema,
+  sub: ColorHexValueSchema,
+  subAlt: ColorHexValueSchema,
+  text: ColorHexValueSchema,
+  error: ColorHexValueSchema,
+  errorExtra: ColorHexValueSchema,
+  colorfulError: ColorHexValueSchema,
+  colorfulErrorExtra: ColorHexValueSchema,
 });
 export type Theme = z.infer<typeof ThemeSchema>;
 export type ColorName = keyof Omit<Theme, "hasCss">;
