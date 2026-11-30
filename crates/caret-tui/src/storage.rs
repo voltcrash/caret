@@ -3,7 +3,7 @@ use crate::{Result, engine::EngineHost, input::Capabilities};
 use directories::ProjectDirs;
 use rusqlite::{Connection, OptionalExtension, TransactionBehavior, params};
 use serde::{Deserialize, Serialize};
-use serde_json::{Value, json};
+use serde_json::Value;
 use sha2::{Digest, Sha256};
 use std::{
     collections::HashMap,
@@ -15,7 +15,89 @@ use std::{
 use typing_engine::{
     Config,
     results::{Limit, Validity, ValidityResult},
+    stats::{ChartData, Log, Summary},
 };
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StoredMeasurements {
+    pub clock: String,
+    pub physical_key_timing: Option<()>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StoredSummary {
+    pub wpm: f64,
+    pub raw_wpm: f64,
+    pub char_stats: [usize; 4],
+    pub char_total: usize,
+    pub acc: f64,
+    pub test_duration: f64,
+    pub last_key_to_end: Option<f64>,
+    pub start_to_first_key: Option<f64>,
+    pub afk_duration: usize,
+    pub consistency: f64,
+    pub wpm_consistency: f64,
+    pub key_consistency: Option<f64>,
+    pub chart_data: ChartData,
+    pub key_spacing: Option<Vec<f64>>,
+    pub key_duration: Option<Vec<f64>>,
+    pub key_overlap: Option<f64>,
+}
+
+impl StoredSummary {
+    fn from_terminal(summary: &Summary) -> Self {
+        Self {
+            wpm: summary.wpm,
+            raw_wpm: summary.raw_wpm,
+            char_stats: summary.char_stats,
+            char_total: summary.char_total,
+            acc: summary.acc,
+            test_duration: summary.test_duration,
+            last_key_to_end: None,
+            start_to_first_key: None,
+            afk_duration: summary.afk_duration,
+            consistency: summary.consistency,
+            wpm_consistency: summary.wpm_consistency,
+            key_consistency: None,
+            chart_data: summary.chart_data.clone(),
+            key_spacing: None,
+            key_duration: None,
+            key_overlap: None,
+        }
+    }
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StoredResult {
+    pub format_version: u32,
+    pub id: String,
+    pub created_ms: f64,
+    pub started_ms: Option<f64>,
+    pub ended_ms: Option<f64>,
+    pub engine_behavior_version: u32,
+    pub event_log_version: u32,
+    pub build_version: String,
+    pub config: Config,
+    pub mode2: String,
+    pub seed: u32,
+    pub content_identity: String,
+    pub quote_id: Option<u32>,
+    pub custom_limit: Option<Limit>,
+    pub capabilities: Capabilities,
+    pub measurements: StoredMeasurements,
+    pub summary: Option<StoredSummary>,
+    pub summary_error: Option<String>,
+    pub invalid_reason: Option<String>,
+    pub personal_best_eligible: bool,
+    pub personal_best_group: String,
+    pub repeated: bool,
+    pub bailed_out: bool,
+    pub failure_reason: Option<String>,
+    pub replay_log: Option<Log>,
+}
 
 #[derive(Clone, Debug)]
 pub struct Paths {
@@ -167,6 +249,15 @@ impl Store {
         self.revision = revision;
         Ok(())
     }
+    pub fn save_result(&mut self, record: &StoredResult) -> Result<()> {
+        let json = serde_json::to_string(record)?;
+        self.save_raw(
+            &record.id,
+            record.created_ms,
+            record.config.mode.as_str(),
+            json,
+        )
+    }
     pub fn save(&mut self, record: &Value) -> Result<()> {
         let id = record["id"].as_str().ok_or("Result missing ID")?;
         let json = serde_json::to_string(record)?;
@@ -176,6 +267,9 @@ impl Store {
         let mode = record["config"]["mode"]
             .as_str()
             .ok_or("Missing result mode")?;
+        self.save_raw(id, created, mode, json)
+    }
+    fn save_raw(&mut self, id: &str, created: f64, mode: &str, json: String) -> Result<()> {
         fs::create_dir_all(&self.pending)?;
         #[cfg(unix)]
         {
@@ -335,7 +429,7 @@ pub fn record(
     capabilities: &Capabilities,
     replay: bool,
     created: f64,
-) -> Result<Value> {
+) -> Result<StoredResult> {
     if !host.state().ended {
         return Err("Cannot save unfinished result".into());
     }
@@ -370,19 +464,7 @@ pub fn record(
             .map(str::to_string)
         })
         .unwrap_or_else(|| Some("unavailable metrics".into()));
-    let mut summary = serde_json::to_value(host.result())?;
-    if let Value::Object(values) = &mut summary {
-        for field in [
-            "keySpacing",
-            "keyDuration",
-            "keyOverlap",
-            "keyConsistency",
-            "startToFirstKey",
-            "lastKeyToEnd",
-        ] {
-            values.insert(field.into(), Value::Null);
-        }
-    }
+    let summary = host.result().map(StoredSummary::from_terminal);
     let pb_eligible = invalid.is_none()
         && host
             .config
@@ -403,7 +485,41 @@ pub fn record(
         } => Some(*date),
         _ => None,
     });
-    Ok(
-        json!({ "formatVersion":1,"id":uuid::Uuid::new_v4().to_string(),"createdMs":created,"startedMs":started_ms,"endedMs":ended_ms,"engineBehaviorVersion":typing_engine::BEHAVIOR_VERSION,"eventLogVersion":typing_engine::EVENT_LOG_VERSION,"buildVersion":crate::version(),"config":host.config,"mode2":mode2,"seed":host.seed,"contentIdentity":host.content_identity,"quoteId":quote.map(|q|q.id),"customLimit":limit,"capabilities":capabilities,"measurements":{"clock":"monotonic terminal event delivery","physicalKeyTiming":null},"summary":summary,"summaryError":host.result_error(),"invalidReason":invalid,"personalBestEligible":pb_eligible,"personalBestGroup":hash(&(typing_engine::BEHAVIOR_VERSION,&host.config,&host.content_identity,&mode2))?,"repeated":host.repeated,"bailedOut":log.context.bailed_out,"failureReason":host.state().reason,"replayLog":if replay { Some(log) } else { None } }),
-    )
+    let personal_best_group = hash(&(
+        typing_engine::BEHAVIOR_VERSION,
+        &host.config,
+        &host.content_identity,
+        &mode2,
+    ))?;
+    let bailed_out = log.context.bailed_out;
+    Ok(StoredResult {
+        format_version: 1,
+        id: uuid::Uuid::new_v4().to_string(),
+        created_ms: created,
+        started_ms,
+        ended_ms,
+        engine_behavior_version: typing_engine::BEHAVIOR_VERSION,
+        event_log_version: typing_engine::EVENT_LOG_VERSION,
+        build_version: crate::version(),
+        config: host.config.clone(),
+        mode2,
+        seed: host.seed,
+        content_identity: host.content_identity.clone(),
+        quote_id: quote.map(|q| q.id),
+        custom_limit: limit,
+        capabilities: capabilities.clone(),
+        measurements: StoredMeasurements {
+            clock: "monotonic terminal event delivery".into(),
+            physical_key_timing: None,
+        },
+        summary,
+        summary_error: host.result_error().map(str::to_string),
+        invalid_reason: invalid,
+        personal_best_eligible: pb_eligible,
+        personal_best_group,
+        repeated: host.repeated,
+        bailed_out,
+        failure_reason: host.state().reason,
+        replay_log: replay.then_some(log),
+    })
 }

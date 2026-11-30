@@ -351,3 +351,50 @@ impl RunState {
         }
     }
 }
+
+/// Per-run mutable session state reset atomically on `Command::Reset`.
+pub(super) struct Run {
+    pub(super) input: Vec<Text>,
+    pub(super) index: usize,
+    pub(super) state: RunState,
+    pub(super) ticks: u32,
+    pub(super) recorder: crate::recorder::Recorder,
+    pub(super) live: crate::live::Live,
+    pub(super) indent_pending: bool,
+    pub(super) pressed: Vec<(String, f64)>,
+    pub(super) no_code_index: usize,
+    pub(super) completion_checkpoint: bool,
+    pub(super) composing: bool,
+    pub(super) clear_input_display: bool,
+    pub(super) earliest_visible_word: usize,
+    pub(super) automatic: VecDeque<(f64, f64)>,
+    pub(super) bailed_out: bool,
+    pub(super) visual_input_override: Option<Text>,
+    pub(super) content_state: ContentState,
+    pub(super) deferred_input: Option<DeferredInput>,
+}
+
+impl Run {
+    pub(super) fn new(word_count: usize) -> Self {
+        Self {
+            input: vec![Text::default(); word_count.max(1)],
+            index: 0,
+            state: RunState::Ready,
+            ticks: 0,
+            recorder: crate::recorder::Recorder::default(),
+            live: crate::live::Live::default(),
+            indent_pending: false,
+            pressed: vec![],
+            no_code_index: 0,
+            completion_checkpoint: true,
+            composing: false,
+            clear_input_display: false,
+            earliest_visible_word: 0,
+            automatic: VecDeque::new(),
+            bailed_out: false,
+            visual_input_override: None,
+            content_state: ContentState::Available,
+            deferred_input: None,
+        }
+    }
+}

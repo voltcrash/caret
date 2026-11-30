@@ -77,7 +77,7 @@ fn failed_write_queue_retries_the_same_uuid_once_and_history_filters_page() {
             .is_err()
     );
     assert_eq!(local.pending.len(), 1);
-    let id = local.pending[0]["id"].clone();
+    let id = local.pending[0].id.clone();
     assert!(
         !local
             .capture(&host, &Capabilities::default(), 10001.0)
@@ -104,9 +104,9 @@ fn replay_requires_opt_in_and_compatible_versions_and_uses_native_steps_and_seek
     let host = finished();
     let cap = Capabilities::default();
     let summary_only = caret_tui::storage::record(&host, &cap, false, 10000.0).unwrap();
-    assert!(Replay::new(&summary_only).is_err());
+    assert!(Replay::from_result(&summary_only).is_err());
     let record = caret_tui::storage::record(&host, &cap, true, 10000.0).unwrap();
-    let mut replay = Replay::new(&record).unwrap();
+    let mut replay = Replay::from_result(&record).unwrap();
     let mut steps = 0;
     while replay.frame.next_time.is_some() {
         replay.step();
@@ -122,8 +122,8 @@ fn replay_requires_opt_in_and_compatible_versions_and_uses_native_steps_and_seek
     });
     assert_eq!(replay.frame.cursor.word_index, 5);
     let mut future = record;
-    future["engineBehaviorVersion"] = serde_json::json!(99);
-    assert!(Replay::new(&future).is_err());
+    future.engine_behavior_version = 99;
+    assert!(Replay::from_result(&future).is_err());
 }
 
 #[test]

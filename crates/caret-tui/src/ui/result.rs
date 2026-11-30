@@ -149,12 +149,10 @@ pub(super) fn draw(
         }
     });
     let validity = local.latest_result.as_ref().map(|record| {
-        let best = record["personalBestEligible"] == true
-            && record["personalBestGroup"]
-                .as_str()
-                .and_then(|group| local.store.best(group).ok().flatten())
-                == record["summary"]["wpm"].as_f64();
-        (record["invalidReason"].as_str().map(str::to_string), best)
+        let best = record.personal_best_eligible
+            && local.store.best(&record.personal_best_group).ok().flatten()
+                == record.summary.as_ref().map(|s| s.wpm);
+        (record.invalid_reason.clone(), best)
     });
     let line = match validity {
         None => Line::styled("preparing local result…", Palette::fg(palette.sub)),

@@ -9,37 +9,23 @@ pub use config::{
 };
 use drift::DriftTracker;
 pub(crate) use types::Retained;
-use types::{Checkpoint, ContentState, DeferredInput, RunState};
+use types::{Checkpoint, ContentState, DeferredInput, Run, RunState};
 pub use types::{
     Command, Event, FinishRequest, InsertionLayout, LiveMetrics, Preflight, SessionMetadata,
     SessionPhase, Snapshot, State, Update, WordChange,
 };
 
-use crate::{EVENT_LOG_VERSION, Text, recorder::Recorder, wire::TimerData};
+use crate::{EVENT_LOG_VERSION, Text, wire::TimerData};
 use serde_json::Value;
-use std::collections::VecDeque;
 
 pub struct Session {
     pub pace: crate::pace::Pace,
     pub weak_spot: crate::weak_spot::WeakSpot,
     config: Config,
     words: Vec<Text>,
-    input: Vec<Text>,
-    index: usize,
-    run: RunState,
-    ticks: u32,
-    recorder: Recorder,
-    live: crate::live::Live,
+    run: Run,
     korean: bool,
-    indent_pending: bool,
-    pressed: Vec<(String, f64)>,
-    no_code_index: usize,
-    completion_checkpoint: bool,
-    composing: bool,
-    clear_input_display: bool,
-    earliest_visible_word: usize,
     defer_automatic: bool,
-    automatic: VecDeque<(f64, f64)>,
     generation: u32,
     generator: Option<crate::generation::Generator>,
     all_generated: bool,
@@ -47,12 +33,8 @@ pub struct Session {
     quote: Option<crate::results::QuoteRef>,
     sections: Vec<usize>,
     word_changes: Vec<WordChange>,
-    bailed_out: bool,
-    visual_input_override: Option<Text>,
     has_tab: bool,
     has_newline: bool,
-    content_state: ContentState,
-    deferred_input: Option<DeferredInput>,
     defer_finish: bool,
     drift: DriftTracker,
 }
@@ -62,8 +44,8 @@ impl Session {
         if !now.is_finite() || now.abs() > 9_007_199_254_740_991.0 {
             return Err("Invalid timestamp".into());
         }
-        let chars = self.live.chars(true);
-        let duration_ms = now - self.run.start_time().unwrap_or(now);
+        let chars = self.run.live.chars(true);
+        let duration_ms = now - self.run.state.start_time().unwrap_or(now);
         let seconds = duration_ms / 1000.0;
         Ok(LiveMetrics {
             wpm: crate::js_round(crate::stats::wpm(chars.correct_word, seconds)),
@@ -71,17 +53,17 @@ impl Session {
                 chars.all_correct + chars.extra + chars.incorrect,
                 seconds,
             )),
-            acc: if self.live.has_input() {
-                self.live.accuracy()
+            acc: if self.run.live.has_input() {
+                self.run.live.accuracy()
             } else {
                 100.0
             },
             chars,
             seconds: seconds.floor(),
             duration_ms,
-            timer_start_ms: self.run.start_time(),
+            timer_start_ms: self.run.state.start_time(),
             time_limit_seconds: self.time_limit(),
-            ms_since_last_input: self.live.spacing(),
+            ms_since_last_input: self.run.live.spacing(),
         })
     }
     pub fn time_limit(&self) -> Option<f64> {
@@ -103,16 +85,16 @@ impl Session {
         {
             return Err("Invalid live word query".into());
         }
-        let origin = self.run.start_time().unwrap_or_else(|| self.origin());
-        Ok(self.live.burst(index, origin, now - origin))
+        let origin = self.run.state.start_time().unwrap_or_else(|| self.origin());
+        Ok(self.run.live.burst(index, origin, now - origin))
     }
     pub fn restart_policy(
         &self,
         options: crate::restart::RestartOptions,
     ) -> crate::restart::RestartDecision {
         let state = crate::restart::RestartState {
-            active: self.run.active(),
-            failed: self.run.reason().is_some(),
+            active: self.run.state.active(),
+            failed: self.run.state.reason().is_some(),
             repeated: self
                 .generator
                 .as_ref()
@@ -161,27 +143,15 @@ impl Session {
         let has_tab = words.iter().any(|word| word.0.contains(&9));
         let has_newline = words.iter().any(|word| word.0.contains(&10));
         let korean = words.iter().any(crate::stats::contains_korean);
+        let run = Run::new(words.len());
         Ok(Self {
             pace: crate::pace::Pace::default(),
             weak_spot: crate::weak_spot::WeakSpot::default(),
             config,
-            input: vec![Text::default(); words.len().max(1)],
             words,
-            index: 0,
-            run: RunState::Ready,
-            ticks: 0,
-            recorder: Recorder::default(),
-            live: crate::live::Live::default(),
+            run,
             korean,
-            indent_pending: false,
-            pressed: vec![],
-            no_code_index: 0,
-            completion_checkpoint: true,
-            composing: false,
-            clear_input_display: false,
-            earliest_visible_word: 0,
             defer_automatic: false,
-            automatic: VecDeque::new(),
             generation: 0,
             generator: None,
             all_generated,
@@ -189,12 +159,8 @@ impl Session {
             quote: None,
             sections,
             word_changes: vec![],
-            bailed_out: false,
-            visual_input_override: None,
             has_tab,
             has_newline,
-            content_state: ContentState::Available,
-            deferred_input: None,
             defer_finish: false,
             drift: DriftTracker::default(),
         })
@@ -246,7 +212,7 @@ impl Session {
             has_tab: self.has_tab,
             has_newline: self.has_newline,
             current_quote: self.quote.clone(),
-            finish: self.run.pending_finish().cloned(),
+            finish: self.run.state.pending_finish().cloned(),
         }
     }
     fn strip_final_separator(&mut self) {
@@ -257,7 +223,9 @@ impl Session {
         {
             word.0.pop();
             let index = self.words.len() - 1;
-            self.live.recount(index, self.words.get(index), self.korean);
+            self.run
+                .live
+                .recount(index, self.words.get(index), self.korean);
             self.word_changes.push(WordChange {
                 index,
                 word: self.words[index].clone(),
@@ -271,7 +239,7 @@ impl Session {
         }
         let bound = crate::funboxes::to_push(&self.config.funbox)
             .map_or(100, |count| count.saturating_sub(1));
-        if self.all_generated || self.words.len().saturating_sub(self.index + 1) > bound {
+        if self.all_generated || self.words.len().saturating_sub(self.run.index + 1) > bound {
             return Ok(());
         }
         let strip = |word: &Text| {
@@ -292,7 +260,7 @@ impl Session {
         self.has_newline |= next.word.0.contains(&10);
         if !self.korean && crate::stats::contains_korean(&next.word) {
             self.korean = true;
-            self.live.recount_all(&self.words, true);
+            self.run.live.recount_all(&self.words, true);
         }
         self.words.push(next.word.clone());
         self.sections.push(next.section_index);
@@ -306,7 +274,7 @@ impl Session {
         Ok(())
     }
     pub fn phase(&self) -> SessionPhase {
-        match (&self.run, &self.content_state) {
+        match (&self.run.state, &self.run.content_state) {
             (RunState::Ended { .. }, _) => SessionPhase::Ended,
             (RunState::FinishPending { .. }, _) => SessionPhase::FinishPending,
             (_, ContentState::Recovery) => SessionPhase::AwaitingRecovery,
@@ -317,39 +285,44 @@ impl Session {
     }
     pub fn state(&self) -> State {
         debug_assert!(
-            !self.run.ended()
-                || (!matches!(self.content_state, ContentState::Waiting(_))
-                    && self.deferred_input.is_none())
+            !self.run.state.ended()
+                || (!matches!(self.run.content_state, ContentState::Waiting(_))
+                    && self.run.deferred_input.is_none())
         );
         State {
-            word_index: self.index,
+            word_index: self.run.index,
             input_value: self.current(),
-            active: self.run.active(),
-            ended: self.run.ended(),
-            awaiting_recovery: matches!(self.content_state, ContentState::Recovery).then_some(true),
-            reason: self.run.reason().cloned(),
+            active: self.run.state.active(),
+            ended: self.run.state.ended(),
+            awaiting_recovery: matches!(self.run.content_state, ContentState::Recovery)
+                .then_some(true),
+            reason: self.run.state.reason().cloned(),
         }
     }
     fn current(&self) -> Text {
-        self.input.get(self.index).cloned().unwrap_or_default()
+        self.run
+            .input
+            .get(self.run.index)
+            .cloned()
+            .unwrap_or_default()
     }
     fn target(&self) -> Text {
-        self.words.get(self.index).cloned().unwrap_or_default()
+        self.words.get(self.run.index).cloned().unwrap_or_default()
     }
     fn nospace(&self) -> bool {
         self.config.nospace()
     }
     fn record(&mut self, event: Event) {
-        self.live.record(&event, &self.words, self.korean);
-        self.recorder.push(event);
+        self.run.live.record(&event, &self.words, self.korean);
+        self.run.recorder.push(event);
     }
     fn start(&mut self, now: f64, date: f64) {
-        if !matches!(self.run, RunState::Ready)
-            || matches!(self.content_state, ContentState::Recovery)
+        if !matches!(self.run.state, RunState::Ready)
+            || matches!(self.run.content_state, ContentState::Recovery)
         {
             return;
         }
-        self.run = RunState::Running { start: now };
+        self.run.state = RunState::Running { start: now };
         self.drift.reset_run();
         self.pace.start(now);
         self.record(Event::Timer {
@@ -358,11 +331,11 @@ impl Session {
         });
     }
     fn finish(&mut self, now: f64, date: f64, reason: Option<String>) {
-        let RunState::Running { start } = self.run else {
+        let RunState::Running { start } = self.run.state else {
             return;
         };
         if self.defer_finish {
-            self.run = RunState::FinishPending {
+            self.run.state = RunState::FinishPending {
                 start,
                 at: now,
                 request: FinishRequest { reason },
@@ -372,16 +345,17 @@ impl Session {
         }
     }
     fn end(&mut self, now: f64, date: f64, reason: Option<String>) {
-        let (RunState::Running { start } | RunState::FinishPending { start, .. }) = self.run else {
+        let (RunState::Running { start } | RunState::FinishPending { start, .. }) = self.run.state
+        else {
             return;
         };
-        self.run = RunState::Ended { start, reason };
+        self.run.state = RunState::Ended { start, reason };
         self.drift.reset_run();
 
-        self.content_state = ContentState::Available;
-        self.deferred_input = None;
-        self.automatic.clear();
-        self.indent_pending = false;
+        self.run.content_state = ContentState::Available;
+        self.run.deferred_input = None;
+        self.run.automatic.clear();
+        self.run.indent_pending = false;
         if let Some(generator) = &mut self.generator {
             generator.reset_requests(self.generation);
         }
@@ -451,14 +425,13 @@ impl Session {
             _ => {}
         }
         if matches!(command, Command::Advance { .. })
-            && self
-                .run
-                .start_time()
-                .is_some_and(|start| (now - start) / 1000.0 - f64::from(self.ticks) > 1_000_000.0)
+            && self.run.state.start_time().is_some_and(|start| {
+                (now - start) / 1000.0 - f64::from(self.run.ticks) > 1_000_000.0
+            })
         {
             return Err("Timer catchup exceeds bounded work".into());
         }
-        if matches!(self.content_state, ContentState::Recovery)
+        if matches!(self.run.content_state, ContentState::Recovery)
             && matches!(
                 command,
                 Command::Start { .. }
@@ -473,13 +446,13 @@ impl Session {
                 "Session awaits content recovery",
             ));
         }
-        let before = self.recorder.events().len();
+        let before = self.run.recorder.events().len();
         let previous_metadata = self.metadata();
         let previous_origin = self.origin();
         let invalidated = matches!(command, Command::Finalize { .. } | Command::Reset { .. });
         self.word_changes.clear();
-        self.recorder.clear_reordered();
-        self.visual_input_override = None;
+        self.run.recorder.clear_reordered();
+        self.run.visual_input_override = None;
         self.drift.clear_last();
         match command {
             Command::Insert {
@@ -492,17 +465,17 @@ impl Session {
                 layout,
             } => {
                 if is_composition_ending == Some(true) {
-                    self.composing = false;
+                    self.run.composing = false;
                 }
                 let layout = layout.unwrap_or_default();
                 if self.preflight(data.clone(), &layout).blocked {
                     return Ok(Update {
                         state: self.state(),
-                        input_display_value: self.clear_input_display.then(Text::default),
+                        input_display_value: self.run.clear_input_display.then(Text::default),
                         metadata: None,
                         events: vec![],
                         generation: self.generation,
-                        automatic_pending: !self.automatic.is_empty(),
+                        automatic_pending: !self.run.automatic.is_empty(),
                         words: vec![],
                         log_invalidated: false,
                         visual_input_override: None,
@@ -511,8 +484,11 @@ impl Session {
                             .as_ref()
                             .and_then(|generator| generator.pending_request())
                             .cloned(),
-                        awaiting_content: matches!(self.content_state, ContentState::Waiting(_)),
-                        finish: self.run.pending_finish().cloned(),
+                        awaiting_content: matches!(
+                            self.run.content_state,
+                            ContentState::Waiting(_)
+                        ),
+                        finish: self.run.state.pending_finish().cloned(),
                         slow_timer: self.drift.slow_timer(),
                         drift: None,
                     });
@@ -533,9 +509,9 @@ impl Session {
                     .as_mut()
                     .ok_or("Session has no generated content")?
                     .fail_source(&request, true)?;
-                self.content_state = ContentState::Recovery;
-                self.deferred_input = None;
-                self.automatic.clear();
+                self.run.content_state = ContentState::Recovery;
+                self.run.deferred_input = None;
+                self.run.automatic.clear();
                 return Err(error);
             }
             Command::SupplyContent {
@@ -557,16 +533,16 @@ impl Session {
                     {
                         return Err(error);
                     }
-                } else if matches!(self.content_state, ContentState::Waiting(_))
+                } else if matches!(self.run.content_state, ContentState::Waiting(_))
                     && let ContentState::Waiting(checkpoint) =
-                        std::mem::take(&mut self.content_state)
+                        std::mem::take(&mut self.run.content_state)
                 {
                     let input_now = checkpoint.now;
                     let input_date = checkpoint.date;
                     self.complete_input(checkpoint, now, date);
                     self.drain_indentation(input_now, input_date);
-                    if !self.run.ended()
-                        && let Some(input) = self.deferred_input.take()
+                    if !self.run.state.ended()
+                        && let Some(input) = self.run.deferred_input.take()
                     {
                         self.process_input(input);
                     }
@@ -613,13 +589,13 @@ impl Session {
                 self.custom_limit = Some(crate::results::Limit { mode, value });
             }
             Command::Bailout { now, date } => {
-                self.bailed_out = true;
+                self.run.bailed_out = true;
                 self.finish(now, date, None);
             }
             Command::Start { now, date } => self.start(now, date),
             Command::Finish { now, date, reason } => self.finish(now, date, reason),
             Command::AcknowledgeFinish { now, date } => {
-                let RunState::FinishPending { request, at, .. } = &self.run else {
+                let RunState::FinishPending { request, at, .. } = &self.run.state else {
                     return Err("Invalid completion acknowledgement".into());
                 };
                 if now < *at {
@@ -632,25 +608,9 @@ impl Session {
             }
             Command::Advance { now, date } => self.advance(now, date),
             Command::Reset { .. } => {
-                self.index = 0;
-                self.bailed_out = false;
-                self.content_state = ContentState::Available;
-                self.deferred_input = None;
-
+                self.run = Run::new(self.words.len());
                 self.drift.reset_run();
-                self.run = RunState::Ready;
-                self.ticks = 0;
-                self.indent_pending = false;
-                self.recorder.clear();
-                self.live = crate::live::Live::default();
-                self.input = vec![Text::default(); self.words.len().max(1)];
-                self.pressed.clear();
-                self.no_code_index = 0;
                 self.pace.reset(None);
-                self.composing = false;
-                self.clear_input_display = false;
-                self.earliest_visible_word = 0;
-                self.automatic.clear();
                 self.generation = self.generation.wrapping_add(1);
                 if let Some(generator) = &mut self.generator {
                     generator.reset_requests(self.generation);
@@ -669,7 +629,7 @@ impl Session {
                 monitor_render_drift,
                 ..
             } => {
-                self.earliest_visible_word = earliest_visible_word.unwrap_or(0);
+                self.run.earliest_visible_word = earliest_visible_word.unwrap_or(0);
                 if let Some(defer) = defer_automatic {
                     self.defer_automatic = defer;
                 }
@@ -682,42 +642,44 @@ impl Session {
             }
             Command::FlushAutomatic { generation, .. } => {
                 if generation == self.generation
-                    && !self.run.ended()
-                    && self.run.pending_finish().is_none()
-                    && let Some((now, date)) = self.automatic.pop_front()
+                    && !self.run.state.ended()
+                    && self.run.state.pending_finish().is_none()
+                    && let Some((now, date)) = self.run.automatic.pop_front()
                 {
-                    self.completion_checkpoint = !self.composing;
+                    self.run.completion_checkpoint = !self.run.composing;
                     self.insert(9, now, date, None, true, false);
-                    self.completion_checkpoint = true;
+                    self.run.completion_checkpoint = true;
                 }
             }
         }
         let origin = self.origin();
-        let events = self.recorder.since(before, origin);
+        let events = self.run.recorder.since(before, origin);
         Ok(Update {
             state: self.state(),
-            input_display_value: self.clear_input_display.then(Text::default),
+            input_display_value: self.run.clear_input_display.then(Text::default),
             metadata: (self.metadata() != previous_metadata).then(|| self.metadata()),
             events,
             generation: self.generation,
-            automatic_pending: !self.automatic.is_empty(),
+            automatic_pending: !self.run.automatic.is_empty(),
             words: self.word_changes.clone(),
-            log_invalidated: invalidated || previous_origin != origin || self.recorder.reordered(),
-            visual_input_override: self.visual_input_override.clone(),
+            log_invalidated: invalidated
+                || previous_origin != origin
+                || self.run.recorder.reordered(),
+            visual_input_override: self.run.visual_input_override.clone(),
             content_request: self
                 .generator
                 .as_ref()
                 .and_then(|generator| generator.pending_request())
                 .cloned(),
-            awaiting_content: matches!(self.content_state, ContentState::Waiting(_)),
-            finish: self.run.pending_finish().cloned(),
+            awaiting_content: matches!(self.run.content_state, ContentState::Waiting(_)),
+            finish: self.run.state.pending_finish().cloned(),
             slow_timer: self.drift.slow_timer(),
             drift: self.drift.last_drift(),
         })
     }
 
     fn origin(&self) -> f64 {
-        self.recorder.origin()
+        self.run.recorder.origin()
     }
     pub fn log(&self) -> Value {
         serde_json::to_value(self.to_log()).expect("Serializable log")
@@ -731,13 +693,13 @@ impl Session {
         };
         crate::stats::Log {
             version: EVENT_LOG_VERSION,
-            events: self.recorder.log_events(),
+            events: self.run.recorder.log_events(),
             context: crate::stats::Context {
                 target_words: self.words.clone(),
                 mode: self.config.mode.as_str().into(),
                 mode2,
                 korean_status: self.korean,
-                bailed_out: self.bailed_out,
+                bailed_out: self.run.bailed_out,
                 is_funbox_with_nospace_property_active: Some(self.nospace()),
                 punctuation: Some(self.config.punctuation),
                 numbers: Some(self.config.numbers),

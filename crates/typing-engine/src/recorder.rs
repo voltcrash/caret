@@ -136,12 +136,6 @@ impl Recorder {
         self.reordered = false;
     }
 
-    /// Drops every event and the ordering they set.
-    pub(crate) fn clear(&mut self) {
-        self.events.clear();
-        self.last_order = None;
-    }
-
     /// Drops key and input events outside the timer: releases and all but the
     /// last press before the start; input, presses and their releases after the end.
     pub(crate) fn trim_to_timer(&mut self) {

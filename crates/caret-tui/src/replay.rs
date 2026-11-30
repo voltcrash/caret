@@ -18,6 +18,25 @@ pub struct Replay {
     pub frame: PlaybackSnapshot,
 }
 impl Replay {
+    pub fn from_result(record: &crate::storage::StoredResult) -> Result<Self> {
+        if record.format_version != 1
+            || record.engine_behavior_version != typing_engine::BEHAVIOR_VERSION
+            || !(1..=typing_engine::EVENT_LOG_VERSION).contains(&record.event_log_version)
+        {
+            return Err(
+                "Replay needs a compatible engine/log version; stored summary remains available"
+                    .into(),
+            );
+        }
+        let Some(log) = &record.replay_log else {
+            return Err(
+                "Replay unavailable: this result did not record its private input log".into(),
+            );
+        };
+        let playback = Playback::new(log, record.config.mode == typing_engine::Mode::Zen)?;
+        let frame = playback.snapshot();
+        Ok(Self { playback, frame })
+    }
     pub fn new(record: &Value) -> Result<Self> {
         let log_version = record["eventLogVersion"].as_u64();
         if record["formatVersion"] != 1
