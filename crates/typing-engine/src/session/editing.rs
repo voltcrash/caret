@@ -723,7 +723,7 @@ impl Session {
                 self.observe_key(kind == "keydown", now, key);
             }
             "composition" => {
-                let mut comp = crate::wire::parse_composition_value(&data)?;
+                let mut comp = crate::wire::parse_composition_value(&data, false)?;
                 match &comp {
                     CompositionData::Start { .. } => self.run.composing = true,
                     CompositionData::End { .. } => self.run.composing = false,

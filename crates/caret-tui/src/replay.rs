@@ -18,16 +18,29 @@ pub struct Replay {
     pub frame: PlaybackSnapshot,
 }
 impl Replay {
-    pub fn from_result(record: &crate::storage::StoredResult) -> Result<Self> {
-        if record.format_version != 1
-            || record.engine_behavior_version != typing_engine::BEHAVIOR_VERSION
-            || !(1..=typing_engine::EVENT_LOG_VERSION).contains(&record.event_log_version)
+    fn check_versions(
+        format_version: Option<u64>,
+        behavior_version: Option<u64>,
+        log_version: Option<u64>,
+    ) -> Result<()> {
+        if format_version != Some(1)
+            || behavior_version != Some(u64::from(typing_engine::BEHAVIOR_VERSION))
+            || !log_version
+                .is_some_and(|v| (1..=u64::from(typing_engine::EVENT_LOG_VERSION)).contains(&v))
         {
             return Err(
                 "Replay needs a compatible engine/log version; stored summary remains available"
                     .into(),
             );
         }
+        Ok(())
+    }
+    pub fn from_result(record: &crate::storage::StoredResult) -> Result<Self> {
+        Self::check_versions(
+            Some(u64::from(record.format_version)),
+            Some(u64::from(record.engine_behavior_version)),
+            Some(u64::from(record.event_log_version)),
+        )?;
         let Some(log) = &record.replay_log else {
             return Err(
                 "Replay unavailable: this result did not record its private input log".into(),
@@ -38,17 +51,11 @@ impl Replay {
         Ok(Self { playback, frame })
     }
     pub fn new(record: &Value) -> Result<Self> {
-        let log_version = record["eventLogVersion"].as_u64();
-        if record["formatVersion"] != 1
-            || record["engineBehaviorVersion"] != typing_engine::BEHAVIOR_VERSION
-            || !log_version
-                .is_some_and(|v| (1..=typing_engine::EVENT_LOG_VERSION as u64).contains(&v))
-        {
-            return Err(
-                "Replay needs a compatible engine/log version; stored summary remains available"
-                    .into(),
-            );
-        }
+        Self::check_versions(
+            record["formatVersion"].as_u64(),
+            record["engineBehaviorVersion"].as_u64(),
+            record["eventLogVersion"].as_u64(),
+        )?;
         if record["replayLog"].is_null() {
             return Err(
                 "Replay unavailable: this result did not record its private input log".into(),

@@ -412,10 +412,16 @@ fn parse_text_value(value: &Value) -> Result<Text, &'static str> {
 #[inline(never)]
 fn opt_bool(obj: &serde_json::Map<String, Value>, key: &str) -> Result<Option<bool>, &'static str> {
     match obj.get(key) {
-        None | Some(Value::Null) => Ok(None),
+        None => Ok(None),
         Some(Value::Bool(v)) => Ok(Some(*v)),
         _ => Err(INVALID_EVENT),
     }
+}
+
+#[inline(never)]
+fn req_usize(obj: &serde_json::Map<String, Value>, key: &str) -> Result<usize, &'static str> {
+    let n = obj.get(key).and_then(Value::as_u64).ok_or(INVALID_EVENT)?;
+    usize::try_from(n).map_err(|_| INVALID_EVENT)
 }
 
 #[inline(never)]
@@ -464,7 +470,7 @@ pub(crate) fn parse_timer_value(value: &Value) -> Result<TimerData, &'static str
         }),
         "step" => {
             let drift = match obj.get("drift") {
-                None | Some(Value::Null) => None,
+                None => None,
                 Some(v) => Some(v.as_f64().ok_or(INVALID_EVENT)?),
             };
             Ok(TimerData::Step {
@@ -479,15 +485,25 @@ pub(crate) fn parse_timer_value(value: &Value) -> Result<TimerData, &'static str
 }
 
 #[inline(never)]
-pub(crate) fn parse_composition_value(value: &Value) -> Result<CompositionData, &'static str> {
+pub(crate) fn parse_composition_value(
+    value: &Value,
+    require_word_index: bool,
+) -> Result<CompositionData, &'static str> {
     let obj = value.as_object().ok_or(INVALID_EVENT)?;
     let event = obj
         .get("event")
         .and_then(Value::as_str)
         .ok_or(INVALID_EVENT)?;
-    let word_index = match obj.get("wordIndex") {
-        None | Some(Value::Null) => 0,
-        Some(v) => v.as_u64().ok_or(INVALID_EVENT)? as usize,
+    let word_index = if require_word_index {
+        req_usize(obj, "wordIndex")?
+    } else {
+        match obj.get("wordIndex") {
+            None => 0,
+            Some(v) => {
+                let n = v.as_u64().ok_or(INVALID_EVENT)?;
+                usize::try_from(n).map_err(|_| INVALID_EVENT)?
+            }
+        }
     };
     match event {
         "start" => Ok(CompositionData::Start { word_index }),
@@ -510,20 +526,15 @@ fn parse_input_value(value: &Value) -> Result<InputData, &'static str> {
         .get("inputType")
         .and_then(Value::as_str)
         .ok_or(INVALID_EVENT)?;
-    let word_index = obj
-        .get("wordIndex")
-        .and_then(Value::as_u64)
-        .ok_or(INVALID_EVENT)? as usize;
-    let char_index = obj
-        .get("charIndex")
-        .and_then(Value::as_u64)
-        .ok_or(INVALID_EVENT)? as usize;
+    let word_index = req_usize(obj, "wordIndex")?;
+    let char_index = req_usize(obj, "charIndex")?;
+    let input_value = parse_text_value(obj.get("inputValue").ok_or(INVALID_EVENT)?)?;
     match kind {
         "insertText" | "insertCompositionText" => {
             let insert = InsertData {
                 word_index,
                 char_index,
-                input_value: parse_text_value(obj.get("inputValue").ok_or(INVALID_EVENT)?)?,
+                input_value,
                 data: parse_text_value(obj.get("data").ok_or(INVALID_EVENT)?)?,
                 correct: obj
                     .get("correct")
@@ -542,10 +553,6 @@ fn parse_input_value(value: &Value) -> Result<InputData, &'static str> {
             }
         }
         "deleteContentBackward" | "deleteWordBackward" => {
-            let input_value = match obj.get("inputValue") {
-                None | Some(Value::Null) => Text::default(),
-                Some(v) => parse_text_value(v)?,
-            };
             let delete = DeleteData {
                 word_index,
                 char_index,
@@ -584,7 +591,7 @@ fn parse_event(kind: &str, test_ms: f64, raw: &Value) -> Result<Event, &'static 
         }),
         "composition" => Ok(Event::Composition {
             test_ms,
-            data: parse_composition_value(raw)?,
+            data: parse_composition_value(raw, true)?,
         }),
         _ => Err(INVALID_EVENT),
     }
