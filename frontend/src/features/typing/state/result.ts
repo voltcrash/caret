@@ -69,6 +69,7 @@ type ResultChartState = {
   max: number;
   errorMax: number | undefined;
   annotations: AnnotationOptions<"line">[];
+  updateMode: "resize" | "default";
   revision: number;
 };
 
@@ -160,6 +161,7 @@ export const [resultState, setResultState] = createAppStore<ResultState>({
     max: 0,
     errorMax: undefined,
     annotations: [],
+    updateMode: "resize",
     revision: 0,
   },
   chartLegend: {

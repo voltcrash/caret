@@ -27,7 +27,11 @@ export function toggleSmoothedBurst(): void {
   showSuccessNotification(chartOptions.smoothedBurst ? "on" : "off");
   if (getResultVisible()) {
     void updateChartData().then(() => {
-      setResultState("chart", "revision", (r) => r + 1);
+      setResultState("chart", (chart) => ({
+        ...chart,
+        updateMode: "resize",
+        revision: chart.revision + 1,
+      }));
     });
   }
 }
@@ -37,7 +41,11 @@ export function toggleUserFakeChartData(): void {
   showSuccessNotification(chartOptions.fakeChartData ? "on" : "off");
   if (getResultVisible()) {
     void updateChartData().then(() => {
-      setResultState("chart", "revision", (r) => r + 1);
+      setResultState("chart", (chart) => ({
+        ...chart,
+        updateMode: "resize",
+        revision: chart.revision + 1,
+      }));
     });
   }
 }

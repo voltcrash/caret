@@ -147,6 +147,7 @@ export async function update(
   setResultState("chart", (chart) => ({
     ...chart,
     annotations: [...resultAnnotations()],
+    updateMode: "resize",
     revision: chart.revision + 1,
   }));
 

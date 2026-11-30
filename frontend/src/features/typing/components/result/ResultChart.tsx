@@ -10,7 +10,15 @@ import type {
 import type { AnnotationOptions } from "chartjs-plugin-annotation";
 
 import { typedKeys } from "@caret/util/objects";
-import { createEffect, createSignal, For, JSXElement, Show } from "solid-js";
+import {
+  createEffect,
+  createSignal,
+  For,
+  JSXElement,
+  Show,
+  untrack,
+} from "solid-js";
+import { unwrap } from "solid-js/store";
 
 import type { FaSolidIcon } from "#shared/types/font-awesome.d.ts";
 
@@ -340,55 +348,63 @@ export function ResultChart(props: {
   createEffect(() => {
     const instance = chart();
     if (instance === undefined) return;
-    const state = resultState.chart;
-    const visibility = resultState.chartLegend.visibility;
-    // Track revision and result visibility so the chart updates and resizes when revealed.
-    void state.revision;
+    // Track only revision and result visibility so multi-step updates never paint an intermediate frame.
+    const revision = resultState.chart.revision;
     const visible = getResultVisible();
 
-    instance.data.labels = [...state.labels];
+    untrack(() => {
+      const state = resultState.chart;
+      const visibility = resultState.chartLegend.visibility;
+      void revision;
 
-    const wpm = dataset(instance, "wpm");
-    wpm.data = [...state.wpm];
-    wpm.label = state.wpmLabel;
+      instance.data.labels = [...state.labels];
 
-    const raw = dataset(instance, "raw");
-    raw.data = [...state.raw];
-    raw.hidden = !visibility.raw;
+      const wpm = dataset(instance, "wpm");
+      wpm.data = [...state.wpm];
+      wpm.label = state.wpmLabel;
 
-    const burst = dataset(instance, "burst");
-    burst.data = [...state.burst];
-    burst.hidden = !visibility.burst;
+      const raw = dataset(instance, "raw");
+      raw.data = [...state.raw];
+      raw.hidden = !visibility.raw;
 
-    const error = dataset(instance, "error");
-    error.data = [...state.errors];
-    error.hidden = !visibility.errors;
+      const burst = dataset(instance, "burst");
+      burst.data = [...state.burst];
+      burst.hidden = !visibility.burst;
 
-    const wpmScale = scale(instance, "wpm");
-    wpmScale.title.text = state.wpmAxisTitle;
-    wpmScale.min = state.min;
-    wpmScale.max = state.max;
+      const error = dataset(instance, "error");
+      error.data = [...state.errors];
+      error.hidden = !visibility.errors;
 
-    const rawScale = scale(instance, "raw");
-    rawScale.min = state.min;
-    rawScale.max = state.max;
+      const wpmScale = scale(instance, "wpm");
+      wpmScale.title.text = state.wpmAxisTitle;
+      wpmScale.min = state.min;
+      wpmScale.max = state.max;
 
-    const burstScale = scale(instance, "burst");
-    burstScale.min = state.min;
-    burstScale.max = state.max;
+      const rawScale = scale(instance, "raw");
+      rawScale.min = state.min;
+      rawScale.max = state.max;
 
-    const errorScale = scale(instance, "error");
-    if (state.errorMax !== undefined) {
-      errorScale.max = state.errorMax;
-    }
+      const burstScale = scale(instance, "burst");
+      burstScale.min = state.min;
+      burstScale.max = state.max;
 
-    ((instance.options as PluginChartOptions<"line" | "scatter">).plugins
-      .annotation.annotations as AnnotationOptions<"line">[]) = [
-      ...state.annotations,
-    ];
+      const errorScale = scale(instance, "error");
+      if (state.errorMax !== undefined) {
+        errorScale.max = state.errorMax;
+      }
 
-    instance.update("resize");
-    if (visible) instance.resize();
+      ((instance.options as PluginChartOptions<"line" | "scatter">).plugins
+        .annotation.annotations as AnnotationOptions<"line">[]) = unwrap(
+        state.annotations,
+      ).map((annotation) => ({ ...annotation }));
+
+      if (state.updateMode === "resize") {
+        instance.update("resize");
+      } else {
+        instance.update();
+      }
+      if (visible) instance.resize();
+    });
   });
 
   createDebouncedEffectOn(125, getTheme, (theme) => {

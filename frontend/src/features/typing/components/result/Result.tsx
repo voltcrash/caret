@@ -41,8 +41,10 @@ export function Result(): JSXElement {
   let resultEl: HTMLDivElement | undefined;
   let wrapperEl: HTMLDivElement | undefined;
   const [chartRequested, setChartRequested] = createSignal(false);
+  let preloadStarted = false;
   const requestChart = (): void => {
-    if (chartRequested()) return;
+    if (preloadStarted) return;
+    preloadStarted = true;
     const lease = captureTypingRoute();
     void ResultChart.preload()
       .then(() => {

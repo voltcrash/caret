@@ -112,8 +112,10 @@ describe("ResultChart", () => {
     });
   });
 
-  it("syncs chart datasets and bounds declaratively from resultState", () => {
+  it("syncs chart datasets and bounds declaratively only when revision commits", () => {
     renderChart();
+    mocks.chart.update.mockClear();
+    // Intermediate writes before revision bumps must not redraw mid-update.
     setResultState("chart", {
       labels: ["1", "2"],
       wpmLabel: "wpm",
@@ -126,12 +128,23 @@ describe("ResultChart", () => {
       max: 120,
       errorMax: 1,
       annotations: [],
-      revision: 1,
+      updateMode: "resize",
     });
+    expect(mocks.chart.update).not.toHaveBeenCalled();
+
+    setResultState("chart", "revision", (r) => r + 1);
     expect(mocks.chart.data.labels).toEqual(["1", "2"]);
     expect(mocks.chart.data.datasets[0]?.data).toEqual([90, 100]);
     expect(mocks.chart.options.scales.wpm.max).toBe(120);
-    expect(mocks.chart.update).toHaveBeenCalledWith("resize");
+    expect(mocks.chart.update).toHaveBeenCalledExactlyOnceWith("resize");
+
+    mocks.chart.update.mockClear();
+    setResultState("chart", (chart) => ({
+      ...chart,
+      updateMode: "default",
+      revision: chart.revision + 1,
+    }));
+    expect(mocks.chart.update).toHaveBeenCalledExactlyOnceWith();
   });
 
   it("renders legend state from the store", () => {

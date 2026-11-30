@@ -45,6 +45,7 @@ export function subscribeResultConfigChanges(): void {
       setResultState("chart", (chart) => ({
         ...chart,
         annotations: [...resultAnnotations()],
+        updateMode: "default",
         revision: chart.revision + 1,
       }));
     }
