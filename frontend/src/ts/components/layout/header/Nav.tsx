@@ -22,7 +22,6 @@ import {
   getAnimatedLevel,
   setAnimatedLevel,
 } from "../../../states/header";
-import { showModal } from "../../../states/modals";
 import { getSnapshot } from "../../../states/snapshot";
 import { getFocus } from "../../../states/test";
 import { cn } from "../../../utils/cn";
@@ -139,22 +138,6 @@ export function Nav(): JSXElement {
           "aria-label": "About Caret",
         }}
         router-link
-      />
-      {/* touch has no ctrl+shift+p or esc, so the palette gets a nav button */}
-      <Button
-        variant="text"
-        fa={{
-          icon: "fa-terminal",
-          fixedWidth: true,
-        }}
-        class={cn(buttonClass(), "hidden pointer-coarse:inline-flex")}
-        dataset={{
-          "data-nav-item": "commandline",
-          "aria-label": "Command palette",
-        }}
-        onClick={() => {
-          showModal("Commandline");
-        }}
       />
       <AccountSlot>
         <Show
