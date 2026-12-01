@@ -6,12 +6,14 @@ const { showModal } = vi.hoisted(() => ({ showModal: vi.fn() }));
 vi.mock("../../../../src/ts/states/modals", () => ({ showModal }));
 
 import { CommandPaletteButton } from "../../../../src/ts/components/layout/overlays/CommandPaletteButton";
+import { setIsScreenshotting } from "../../../../src/ts/states/core";
 import { setFocus } from "../../../../src/ts/states/test";
 
 describe("CommandPaletteButton", () => {
   beforeEach(() => {
     showModal.mockClear();
     setFocus(false);
+    setIsScreenshotting(false);
   });
 
   function renderButton(): HTMLButtonElement {
@@ -49,5 +51,13 @@ describe("CommandPaletteButton", () => {
 
     expect(button).toHaveClass("opacity-0");
     expect(button).toBeDisabled();
+  });
+
+  it("hides while a result screenshot is taken", () => {
+    const button = renderButton();
+
+    setIsScreenshotting(true);
+
+    expect(button).toHaveClass("opacity-0");
   });
 });
