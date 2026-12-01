@@ -6,6 +6,7 @@ import { isDevEnvironment } from "../../../utils/env";
 import { Button } from "../../common/Button";
 import { ScrollToTop } from "../footer/ScrollToTop";
 import { Banners } from "./Banners";
+import { CommandPaletteButton } from "./CommandPaletteButton";
 import { FpsCounter } from "./FpsCounter";
 import { LoaderBar } from "./LoaderBar";
 import { MediaQueryDebugger } from "./MediaQueryDebugger";
@@ -15,6 +16,7 @@ export function Overlays(): JSXElement {
   return (
     <>
       <ScrollToTop />
+      <CommandPaletteButton />
       <div class="pointer-events-none fixed inset-x-0 bottom-0 z-99999999 flex max-h-[calc(100dvh-1rem)] flex-col sm:contents">
         <Notifications />
         <Banners />
