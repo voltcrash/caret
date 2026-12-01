@@ -58,6 +58,7 @@ describe("CommandPaletteButton", () => {
 
     setIsScreenshotting(true);
 
-    expect(button).toHaveClass("opacity-0");
+    expect(button).toHaveClass("hidden");
+    expect(button).not.toHaveClass("grid");
   });
 });

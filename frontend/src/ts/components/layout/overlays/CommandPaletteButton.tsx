@@ -17,6 +17,8 @@ export function CommandPaletteButton(): JSXElement {
         class={cn(
           "breakout pointer-events-auto mb-[max(2rem,calc(env(safe-area-inset-bottom,0px)+1rem))] grid h-12 w-12 cursor-pointer place-items-center place-self-end rounded-full bg-main text-[1.25rem] text-bg ring-4 ring-bg transition-opacity duration-125 active:bg-text sm:h-16 sm:w-16 sm:text-[1.75rem] sm:ring-8",
           hidden() && "pointer-events-none opacity-0",
+          // screenshots skip display:none, a fading button would still show
+          getIsScreenshotting() && "hidden",
         )}
         style={{ "grid-column": "content-end/breakout-end" }}
         disabled={hidden()}
