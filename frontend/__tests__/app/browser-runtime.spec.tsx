@@ -110,3 +110,13 @@ it("defers the engine on standalone pages that can navigate into the app", () =>
   setStartupFinished(true);
   expect(state.engineLoad).toHaveBeenCalledOnce();
 });
+
+it("warms the engine on layoutless standalone pages once preferences settle", async () => {
+  const preferences = Promise.withResolvers<undefined>();
+  state.load.mockReturnValueOnce(preferences.promise);
+  window.history.replaceState(null, "", "/privacy-policy.html");
+  render(() => <BrowserRuntime />);
+  expect(state.engineLoad).not.toHaveBeenCalled();
+  preferences.resolve(undefined);
+  await vi.waitFor(() => expect(state.engineLoad).toHaveBeenCalledOnce());
+});

@@ -16,11 +16,19 @@ import { installLogger, toggleDebugLogs } from "../ts/utils/logger";
 import { addToGlobal } from "../ts/utils/misc";
 import { lockMath } from "./browser-integrity";
 import { FontRuntime } from "./font-runtime.client";
+import { standalonePages } from "./standalone-pages";
 import { isStartupFinished, setChromeReady } from "./startup";
 
-/** Typing and settings use the engine at once; other routes warm it after startup. */
-function engineLoadTiming(pathname: string): "eager" | "deferred" | "never" {
+/**
+ * Typing and settings use the engine at once; other routes warm it after
+ * startup. Standalone pages have no layout to finish startup, so they warm it
+ * once preferences settle.
+ */
+function engineLoadTiming(
+  pathname: string,
+): "eager" | "deferred" | "preferences" | "never" {
   if (pathname === "/engine-proof") return "never";
+  if (standalonePages.has(pathname)) return "preferences";
   return pathname === "/" || pathname === "/settings" ? "eager" : "deferred";
 }
 
@@ -68,7 +76,9 @@ export default function BrowserRuntime(): JSXElement {
         console.error("Failed to load preferences", error),
       )
       .finally(() => {
-        if (!disposed) setChromeReady(true);
+        if (disposed) return;
+        setChromeReady(true);
+        if (timing === "preferences") loadEngine();
       });
     onCleanup(() => {
       disposed = true;
