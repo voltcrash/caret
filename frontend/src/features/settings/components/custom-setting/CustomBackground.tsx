@@ -14,8 +14,8 @@ import {
 import { setConfig } from "#shared/config/setters.ts";
 import { getConfig } from "#shared/config/store.ts";
 import { applyCustomBackground } from "#shared/controllers/theme-controller.ts";
-import { showNoticeNotification } from "#shared/states/notifications.ts";
 import FileStorage from "#shared/utils/file-storage.ts";
+import { importLocalFile } from "#shared/utils/local-file-upload.ts";
 import { getOptions } from "#shared/utils/zod.ts";
 
 import { useSavedIndicator } from "../../hooks/useSavedIndicator";
@@ -46,15 +46,6 @@ export function CustomBackground(): JSXElement {
     form.reset({ customBackground: getConfig.customBackground });
     await FileStorage.deleteFile("LocalBackgroundFile");
     await applyCustomBackground();
-  };
-
-  const readFileAsDataURL = async (file: File): Promise<string> => {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(reader.result as string);
-      reader.onerror = reject;
-      reader.readAsDataURL(file);
-    });
   };
 
   return (
@@ -107,27 +98,19 @@ export function CustomBackground(): JSXElement {
                 onChange={async (e) => {
                   const fileInput = e.target;
                   const file = fileInput.files?.[0];
+                  if (!file) return;
 
-                  if (!file) {
-                    return;
-                  }
-
-                  // check type
-                  if (!/image\/(jpeg|jpg|png|gif|webp)/.exec(file.type)) {
-                    showNoticeNotification("Unsupported image format");
+                  try {
+                    await importLocalFile(
+                      "background",
+                      file,
+                      applyCustomBackground,
+                    );
+                  } finally {
                     fileInput.value = "";
-                    return;
                   }
-
-                  const dataUrl = await readFileAsDataURL(file);
-                  await FileStorage.storeFile("LocalBackgroundFile", dataUrl);
-
-                  void applyCustomBackground();
-
-                  fileInput.value = "";
                 }}
               />
-              {/* i cant figure out how to trigger the file input with a Button component */}
               <label
                 for="customBackgroundUploadSolid"
                 class="inline-flex w-full cursor-pointer items-center justify-center gap-[0.5em] rounded border-0 bg-sub-alt p-[0.5em] text-text transition-[color,background,opacity] duration-125 hover:bg-text hover:text-bg"
