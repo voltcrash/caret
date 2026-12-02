@@ -7,7 +7,9 @@ export function collectionScope(): OwnedScope {
   return requireApplication().accountData.scope();
 }
 
-type Disposable = { cleanup: () => Promise<void> };
+type Disposable = {
+  cleanup: (options?: { dependents?: boolean }) => Promise<void>;
+};
 
 /** Constructs on first use within the mounted application's account scope. */
 export function defineCollection<T extends Disposable>(
@@ -20,6 +22,7 @@ export function defineCollection<T extends Disposable>(
   });
   return () =>
     collectionScope().use(key, create, (collection) => {
-      void collection.cleanup();
+      // Live queries still reading the old account's data end with it.
+      void collection.cleanup({ dependents: true });
     });
 }
