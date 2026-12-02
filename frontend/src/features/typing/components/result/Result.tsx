@@ -81,7 +81,7 @@ export function Result(): JSXElement {
     <div
       id="result"
       ref={(el) => (resultEl = el)}
-      class="content-grid full-width col-[full-width] hidden outline-none"
+      class="content-grid full-width col-[full-width] row-start-2 hidden outline-none"
       tabIndex={-1}
     >
       <Show when={resultState.noStress}>

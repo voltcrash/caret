@@ -84,7 +84,7 @@ export function TestPage(
       <TestInitFailed />
       <div
         class={cn(
-          "content-grid full-width",
+          "content-grid full-width row-start-2",
           getTestInitError() !== null && "hidden",
         )}
       >
