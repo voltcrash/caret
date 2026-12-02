@@ -77,12 +77,18 @@ export function isResultsReady(): boolean {
   return resultsCollection().isReady();
 }
 
+/** Retries failed history, after the tags it loads first. */
+export async function recoverResults(): Promise<void> {
+  const collection = resultsCollection();
+  if (collection.status !== "error") return;
+  await recoverTags();
+  await recoverCollection(collection);
+}
+
 export async function waitForResultsReady(): Promise<void> {
   const lease = captureAccount();
   const collection = resultsCollection();
-  // History loads tags first, so a tags failure fails history too.
-  if (collection.status === "error") await recoverTags();
-  await recoverCollection(collection);
+  await recoverResults();
   // A switched account disposed this collection; waiting would restart it.
   lease.assertCurrent();
   await collection.stateWhenReady();

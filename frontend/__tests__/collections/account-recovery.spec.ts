@@ -4,8 +4,10 @@ import {
   waitForPresetsReady,
   getPresets,
 } from "../../src/data/collections/presets";
+import { refetchResults } from "../../src/data/collections/results";
 import {
   getResults,
+  isResultsReady,
   waitForResultsReady,
 } from "../../src/data/collections/results/store";
 import { waitForTagsReady, getTags } from "../../src/data/collections/tags";
@@ -67,4 +69,14 @@ it("recovers history whose tags lookup failed", async () => {
   mockOperation("users.get", () => ok({ tags: [] }));
   await waitForResultsReady();
   expect(getResults()).toEqual([]);
+});
+
+it("refreshing failed history recovers it", async () => {
+  mockOperation("users.get", () => ok({ tags: [] }));
+  mockOperation("results.get", () => fail(500, "Server unavailable"));
+  await expect(waitForResultsReady()).rejects.toThrow("Server unavailable");
+
+  mockOperation("results.get", () => ok([]));
+  await refetchResults();
+  expect(isResultsReady()).toBe(true);
 });
