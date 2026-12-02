@@ -1,4 +1,4 @@
-// Pin Math globals against runtime tampering.
+// Capture originals before any later global patching.
 const random = Math.random;
 const ceil = Math.ceil;
 const floor = Math.floor;
@@ -33,7 +33,10 @@ export function stdDev(array: number[]): number {
   }
 }
 
-/** Maps coefficient of variation from [0, +infinity) to consistency in [100, 0). */
+/**
+ * Maps coefficient of variation from [0, +infinity) to consistency in [100, 0)
+ * using a truncated arctanh series inside tanh so it stays near linear on [0, 1).
+ */
 export function kogasa(cov: number): number {
   return (
     100 * (1 - Math.tanh(cov + Math.pow(cov, 3) / 3 + Math.pow(cov, 5) / 5))
