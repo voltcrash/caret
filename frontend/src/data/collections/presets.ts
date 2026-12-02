@@ -10,7 +10,7 @@ import { getQueryClient } from "../queries";
 import { defineCollection } from "./utils/scope";
 import { baseKey } from "../queries/keys";
 import { ConfigGroupName } from "@caret/schemas/configs";
-import { applyIdWorkaround, tempId } from "./utils/misc";
+import { applyIdWorkaround, recoverCollection, tempId } from "./utils/misc";
 import { createCollectionReader } from "./utils/reader";
 import { isAuthenticated } from "../../ts/states/core";
 import { replaceUnderscoresWithSpaces } from "../../ts/utils/strings";
@@ -169,9 +169,7 @@ const actions = {
 // --- Public API ---
 export async function waitForPresetsReady(): Promise<void> {
   const collection = presetsCollection();
-  if (collection.status === "error") {
-    await collection.reload();
-  }
+  await recoverCollection(collection);
   await collection.stateWhenReady();
 }
 

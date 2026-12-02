@@ -1,3 +1,5 @@
+import type { Collection } from "@tanstack/solid-db";
+
 const tempIdPrefix = "temp_";
 
 export function tempId(): string {
@@ -14,4 +16,20 @@ export function isTempId(id: string): boolean {
 export function applyIdWorkaround<T extends { _id: string }>(item: T): T {
   Object.assign(item, { id: item._id });
   return item;
+}
+
+/**
+ * Reloads a collection whose load failed, then the live queries that failed
+ * with it: a source's reload leaves its failed live queries in `error`.
+ */
+export async function recoverCollection(
+  collection: Pick<Collection, "status" | "reload" | "subscribers">,
+): Promise<void> {
+  if (collection.status !== "error") return;
+  await collection.reload();
+  await Promise.all(
+    collection.subscribers.map(async ({ collection: query }) => {
+      if (query?.status === "error") await query.reload();
+    }),
+  );
 }
