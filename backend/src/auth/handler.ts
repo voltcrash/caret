@@ -1,3 +1,5 @@
+import { getSessionCookie } from "better-auth/cookies";
+
 import ApiError from "../utils/error";
 import { envValue } from "../runtime/env";
 import { cancelRegistration } from "../dal/user/account";
@@ -29,8 +31,10 @@ async function dispatchAuthRequest(
     path.startsWith("/auth/dash/") &&
     request.headers.get("authorization")?.startsWith("Bearer ") === true &&
     !request.headers.has("cookie");
+  // Unrelated cookies (e.g. the typing preview) carry no session to look up.
   const hasSessionCredentials =
-    request.headers.has("cookie") ||
+    typeof getSessionCookie(request.headers, { cookiePrefix: "caret" }) ===
+      "string" ||
     request.headers.get("authorization")?.startsWith("Bearer ") === true;
   // Use Better Auth's bearer/cookie validation, with no cached identity or refresh.
   // Dashboard JWTs are independently authenticated by the dashboard plugin.
