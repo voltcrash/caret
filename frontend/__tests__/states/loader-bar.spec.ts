@@ -1,3 +1,4 @@
+import { createEffect, createRoot } from "solid-js";
 import { expect, it } from "vite-plus/test";
 import {
   beginLoaderBar,
@@ -28,4 +29,35 @@ it("tracks overlapping leases and instant visibility independently", async () =>
     }),
   ).rejects.toThrow("boom");
   expect(getLoaderBarSignal()).toBeNull();
+});
+
+it("batches instant lease transitions into a single reactive notification", () => {
+  const seen: ReturnType<typeof getLoaderBarSignal>[] = [];
+  const dispose = createRoot((dispose) => {
+    createEffect(() => {
+      seen.push(getLoaderBarSignal());
+    });
+    return dispose;
+  });
+
+  const release = beginLoaderBar({ instant: true });
+  release();
+  dispose();
+
+  expect(seen).toEqual([null, { visible: true, instant: true }, null]);
+});
+
+it("releases leases immediately when their abort signal fires", () => {
+  const controller = new AbortController();
+  const release = beginLoaderBar({ signal: controller.signal });
+  expect(getLoaderBarSignal()).toEqual({ visible: true, instant: false });
+
+  controller.abort();
+  expect(getLoaderBarSignal()).toBeNull();
+
+  // Later explicit release and already-aborted acquires are no-ops.
+  release();
+  const noop = beginLoaderBar({ signal: controller.signal });
+  expect(getLoaderBarSignal()).toBeNull();
+  noop();
 });
