@@ -8,7 +8,7 @@ import {
   memoizeAsync,
 } from "@caret/web-shared/languages";
 
-// Pin browser globals against runtime tampering.
+// Capture originals before any later global patching.
 const fetch = window.fetch;
 const cryptoSubtle = window.crypto.subtle;
 

@@ -14,7 +14,7 @@ type ConfigKeysWithoutCommands =
   | "themeLight"
   | "themeDark"
   | "burstHeatmap"
-  | "commandPaletteHotkey"
+  | "commandPaletteHotkey" // recorded via the settings page
   | "monkey";
 
 // Handled by dedicated command lists (nested inputs, color-sorted themes, or custom clear command).

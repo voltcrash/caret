@@ -68,7 +68,7 @@ export function getLanguageDisplayString(
 
 export { cleanTypographySymbols } from "@caret/web-shared/strings";
 
-/** Converts `\t`/`\n` escapes to literals and unescapes `\\t`/`\\n`. */
+/** Converts `\t`/`\n` escapes to tab / space+newline and unescapes `\\t`/`\\n`. */
 export function replaceControlCharacters(textToClear: string): string {
   return textToClear.replace(/\\+[tn]/g, (match) => {
     if (match.length > 2) return match.slice(1);
@@ -76,7 +76,7 @@ export function replaceControlCharacters(textToClear: string): string {
   });
 }
 
-// Covers Hebrew, Arabic, Syriac, Thaana, NKo and presentation forms.
+// Hebrew, Arabic (incl. Supplement/Extended-A) and Arabic presentation forms.
 const rtlPattern =
   /[\u0590-\u05FF\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]+/;
 const directionNeutralEdges = /^[\p{P}\p{S}\s]+|[\p{P}\p{S}\s]+$/gu;
