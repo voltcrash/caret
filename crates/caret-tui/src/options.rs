@@ -151,6 +151,14 @@ impl Cli {
     }
 }
 pub fn custom_text(text: &str, order: &str, limit: &str, value: f64) -> Result<CustomText> {
+    custom_text_auto(text, order, limit, Some(value))
+}
+pub fn custom_text_auto(
+    text: &str,
+    order: &str,
+    limit: &str,
+    value: Option<f64>,
+) -> Result<CustomText> {
     let text = crate::content::line_endings(text);
     // Decode plain-text entry boundaries using the core's separator set. Leaving
     // a nonbreaking space inside one entry would make Space commit it early.
@@ -178,36 +186,27 @@ pub fn custom_text(text: &str, order: &str, limit: &str, value: f64) -> Result<C
     // A terminal line ending is a commit separator. Keep it at the end of its
     // supplied word, rather than hiding following text inside an untypable word.
     let text = text.replace('\n', "\n ");
-    let custom = CustomText {
-        text: text
-            .split(' ')
-            .filter(|part| !part.is_empty())
-            .map(Text::from)
-            .collect(),
-        mode: order.into(),
-        limit: CustomLimit {
-            mode: limit.into(),
-            value,
-        },
-        pipe_delimiter: false,
-    };
-    typing_engine::validation::custom(&custom)?;
-    Ok(custom)
-}
-pub fn custom_text_auto(
-    text: &str,
-    order: &str,
-    limit: &str,
-    value: Option<f64>,
-) -> Result<CustomText> {
-    let mut custom = custom_text(text, order, limit, 0.0)?;
-    custom.limit.value = value.unwrap_or_else(|| {
+    let words: Vec<Text> = text
+        .split(' ')
+        .filter(|part| !part.is_empty())
+        .map(Text::from)
+        .collect();
+    let limit_value = value.unwrap_or_else(|| {
         if limit == "time" {
             Config::default().time
         } else {
-            custom.text.len() as f64
+            words.len() as f64
         }
     });
+    let custom = CustomText {
+        text: words,
+        mode: order.into(),
+        limit: CustomLimit {
+            mode: limit.into(),
+            value: limit_value,
+        },
+        pipe_delimiter: false,
+    };
     typing_engine::validation::custom(&custom)?;
     Ok(custom)
 }
