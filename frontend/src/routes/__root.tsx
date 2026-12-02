@@ -108,6 +108,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           type: "font/woff2",
           crossorigin: "anonymous" as const,
           fetchPriority: "low" as const,
+          // The app logo shows Lexend text only from the `sm` breakpoint;
+          // standalone pages show it at every width.
+          ...(matches.some((match) => match.routeId.endsWith(".html"))
+            ? {}
+            : { media: "(min-width: 721px)" }),
         },
       ],
     }),
