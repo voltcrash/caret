@@ -22,7 +22,7 @@ it("tracks initial load, deferred reloads, same-batch source changes, and errors
   await createRoot(async (dispose) => {
     try {
       const pending = new Map<string, Deferred<string>>();
-      const [key, setKey] = createSignal("first");
+      const [key, setKey] = createSignal<string | undefined>("first");
       const [resource, handle] = useResourceWithPromise(key, async (value) => {
         const next = deferred<string>();
         pending.set(value, next);
@@ -77,6 +77,12 @@ it("tracks initial load, deferred reloads, same-batch source changes, and errors
       const badPromise = handle.promise;
       pending.get("bad")?.reject(new Error("boom"));
       await expect(badPromise).rejects.toThrow("failed to fetch resource");
+
+      // Disabling a previously loaded resource after an error returns state to ready;
+      // handle.promise must replace the rejected deferred with a resolved one.
+      setKey(undefined);
+      expect(resource.state).toBe("ready");
+      await expect(handle.promise).resolves.toBeUndefined();
     } finally {
       dispose();
     }

@@ -22,26 +22,29 @@ function createDeferred(): {
 }
 
 export function useResourceWithPromise<TSource, TData>(
-  source: Accessor<TSource>,
+  source: Accessor<TSource | false | null | undefined>,
   loader: (source: TSource) => Promise<TData>,
 ): [Resource<TData>, { readonly promise: Promise<void> }] {
   const currentSource = createMemo(() => source());
   const [resource] = createResource(currentSource, loader);
   let trackedSource = untrack(currentSource);
   let deferred = createDeferred();
-  let settled = false;
+  let status: "pending" | "resolved" | "rejected" = "pending";
 
-  const resetForSource = (current: TSource): void => {
+  const resetForSource = (
+    current: TSource | false | null | undefined,
+  ): void => {
     if (Object.is(current, trackedSource)) return;
     trackedSource = current;
+    // Solid's createResource does not fetch for undefined/null/false sources.
     if (
-      settled &&
+      status !== "pending" &&
       current !== undefined &&
       current !== null &&
       current !== false
     ) {
       deferred = createDeferred();
-      settled = false;
+      status = "pending";
     }
   };
 
@@ -49,17 +52,23 @@ export function useResourceWithPromise<TSource, TData>(
     resetForSource(currentSource());
     const state = resource.state;
     if (state === "pending" || state === "refreshing") {
-      if (settled) {
+      if (status !== "pending") {
         deferred = createDeferred();
-        settled = false;
+        status = "pending";
       }
       return;
     }
     if (state === "ready") {
-      settled = true;
+      if (status === "rejected") {
+        deferred = createDeferred();
+      }
+      status = "resolved";
       deferred.resolve();
     } else if (state === "errored") {
-      settled = true;
+      if (status === "resolved") {
+        deferred = createDeferred();
+      }
+      status = "rejected";
       deferred.promise.catch(() => undefined);
       deferred.reject(new Error("failed to fetch resource"));
     }
