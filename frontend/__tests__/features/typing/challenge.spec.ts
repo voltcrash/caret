@@ -12,6 +12,7 @@ import {
   getLoadedChallenge,
   setLoadedChallenge,
 } from "../../../src/features/typing/state/challenge";
+import { getLoaderBarSignal } from "../../../src/ts/states/loader-bar";
 import { browserAudit } from "../../__harness__/browser-audit";
 import type { Challenge } from "@caret/challenges";
 import type { CompletedEvent } from "@caret/schemas/results";
@@ -46,7 +47,9 @@ it("does not apply a script challenge after its typing route has left", async ()
   try {
     const result = setup("oneHourWarrior");
     await vi.waitFor(() => expect(fetch).toHaveBeenCalledOnce());
+    expect(getLoaderBarSignal()).toEqual({ visible: true, instant: false });
     leave();
+    expect(getLoaderBarSignal()).toBeNull();
     resolve(new Response("hello world"));
     expect(await result).toBe(false);
     expect(setConfig).not.toHaveBeenCalled();

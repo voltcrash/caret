@@ -1,6 +1,6 @@
-import { createAppOwned } from "#app/application.ts";
+import { onCleanup } from "solid-js";
 import { getBrowserAudit } from "#shared/engine/audit.client.ts";
-import { captureTypingMount } from "../scope";
+import { captureTypingMount, createTypingOwned } from "../scope";
 import {
   showErrorNotification,
   showNoticeNotification,
@@ -22,7 +22,16 @@ import {
   setLoadedChallenge,
 } from "#features/typing/state/challenge.ts";
 
-const challengeState = createAppOwned((): { request?: symbol } => ({}));
+const challengeState = createTypingOwned(
+  (): { request?: symbol; controller?: AbortController } => {
+    const state: { request?: symbol; controller?: AbortController } = {};
+    onCleanup(() => {
+      state.controller?.abort();
+      delete state.controller;
+    });
+    return state;
+  },
+);
 
 function clearActive(): void {
   if (
@@ -76,8 +85,11 @@ export async function verify(
 export async function setup(challengeName: ChallengeName): Promise<boolean> {
   const lease = captureTypingMount();
   const state = challengeState();
+  state.controller?.abort();
+  const controller = new AbortController();
   const request = Symbol(challengeName);
   state.request = request;
+  state.controller = controller;
   const isCurrent = (): boolean =>
     lease.isCurrent() && state.request === request;
 
@@ -99,10 +111,12 @@ export async function setup(challengeName: ChallengeName): Promise<boolean> {
     }
     let scriptWords: string[] | undefined;
     if (settings.type === "script") {
-      const releaseLoader = beginLoaderBar();
+      const releaseLoader = beginLoaderBar({ signal: controller.signal });
       let response: Response;
       try {
-        response = await fetch(`/challenges/${settings.parameters.script}`);
+        response = await fetch(`/challenges/${settings.parameters.script}`, {
+          signal: controller.signal,
+        });
       } finally {
         releaseLoader();
       }
@@ -262,6 +276,7 @@ export async function setup(challengeName: ChallengeName): Promise<boolean> {
   } finally {
     if (state.request === request) {
       delete state.request;
+      delete state.controller;
     }
   }
 }
