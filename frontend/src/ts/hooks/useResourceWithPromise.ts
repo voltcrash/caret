@@ -4,25 +4,51 @@ import {
   createResource,
   type Resource,
 } from "solid-js";
-import { promiseWithResolvers } from "../utils/misc";
+
+function createDeferred(): {
+  promise: Promise<void>;
+  resolve: () => void;
+  reject: (reason?: unknown) => void;
+} {
+  let resolve!: () => void;
+  let reject!: (reason?: unknown) => void;
+  const promise = new Promise<void>((res, rej) => {
+    resolve = res;
+    reject = rej;
+  });
+  return { promise, resolve, reject };
+}
 
 export function useResourceWithPromise<TSource, TData>(
   source: Accessor<TSource>,
   loader: (source: TSource) => Promise<TData>,
-): [Resource<TData>, { promise: Promise<void>; reset: () => void }] {
+): [Resource<TData>, { readonly promise: Promise<void> }] {
   const [resource] = createResource(source, loader);
-  const { promise, reset, resolve, reject } = promiseWithResolvers();
+  let deferred = createDeferred();
+  let settled = false;
 
   createEffect(() => {
     const state = resource.state;
-    reset();
-    if (state === "ready") {
-      resolve();
+    if (settled) {
+      deferred = createDeferred();
+      settled = false;
     }
-    if (state === "errored") {
-      reject(new Error("failed to fetch resource"));
+    if (state === "ready") {
+      settled = true;
+      deferred.resolve();
+    } else if (state === "errored") {
+      settled = true;
+      deferred.promise.catch(() => undefined);
+      deferred.reject(new Error("failed to fetch resource"));
     }
   });
 
-  return [resource, { promise, reset }];
+  return [
+    resource,
+    {
+      get promise(): Promise<void> {
+        return deferred.promise;
+      },
+    },
+  ];
 }
