@@ -21,7 +21,7 @@ import { getRetrySavingState, isPermanentFailure } from "./retry";
 
 import { CompletedEvent } from "@caret/schemas/results";
 import type { WebLog } from "@caret/typing-engine/text";
-import { encodeEventLog } from "../event-log-transport";
+import { encodeEventLog } from "./event-log-transport";
 
 import { SavedResult } from "#shared/constants/default-snapshot.ts";
 

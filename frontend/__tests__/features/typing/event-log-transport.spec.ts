@@ -5,7 +5,7 @@ import { expect, it } from "vite-plus/test";
 import { serverAudit } from "@caret/typing-engine/audit.server";
 import { toEngineLog, type WebLog } from "@caret/typing-engine/text";
 import { versions } from "@caret/typing-engine/versions";
-import { encodeEventLog } from "../../../src/features/typing/runtime/event-log-transport";
+import { encodeEventLog } from "../../../src/features/typing/runtime/result/event-log-transport";
 
 const recording = JSON.parse(
   readFileSync(
