@@ -66,7 +66,6 @@ peerDependencyRules:
     vite: "*"
     vitest: "*"
 minimumReleaseAgeExclude:
-  - "@tanstack/router-utils@1.162.4"
   - "@better-auth/core@1.7.18"
   - "@better-auth/drizzle-adapter@1.7.18"
   - "@better-auth/kysely-adapter@1.7.18"
