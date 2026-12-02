@@ -38,7 +38,14 @@ export function CommandPaletteShortcut(): JSXElement {
       setError(undefined);
       setConfig("commandPaletteHotkey", hotkey);
     },
-    onReject: (rejection) => setError(rejection.message),
+    // only validate rejections carry a message now
+    onReject: (rejection) =>
+      setError(
+        rejection.message ??
+          (rejection.reason === "whitespace"
+            ? "Whitespace keys cannot be recorded"
+            : "Invalid shortcut"),
+      ),
     onCancel: () => setError(undefined),
     onClear: () => setError(undefined),
   });

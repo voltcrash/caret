@@ -135,3 +135,10 @@ it("records bare tab as the command palette shortcut", async () => {
   fireEvent.keyDown(document, { key: "Tab", code: "Tab" });
   await waitFor(() => expect(getConfig.commandPaletteHotkey).toBe("Tab"));
 });
+
+it("explains why whitespace cannot be recorded", async () => {
+  const view = render(() => <CommandPaletteShortcut />);
+  fireEvent.click(view.getByText("record custom shortcut"));
+  fireEvent.keyDown(document, { key: "\u00a0", code: "Space" });
+  await view.findByText("Whitespace keys cannot be recorded");
+});

@@ -117,11 +117,12 @@ function reserve(reason: string, hotkeys: string[]): Record<string, string> {
   return Object.fromEntries(hotkeys.map((hotkey) => [hotkey, reason]));
 }
 
+// Named keys from the removed ALL_KEYS; normalizeKeyName covers the rest.
 const NAMED_KEYS = [
-  ...["Enter", "Escape", "Space", "Tab", "Backspace", "Delete", "Insert"],
-  ...["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"],
-  ...["Home", "End", "PageUp", "PageDown"],
   ...Array.from({ length: 24 }, (_, i) => `F${i + 1}`),
+  ..."ArrowUp ArrowDown ArrowLeft ArrowRight Home End PageUp PageDown Enter Escape Space Tab Backspace Delete CapsLock ContextMenu Convert KanaMode NonConvert Help Insert NumLock Fn FnLock PrintScreen ScrollLock Pause BrowserBack BrowserFavorites BrowserForward BrowserHome BrowserRefresh BrowserSearch BrowserStop Eject LaunchMail MediaPlayPause MediaStop MediaTrackNext MediaTrackPrevious Power AudioVolumeDown AudioVolumeMute AudioVolumeUp WakeUp Hyper Super Again Copy Cut Find Open Paste Props Select Undo Hiragana Katakana Clear Cancel Standby LaunchApplication1 LaunchApplication2 LaunchMediaPlayer HangulMode HanjaMode Zenkaku Hankaku ZenkakuHankaku".split(
+    " ",
+  ),
 ];
 const KEYS_BY_LOWERCASE = new Map(
   NAMED_KEYS.map((key) => [key.toLowerCase(), key]),
