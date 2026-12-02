@@ -18,6 +18,7 @@ import {
 } from "../../../../src/ts/controllers/theme-controller";
 import { getFontFace, getFontFamily } from "../../../../src/ts/states/app";
 import { getBackground } from "../../../../src/ts/states/background";
+import { setPageScroller } from "../../../../src/ts/states/page-layout";
 import { getTheme } from "../../../../src/ts/states/theme";
 import { applyFontFamily } from "../../../../src/ts/ui";
 import FileStorage from "../../../../src/ts/utils/file-storage";
@@ -184,17 +185,29 @@ it("does not apply a pending color-picker edit after resetting the theme", async
 // Browser module exports are sealed; register spies before imports run.
 vi.mock("../../../../src/ts/config/persistence", { spy: true });
 
-it("registers preview font faces only once the preview grid nears the viewport", async () => {
+function stubIntersectionObserver(): {
+  callback: IntersectionObserverCallback;
+  root: Element | Document | null | undefined;
+  targets: Element[];
+}[] {
   const observers: {
     callback: IntersectionObserverCallback;
+    root: Element | Document | null | undefined;
     targets: Element[];
   }[] = [];
   vi.stubGlobal(
     "IntersectionObserver",
     class {
       targets: Element[] = [];
-      constructor(callback: IntersectionObserverCallback) {
-        observers.push({ callback, targets: this.targets });
+      constructor(
+        callback: IntersectionObserverCallback,
+        options?: IntersectionObserverInit,
+      ) {
+        observers.push({
+          callback,
+          root: options?.root,
+          targets: this.targets,
+        });
       }
       observe(target: Element): void {
         this.targets.push(target);
@@ -204,6 +217,11 @@ it("registers preview font faces only once the preview grid nears the viewport",
       }
     },
   );
+  return observers;
+}
+
+it("registers preview font faces only once the preview grid nears the viewport", async () => {
+  const observers = stubIntersectionObserver();
   const previewStyles = (): HTMLStyleElement[] =>
     [...document.head.querySelectorAll("style")].filter((style) =>
       style.textContent?.includes(" Preview"),
@@ -211,16 +229,40 @@ it("registers preview font faces only once the preview grid nears the viewport",
   try {
     render(() => <FontFamily />);
     await waitFor(() =>
-      expect(observers[0]?.targets.length).toBeGreaterThan(0),
+      expect(observers.at(-1)?.targets.length).toBeGreaterThan(0),
     );
     expect(previewStyles()).toHaveLength(0);
-    const observer = observers[0];
-    observer?.callback(
-      [{ isIntersecting: true } as IntersectionObserverEntry],
-      {} as IntersectionObserver,
-    );
+    observers
+      .at(-1)
+      ?.callback(
+        [{ isIntersecting: true } as IntersectionObserverEntry],
+        {} as IntersectionObserver,
+      );
     await waitFor(() => expect(previewStyles()).toHaveLength(1));
+    expect(observers.at(-1)?.targets).toHaveLength(0);
   } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it("re-observes preview grids against a page scroller published after mount", async () => {
+  const observers = stubIntersectionObserver();
+  const scroller = document.createElement("div");
+  try {
+    setPageScroller(undefined);
+    render(() => <FontFamily />);
+    await waitFor(() =>
+      expect(observers.at(-1)?.targets.length).toBeGreaterThan(0),
+    );
+    expect(observers.at(-1)?.root).toBeNull();
+    setPageScroller(scroller);
+    await waitFor(() => expect(observers.at(-1)?.root).toBe(scroller));
+    expect(observers.at(-1)?.targets.length).toBeGreaterThan(0);
+    expect(
+      observers.slice(0, -1).every((observer) => observer.targets.length === 0),
+    ).toBe(true);
+  } finally {
+    setPageScroller(undefined);
     vi.unstubAllGlobals();
   }
 });

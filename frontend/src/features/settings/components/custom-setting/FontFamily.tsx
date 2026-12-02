@@ -2,6 +2,7 @@ import { ConfigSchema } from "@caret/schemas/configs";
 import { FontNameSchema } from "@caret/schemas/fonts";
 import { MetaProvider, Style } from "@solidjs/meta";
 import {
+  createEffect,
   createResource,
   createSignal,
   For,
@@ -54,31 +55,33 @@ export function FontFamily(): JSXElement {
   // Each preview face downloads its font once rendered text uses it; register
   // them only as the preview grid approaches the viewport.
   const [previewsNear, setPreviewsNear] = createSignal(false);
-  let near = false;
-  const reveal = (): void => {
-    near = true;
-    setPreviewsNear(true);
-  };
-  let observer: IntersectionObserver | undefined;
-  onCleanup(() => observer?.disconnect());
   // The grid remounts when a local font is removed; observe each instance.
+  const grids = new Set<HTMLDivElement>();
+  const [gridsVersion, bumpGrids] = createSignal(0);
   const observePreviewGrid = (grid: HTMLDivElement): void => {
-    if (near) return;
+    grids.add(grid);
+    bumpGrids((version) => version + 1);
+  };
+  createEffect(() => {
+    gridsVersion();
+    if (previewsNear() || grids.size === 0) return;
     if (typeof IntersectionObserver !== "function") {
-      reveal();
+      setPreviewsNear(true);
       return;
     }
-    observer ??= new IntersectionObserver(
+    const observer = new IntersectionObserver(
       (entries) => {
-        if (!entries.some((entry) => entry.isIntersecting)) return;
-        reveal();
-        observer?.disconnect();
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setPreviewsNear(true);
+        }
       },
       // The page scroller clips the grid; margins apply to the root.
+      // Re-runs (new observer) when the scroller publishes later.
       { root: getPageScroller() ?? null, rootMargin: "400px" },
     );
-    observer.observe(grid);
-  };
+    for (const grid of grids) observer.observe(grid);
+    onCleanup(() => observer.disconnect());
+  });
 
   const fontOptions = getOptions(ConfigSchema.shape.fontFamily);
   const isCustomFont = () =>
