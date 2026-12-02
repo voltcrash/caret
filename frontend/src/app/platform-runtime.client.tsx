@@ -1,4 +1,4 @@
-import { createEffect, onCleanup, onMount } from "solid-js";
+import { createEffect, onCleanup, onMount, untrack } from "solid-js";
 import { type JSXElement } from "solid-js";
 
 import { Theme } from "../ts/components/core/Theme";
@@ -16,7 +16,15 @@ import { installLogger, toggleDebugLogs } from "../ts/utils/logger";
 import { addToGlobal } from "../ts/utils/misc";
 import { lockMath } from "./browser-integrity";
 import { FontRuntime } from "./font-runtime.client";
-import { setChromeReady } from "./startup";
+import { isStartupFinished, setChromeReady } from "./startup";
+
+/** Typing and settings use the engine at once; other routes warm it after startup. */
+function engineLoadTiming(pathname: string): "eager" | "deferred" | "never" {
+  if (pathname === "/engine-proof" || pathname.endsWith(".html")) {
+    return "never";
+  }
+  return pathname === "/" || pathname === "/settings" ? "eager" : "deferred";
+}
 
 /** Platform/preferences only. Never waits for authentication or account history. */
 export default function BrowserRuntime(): JSXElement {
@@ -39,11 +47,22 @@ export default function BrowserRuntime(): JSXElement {
       }),
     );
     // Policies are shared with the typing route; preferences/themes still load
-    // independently, and the typing failure UI owns download retry.
-    if (window.location.pathname !== "/engine-proof") {
+    // independently, and the typing failure UI owns download retry. Saved
+    // funboxes load the engine through preferences on any route.
+    const timing = engineLoadTiming(window.location.pathname);
+    const loadEngine = (): void => {
       void getBrowserEngine()
         .load()
         .catch(() => undefined);
+    };
+    if (timing === "eager") loadEngine();
+    if (timing === "deferred") {
+      // Load once; the load itself must not subscribe this effect to engine status.
+      createEffect((started: boolean) => {
+        if (started || !isStartupFinished()) return started;
+        untrack(loadEngine);
+        return true;
+      }, false);
     }
     let disposed = false;
     void loadFromLocalStorage()

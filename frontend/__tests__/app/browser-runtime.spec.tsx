@@ -12,6 +12,10 @@ const state = vi.hoisted(() => ({
   deactivate: vi.fn(),
   disposeSentry: vi.fn(),
   theme: vi.fn(),
+  engineLoad: vi.fn(async () => undefined),
+}));
+vi.mock("../../src/ts/engine/owner.client", () => ({
+  getBrowserEngine: () => ({ load: state.engineLoad }),
 }));
 vi.mock("../../src/app/browser-integrity", () => ({ lockMath: vi.fn() }));
 vi.mock("../../src/ts/config/lifecycle", () => ({
@@ -47,11 +51,14 @@ vi.mock("../../src/ts/utils/logger", () => ({
 }));
 
 import BrowserRuntime from "../../src/app/platform-runtime.client";
+import { setStartupFinished } from "../../src/app/startup";
 import { configEvent } from "../../src/ts/events/config";
 
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
+  setStartupFinished(false);
+  window.history.replaceState(null, "", "/");
 });
 
 it("mounts without waiting for preferences and releases integrations before remount", () => {
@@ -68,4 +75,30 @@ it("mounts without waiting for preferences and releases integrations before remo
     configEvent.dispatch({ key: "fullConfigChange" });
     expect(state.theme).toHaveBeenCalledTimes(i + 1);
   }
+});
+
+it("loads the engine at once on typing and settings routes", () => {
+  for (const path of ["/", "/settings"]) {
+    window.history.replaceState(null, "", path);
+    render(() => <BrowserRuntime />).unmount();
+  }
+  expect(state.engineLoad).toHaveBeenCalledTimes(2);
+});
+
+it("defers the engine on other routes until startup finishes", () => {
+  window.history.replaceState(null, "", "/account");
+  render(() => <BrowserRuntime />);
+  expect(state.engineLoad).not.toHaveBeenCalled();
+  setStartupFinished(true);
+  expect(state.engineLoad).toHaveBeenCalledOnce();
+  setStartupFinished(false);
+  setStartupFinished(true);
+  expect(state.engineLoad).toHaveBeenCalledOnce();
+});
+
+it("never loads the engine on standalone pages", () => {
+  window.history.replaceState(null, "", "/oauth-callback.html");
+  render(() => <BrowserRuntime />);
+  setStartupFinished(true);
+  expect(state.engineLoad).not.toHaveBeenCalled();
 });
