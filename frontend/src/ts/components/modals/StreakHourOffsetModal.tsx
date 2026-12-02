@@ -4,7 +4,7 @@ import { createForm } from "@tanstack/solid-form";
 import { operation } from "../../../data/operations";
 import { Snapshot } from "../../constants/default-snapshot";
 import { getSnapshot, setSnapshot } from "../../db";
-import { hideLoaderBar, showLoaderBar } from "../../states/loader-bar";
+import { withLoaderBar } from "../../states/loader-bar";
 import { hideModal } from "../../states/modals";
 import {
   showErrorNotification,
@@ -32,12 +32,11 @@ export function StreakHourOffsetModal() {
       const { offset } = value;
       const hourOffset = parseFloat(offset);
 
-      showLoaderBar();
-
-      const response = await operation("users.setStreakHourOffset", {
-        body: { hourOffset },
-      });
-      hideLoaderBar();
+      const response = await withLoaderBar(async () =>
+        operation("users.setStreakHourOffset", {
+          body: { hourOffset },
+        }),
+      );
 
       if (!response.ok) {
         showErrorNotification("Failed to set streak hour offset", {

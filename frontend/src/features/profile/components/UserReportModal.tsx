@@ -14,7 +14,7 @@ import {
   fromSchema,
 } from "#shared/components/ui/form/utils.ts";
 import Select from "#shared/components/ui/Select.tsx";
-import { hideLoaderBar, showLoaderBar } from "#shared/states/loader-bar.ts";
+import { withLoaderBar } from "#shared/states/loader-bar.ts";
 import { hideModal } from "#shared/states/modals.ts";
 import {
   showErrorNotification,
@@ -136,16 +136,16 @@ async function apply(options: {
 }): Promise<void> {
   const { uid, reason, comment, captcha } = options;
 
-  showLoaderBar();
-  const response = await operation("users.report", {
-    body: {
-      uid,
-      reason: reason as ReportUserReason,
-      comment,
-      captcha,
-    },
-  });
-  hideLoaderBar();
+  const response = await withLoaderBar(async () =>
+    operation("users.report", {
+      body: {
+        uid,
+        reason: reason as ReportUserReason,
+        comment,
+        captcha,
+      },
+    }),
+  );
 
   if (!response.ok) {
     showErrorNotification("Failed to report user", { operation: response });

@@ -5,7 +5,7 @@ import { createSignal, JSXElement } from "solid-js";
 
 import { addPreset } from "../../../../data/collections/presets";
 import { createEffectOn } from "../../../hooks/effects";
-import { hideLoaderBar, showLoaderBar } from "../../../states/loader-bar";
+import { beginLoaderBar } from "../../../states/loader-bar";
 import { hideModal, isModalOpen } from "../../../states/modals";
 import {
   showErrorNotification,
@@ -76,7 +76,7 @@ export function AddPresetModal(): JSXElement {
       const activeSettingGroups = getActiveSettingGroups(checkboxes);
 
       hideModal("AddPresetModal");
-      showLoaderBar();
+      const releaseLoader = beginLoaderBar();
 
       try {
         await addPreset({
@@ -90,9 +90,9 @@ export function AddPresetModal(): JSXElement {
         showErrorNotification(
           e instanceof Error ? e.message : "Failed to add preset",
         );
+      } finally {
+        releaseLoader();
       }
-
-      hideLoaderBar();
     },
   }));
 

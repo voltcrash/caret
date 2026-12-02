@@ -18,7 +18,7 @@ import {
   reauthenticateSession,
   unlinkAuthProviderSession,
 } from "./session/service.client";
-import { hideLoaderBar, showLoaderBar } from "./states/loader-bar";
+import { beginLoaderBar } from "./states/loader-bar";
 import { showModal } from "./states/modals";
 import {
   showErrorNotification,
@@ -214,7 +214,7 @@ export async function addAuthProvider(options: {
   }
   if (!getAuthenticatedUser()) return;
   const providerName = getAuthMethodDisplay(options.authMethod);
-  showLoaderBar();
+  const releaseLoader = beginLoaderBar();
   try {
     await linkAuthProviderSession(getAuthProvider(options.authMethod));
     showSuccessNotification(`${providerName} authentication added`);
@@ -223,7 +223,7 @@ export async function addAuthProvider(options: {
       error,
     });
   } finally {
-    hideLoaderBar();
+    releaseLoader();
   }
 }
 

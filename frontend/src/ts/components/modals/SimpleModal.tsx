@@ -12,7 +12,7 @@ import {
 } from "solid-js";
 import { z } from "zod";
 
-import { hideLoaderBar, showLoaderBar } from "../../states/loader-bar";
+import { beginLoaderBar } from "../../states/loader-bar";
 import {
   addNotificationWithLevel,
   showErrorNotification,
@@ -205,10 +205,10 @@ export function SimpleModal(): JSXElement {
         ]),
       );
 
-      showLoaderBar();
+      const releaseLoader = beginLoaderBar();
       try {
         const res = await simpleConfig.execFn(converted);
-        hideLoaderBar();
+        releaseLoader();
 
         if (res.showNotification !== false) {
           addNotificationWithLevel(
@@ -227,7 +227,8 @@ export function SimpleModal(): JSXElement {
         showErrorNotification("An unexpected error occurred", {
           error,
         });
-        hideLoaderBar();
+      } finally {
+        releaseLoader();
       }
     },
     onSubmitInvalid: () => {

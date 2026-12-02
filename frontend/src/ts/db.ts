@@ -7,7 +7,7 @@ import {
   ModifiableTestActivityCalendar,
   TestActivityCalendar,
 } from "./elements/test-activity-calendar";
-import { showLoaderBar, hideLoaderBar } from "./states/loader-bar";
+import { beginLoaderBar } from "./states/loader-bar";
 import type { GetTestActivityResponse } from "@caret/contracts/users";
 import { Difficulty } from "@caret/schemas/configs";
 import {
@@ -408,7 +408,7 @@ export async function getTestActivityCalendar(
   };
   let data = getQueryClient().getQueryData(options.queryKey);
   if (data === undefined) {
-    showLoaderBar();
+    const releaseLoader = beginLoaderBar();
     try {
       data = await getQueryClient().query(options);
     } catch (error) {
@@ -416,7 +416,7 @@ export async function getTestActivityCalendar(
       showErrorNotification("Error getting test activities", { error });
       return undefined;
     } finally {
-      hideLoaderBar();
+      releaseLoader();
     }
     lease.assertCurrent();
   }
