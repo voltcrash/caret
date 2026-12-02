@@ -17,10 +17,17 @@ const mocks = vi.hoisted(() => ({
   wrapper: undefined as HTMLDivElement | undefined,
   crop: vi.fn(),
   download: vi.fn(),
+  domToCanvas: undefined as
+    | (() => Promise<HTMLCanvasElement | undefined>)
+    | undefined,
+  beginLoaderBar: vi.fn(
+    (_options?: { instant?: boolean; signal?: AbortSignal }) => () => undefined,
+  ),
 }));
 vi.mock("modern-screenshot", () => ({
   domToCanvas: async (_node: Node, options: CaptureOptions) => {
     mocks.options = options;
+    if (mocks.domToCanvas) return await mocks.domToCanvas();
     return mocks.canvas;
   },
 }));
@@ -38,7 +45,7 @@ vi.mock("../../src/features/typing/state/result", () => ({
 }));
 vi.mock("../../src/ts/states/core", () => ({ setIsScreenshotting: vi.fn() }));
 vi.mock("../../src/ts/states/loader-bar", () => ({
-  beginLoaderBar: () => () => undefined,
+  beginLoaderBar: mocks.beginLoaderBar,
 }));
 vi.mock("../../src/ts/states/theme", () => ({
   getTheme: () => ({ bg: "#000000" }),
@@ -57,10 +64,15 @@ vi.mock("../../src/features/typing/runtime/replay", () => ({
 vi.mock("../../src/ts/db", () => ({ getSnapshot: () => undefined }));
 
 import { download } from "../../src/features/typing/runtime/test/screenshot";
+import {
+  captureTypingMount,
+  mountTypingScope,
+} from "../../src/features/typing/scope";
 
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.options = undefined;
+  mocks.domToCanvas = undefined;
   mocks.canvas = document.createElement("canvas");
   mocks.canvas.toBlob = (callback) => {
     callback(new Blob(["png"], { type: "image/png" }));
@@ -141,4 +153,35 @@ describe("screenshot capture", () => {
       expect(other.style.zIndex).toBe("");
     },
   );
+
+  it("binds both screenshot loader leases to the presentation abort signal", async () => {
+    let resolveCanvas!: (canvas: HTMLCanvasElement | undefined) => void;
+    mocks.domToCanvas = async () =>
+      new Promise<HTMLCanvasElement | undefined>((resolve) => {
+        resolveCanvas = resolve;
+      });
+    const leave = mountTypingScope();
+    captureTypingMount().activate();
+    try {
+      const pending = download();
+      await vi.waitFor(() =>
+        expect(mocks.beginLoaderBar).toHaveBeenCalledTimes(2),
+      );
+      const firstOptions = mocks.beginLoaderBar.mock.calls[0]?.[0];
+      const secondOptions = mocks.beginLoaderBar.mock.calls[1]?.[0];
+      expect(firstOptions?.signal).toBeInstanceOf(AbortSignal);
+      expect(secondOptions?.signal).toBe(firstOptions?.signal);
+      expect(secondOptions?.instant).toBe(true);
+      expect(firstOptions?.signal?.aborted).toBe(false);
+
+      leave();
+      expect(firstOptions?.signal?.aborted).toBe(true);
+
+      resolveCanvas(mocks.canvas);
+      await pending;
+      expect(mocks.download).not.toHaveBeenCalled();
+    } finally {
+      leave();
+    }
+  });
 });
