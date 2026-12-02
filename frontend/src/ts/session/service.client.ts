@@ -43,11 +43,14 @@ async function invalidateRouter(
   override?: () => Promise<unknown>,
   covers?: SessionIdentity,
 ): Promise<void> {
-  if (covers !== undefined) {
-    sessionServiceState().covered = identityKey(covers);
-  }
+  const state = covers === undefined ? undefined : sessionServiceState();
   const invalidate = override ?? routerInvalidator.get();
   if (invalidate !== undefined) await invalidate();
+  // Only a completed invalidation covers the identity; a failed one leaves
+  // a skipped change to be replayed.
+  if (state !== undefined && covers !== undefined) {
+    state.covered = identityKey(covers);
+  }
 }
 
 /**

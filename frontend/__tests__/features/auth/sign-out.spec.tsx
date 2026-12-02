@@ -172,6 +172,23 @@ it("replays an invalidation a sign-out skipped before it could reload routes", a
   }
 });
 
+it("replays a skipped invalidation when the sign-out's own invalidation fails", async () => {
+  const invalidate = vi
+    .fn<() => Promise<unknown>>()
+    .mockImplementationOnce(async () => {
+      expect(deferSessionInvalidation(null)).toBe(true);
+      throw new Error("loader failed");
+    })
+    .mockResolvedValue(undefined);
+  const release = bindSessionRouterInvalidator(invalidate);
+  try {
+    await signOut().catch(() => undefined);
+    await vi.waitFor(() => expect(invalidate).toHaveBeenCalledTimes(2));
+  } finally {
+    release();
+  }
+});
+
 it("releases invalidation ownership when sign-out fails", async () => {
   signOutRequest.mockRejectedValue(new Error("offline"));
   await expect(signOut()).rejects.toThrow("offline");
