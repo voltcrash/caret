@@ -288,7 +288,24 @@ switch (process.argv[2]) {
     checkPayload();
     break;
   }
-  case "browser":
+  case "browser": {
+    const migrationSpecs = [
+      "engine-proof.migration.ts",
+      "engine-content-website.migration.ts",
+      "engine-results-website.migration.ts",
+      "engine-lifecycle.migration.ts",
+      "engine-website.migration.ts",
+    ];
+    const paritySpecs = [
+      "engine-input-contract.spec.ts",
+      "engine-input-observations.spec.ts",
+    ];
+    for (const spec of [...migrationSpecs, ...paritySpecs]) {
+      const path = resolve(root, "frontend/e2e", spec);
+      if (!existsSync(path)) {
+        throw new Error(`Missing engine browser spec: ${relative(root, path)}`);
+      }
+    }
     run("vp", ["run", "--filter", "@caret/frontend", "build:start"], {
       ...process.env,
       CARET_ENGINE_PROOF: "true",
@@ -298,15 +315,21 @@ switch (process.argv[2]) {
       "--filter",
       "@caret/frontend",
       "benchmark-migration",
-      "engine-proof.migration.ts",
-      "engine-input-contract.migration.ts",
-      "engine-input-observations.migration.ts",
-      "engine-content-website.migration.ts",
-      "engine-results-website.migration.ts",
-      "engine-lifecycle.migration.ts",
-      "engine-website.migration.ts",
+      ...migrationSpecs,
+    ]);
+    run("vp", [
+      "-C",
+      "frontend",
+      "exec",
+      "playwright",
+      "test",
+      "--config",
+      "playwright.start.config.ts",
+      "--project=typing-parity",
+      ...paritySpecs,
     ]);
     break;
+  }
   case "parity":
     run("vp", ["run", "engine:test"]);
     run("vp", ["run", "engine:test:wasm"]);
