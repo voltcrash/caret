@@ -3,7 +3,11 @@ import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 import { expect, it, vi } from "vite-plus/test";
-import { preserveAssets, snapshotAssets } from "../../scripts/preserve-assets";
+import {
+  preserveAssets,
+  retainedDeployments,
+  snapshotAssets,
+} from "../../scripts/preserve-assets";
 
 const origin = "https://fixture.test";
 const hash = (value: string): string =>
@@ -37,7 +41,8 @@ it("captures the legacy lazy JS/CSS/font graph without fetching private routes",
     "/webfonts/font.abcd1234.woff2": "font bytes",
   });
   const assets = await snapshotAssets(origin, request);
-  expect([...assets.keys()].sort()).toEqual([
+  expect(assets.deployment).toBe(0);
+  expect([...assets.files.keys()].sort()).toEqual([
     "/css/lazy.1234abcd.css",
     "/js/lazy.abcd1234.js",
     "/js/main.1234abcd.js",
@@ -51,16 +56,22 @@ it("uses Start's public integrity index without assuming a filename hash length"
   const path = "/assets/module-long-build-hash.js";
   const source = "export default 1;";
   const { request, paths } = fixture({
-    "/_asset-history.json": JSON.stringify({ files: { [path]: hash(source) } }),
+    "/_asset-history.json": JSON.stringify({
+      deployment: 3,
+      files: { [path]: hash(source) },
+      shipped: { [path]: 3 },
+    }),
     [path]: source,
   });
-  expect(
-    [...(await snapshotAssets(origin, request))].map(([path]) => path),
-  ).toEqual([path]);
+  const assets = await snapshotAssets(origin, request);
+  expect(assets.deployment).toBe(3);
+  expect([...assets.files.keys()]).toEqual([path]);
   expect(paths).not.toContain("/");
   const invalid = fixture({
     "/_asset-history.json": JSON.stringify({
+      deployment: 3,
       files: { [path]: hash("other bytes") },
+      shipped: { [path]: 3 },
     }),
     [path]: source,
   });
@@ -91,9 +102,15 @@ it("retains previous files in the artifact and rejects conflicting content-addre
   try {
     await mkdir(resolve(directory, "assets"));
     await writeFile(resolve(directory, "assets/new-anyhash.js"), "new build");
-    const previous = new Map([
-      ["/js/main.1234abcd.js", new TextEncoder().encode("old build")],
-    ]);
+    const previous = {
+      deployment: 4,
+      files: new Map([
+        [
+          "/js/main.1234abcd.js",
+          { bytes: new TextEncoder().encode("old build"), shipped: 2 },
+        ],
+      ]),
+    };
     await preserveAssets(directory, previous);
     expect(
       await readFile(resolve(directory, "js/main.1234abcd.js"), "utf8"),
@@ -103,18 +120,23 @@ it("retains previous files in the artifact and rejects conflicting content-addre
         await readFile(resolve(directory, "_asset-history.json"), "utf8"),
       ),
     ).toEqual({
+      deployment: 5,
       files: {
         "/assets/new-anyhash.js": hash("new build"),
         "/js/main.1234abcd.js": hash("old build"),
       },
+      shipped: { "/assets/new-anyhash.js": 5, "/js/main.1234abcd.js": 2 },
     });
     await expect(
-      preserveAssets(
-        directory,
-        new Map([
-          ["/assets/new-anyhash.js", new TextEncoder().encode("different")],
+      preserveAssets(directory, {
+        deployment: 5,
+        files: new Map([
+          [
+            "/assets/new-anyhash.js",
+            { bytes: new TextEncoder().encode("different"), shipped: 5 },
+          ],
         ]),
-      ),
+      }),
     ).rejects.toThrow("collision");
   } finally {
     await rm(directory, { recursive: true, force: true });
@@ -131,7 +153,7 @@ it("retains matched Wasm/glue from the public graph and verifies their bytes", a
     "/assets/engine-oldhash.wasm": wasm,
   });
   const previous = await snapshotAssets(origin, old.request);
-  expect([...previous.keys()].sort()).toEqual([
+  expect([...previous.files.keys()].sort()).toEqual([
     "/assets/engine-oldhash.js",
     "/assets/engine-oldhash.wasm",
   ]);
@@ -145,7 +167,8 @@ it("retains matched Wasm/glue from the public graph and verifies their bytes", a
     await preserveAssets(directory, previous);
     const files = JSON.parse(
       await readFile(resolve(directory, "_asset-history.json"), "utf8"),
-    ) as { files: Record<string, string> };
+    ) as { deployment: number; files: Record<string, string> };
+    expect(files.deployment).toBe(1);
     expect(files.files).toMatchObject({
       "/assets/engine-oldhash.js": hash(glue),
       "/assets/engine-oldhash.wasm": hash(wasm),
@@ -158,13 +181,15 @@ it("retains matched Wasm/glue from the public graph and verifies their bytes", a
       "/assets/engine-newhash.wasm": `${wasm}new revision`,
     });
     expect(
-      (await snapshotAssets(origin, retained.request)).get(
+      (await snapshotAssets(origin, retained.request)).files.get(
         "/assets/engine-oldhash.wasm",
-      ),
+      )?.bytes,
     ).toEqual(new TextEncoder().encode(wasm));
     const corrupted = fixture({
       "/_asset-history.json": JSON.stringify({
+        deployment: 1,
         files: { "/assets/engine-oldhash.wasm": hash(wasm) },
+        shipped: { "/assets/engine-oldhash.wasm": 1 },
       }),
       "/assets/engine-oldhash.wasm": "wrong engine",
     });
@@ -174,4 +199,50 @@ it("retains matched Wasm/glue from the public graph and verifies their bytes", a
   } finally {
     await rm(directory, { recursive: true, force: true });
   }
+});
+
+it("retires files no deployment shipped within the retention window", async () => {
+  const live = retainedDeployments + 5;
+  const recent = "/assets/recent-hash.js";
+  const stale = "/assets/stale-hash.js";
+  const { request, paths } = fixture({
+    "/_asset-history.json": JSON.stringify({
+      deployment: live,
+      files: { [recent]: hash("recent"), [stale]: hash("stale") },
+      shipped: { [recent]: live - retainedDeployments + 1, [stale]: 5 },
+    }),
+    [recent]: "recent",
+    [stale]: "stale",
+  });
+  const assets = await snapshotAssets(origin, request);
+  expect([...assets.files]).toEqual([
+    [
+      recent,
+      {
+        bytes: new TextEncoder().encode("recent"),
+        shipped: live - retainedDeployments + 1,
+      },
+    ],
+  ]);
+  expect(paths).not.toContain(stale);
+});
+
+it("replaces a ledger without deployment numbers with its live graph", async () => {
+  const live = 'const font = "Font.woff2"; export default 1;';
+  const { request, paths } = fixture({
+    "/_asset-history.json": JSON.stringify({
+      files: {
+        "/assets/ancient-hash.js": hash("ancient"),
+        "/assets/live-hash.js": hash(live),
+      },
+    }),
+    "/": '<script type="module" src="/assets/live-hash.js"></script>',
+    "/assets/live-hash.js": live,
+  });
+  const assets = await snapshotAssets(origin, request);
+  expect(assets.deployment).toBe(0);
+  expect([...assets.files.keys()]).toEqual(["/assets/live-hash.js"]);
+  // Unlisted look-alikes such as bare font names are never fetched.
+  expect(paths).not.toContain("/assets/Font.woff2");
+  expect(paths).not.toContain("/assets/ancient-hash.js");
 });

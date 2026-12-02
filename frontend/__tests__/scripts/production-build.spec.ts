@@ -97,7 +97,7 @@ describe("production build command", () => {
     // exercise compiler invocation and public/private build settings offline.
     write(
       "frontend/scripts/preserve-assets.ts",
-      "export async function snapshotAssets(){return new Map();} export async function preserveAssets(){}\n",
+      "export async function snapshotAssets(){return { deployment: 0, files: new Map() };} export async function preserveAssets(){}\n",
     );
     for (const name of ["build-id.ts", "client-version.ts"]) {
       copyFileSync(
