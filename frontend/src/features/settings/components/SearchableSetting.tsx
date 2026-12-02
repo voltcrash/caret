@@ -4,7 +4,11 @@ import { untrack, createMemo, JSXElement, useContext } from "solid-js";
 import { cn } from "#shared/utils/cn.ts";
 import { createSettingSearchIndex } from "#shared/utils/settings-search.ts";
 
-import { registerSearchable, settingMatchesSearch } from "../search-state";
+import {
+  isSettingsSearchActive,
+  registerSearchable,
+  settingMatchesSearch,
+} from "../search-state";
 import { SettingsSectionHostContext } from "../sections-state";
 import { ResetSetting } from "./ResetSetting";
 import { Setting, SettingProps } from "./Setting";
@@ -40,13 +44,16 @@ export function SearchableSetting(props: SearchableSettingProps): JSXElement {
     const key = ConfigKeySchema.safeParse(props.key);
     return key.success ? [key.data] : [];
   });
+  // Index text (including option keywords) only while a search is active.
   const index = createMemo(() =>
-    createSettingSearchIndex({
-      key: props.key,
-      title: props.title,
-      description: textOf(props.description),
-      keywords: props.extraSearchKeywords,
-    }),
+    isSettingsSearchActive()
+      ? createSettingSearchIndex({
+          key: props.key,
+          title: props.title,
+          description: textOf(props.description),
+          keywords: props.extraSearchKeywords,
+        })
+      : undefined,
   );
 
   const section = useContext(SettingsSectionContext);

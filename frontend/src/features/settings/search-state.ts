@@ -17,7 +17,8 @@ export const isSettingsSearchActive = (): boolean =>
   getSettingsSearch().trim() !== "";
 
 type Searchable = {
-  index: () => SettingSearchIndex;
+  // Undefined while no search is active.
+  index: () => SettingSearchIndex | undefined;
   section?: SettingsSection;
 };
 
@@ -30,7 +31,7 @@ const [getSearchables, setSearchables] = createAppSignal<Set<Searchable>>(
 );
 
 export function registerSearchable(
-  index: () => SettingSearchIndex,
+  index: () => SettingSearchIndex | undefined,
   section?: SettingsSection,
 ): void {
   const searchable: Searchable = { index, section };
@@ -55,6 +56,7 @@ const getMatchingSettings = createAppMemo(() => {
   if (tokens.length > 0) {
     for (const { index } of getSearchables()) {
       const setting = index();
+      if (setting === undefined) continue;
       const score = scoreSettingSearch(setting, tokens);
       scores.set(setting, score);
       best = Math.max(best, score);
@@ -67,8 +69,13 @@ const getMatchingSettings = createAppMemo(() => {
   );
 });
 
-export function settingMatchesSearch(index: SettingSearchIndex): boolean {
-  return !isSettingsSearchActive() || getMatchingSettings().has(index);
+export function settingMatchesSearch(
+  index: SettingSearchIndex | undefined,
+): boolean {
+  return (
+    !isSettingsSearchActive() ||
+    (index !== undefined && getMatchingSettings().has(index))
+  );
 }
 
 // how many settings in each section match the active search
@@ -77,7 +84,9 @@ export const getSearchMatchCounts = createAppMemo(() => {
   if (!isSettingsSearchActive()) return counts;
   const matches = getMatchingSettings();
   for (const { index, section } of getSearchables()) {
-    if (section === undefined || !matches.has(index())) continue;
+    const setting = index();
+    if (section === undefined || setting === undefined) continue;
+    if (!matches.has(setting)) continue;
     counts[section] = (counts[section] ?? 0) + 1;
   }
   return counts;
