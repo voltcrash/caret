@@ -52,7 +52,7 @@
     "check:staging:runtime": "vpx ./scripts/check-staging-runtime.ts"
   },
   "dependencies": {
-    "@better-auth/infra": "0.4.27",
+    "@better-auth/infra": "0.4.32",
     "@caret/backend": "workspace:*",
     "@caret/challenges": "workspace:*",
     "@caret/contracts": "workspace:*",
@@ -75,7 +75,7 @@
     "@tanstack/solid-router-ssr-query": "1.167.3",
     "@tanstack/solid-start": "1.170.0",
     "@tanstack/solid-table": "9.3.1",
-    "better-auth": "1.7.18",
+    "better-auth": "1.7.29",
     "canvas-confetti": "1.9.4",
     "chart.js": "4.6.1",
     "chartjs-adapter-date-fns": "3.0.0",

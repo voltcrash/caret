@@ -35,8 +35,8 @@
     "migration-inventory": "vpx ./scripts/migration-inventory.ts"
   },
   "dependencies": {
-    "@better-auth/drizzle-adapter": "1.7.18",
-    "@better-auth/infra": "0.4.27",
+    "@better-auth/drizzle-adapter": "1.7.29",
+    "@better-auth/infra": "0.4.32",
     "@caret/contracts": "workspace:*",
     "@caret/funbox": "workspace:*",
     "@caret/schemas": "workspace:*",
@@ -44,7 +44,7 @@
     "@caret/util": "workspace:*",
     "@caret/web-shared": "workspace:*",
     "@date-fns/utc": "2.1.1",
-    "better-auth": "1.7.18",
+    "better-auth": "1.7.29",
     "date-fns": "4.4.0",
     "drizzle-orm": "0.45.4",
     "pg": "8.23.1",
