@@ -1,11 +1,11 @@
 import { KeymapLayout as KeymapLayoutSchema } from "@caret/schemas/configs";
+import { LayoutNameSchema } from "@caret/schemas/layouts";
 import { JSXElement } from "solid-js";
 
 import Select from "#shared/components/ui/Select.tsx";
 import { configMetadata } from "#shared/config/metadata.tsx";
 import { setConfig } from "#shared/config/setters.ts";
 import { getConfig } from "#shared/config/store.ts";
-import { LayoutsList } from "#shared/constants/layouts.ts";
 
 import { SearchableSetting } from "../SearchableSetting";
 
@@ -24,7 +24,7 @@ export function KeymapLayout(): JSXElement {
               text: "emulator sync",
               value: "overrideSync",
             },
-            ...LayoutsList.map((layout) => {
+            ...LayoutNameSchema.options.map((layout) => {
               return {
                 text: layout.replace(/_/g, " "),
                 value: layout,
