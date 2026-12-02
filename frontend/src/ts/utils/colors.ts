@@ -1,14 +1,3 @@
-/**
- * Utility functions for color conversions and operations.
- */
-
-/**
- * Blends two hexadecimal colors with a given opacity.
- * @param color1 The first hexadecimal color value (supports alpha channel).
- * @param color2 The second hexadecimal color value (supports alpha channel).
- * @param opacity The opacity value between 0 and 1.
- * @returns A new hexadecimal color value representing the blend of color1 and color2.
- */
 export function blendTwoHexColors(
   color1: string,
   color2: string,
@@ -18,19 +7,14 @@ export function blendTwoHexColors(
   const rgb2 = hexToRgb(color2);
 
   if (rgb1 && rgb2) {
-    // Simple alpha blending: result = color1 * (1 - opacity) + color2 * opacity
     const alpha1 = rgb1.a ?? 1;
     const alpha2 = rgb2.a ?? 1;
 
-    // Blend the colors
     const blendedR = Math.round(rgb1.r * (1 - opacity) + rgb2.r * opacity);
     const blendedG = Math.round(rgb1.g * (1 - opacity) + rgb2.g * opacity);
     const blendedB = Math.round(rgb1.b * (1 - opacity) + rgb2.b * opacity);
-
-    // Blend the alpha channels
     const blendedA = alpha1 * (1 - opacity) + alpha2 * opacity;
 
-    // If either color had alpha or the blended alpha is not 1, include alpha in result
     if (rgb1.a !== undefined || rgb2.a !== undefined || blendedA !== 1) {
       return rgbToHex(blendedR, blendedG, blendedB, blendedA);
     } else {
@@ -41,11 +25,6 @@ export function blendTwoHexColors(
   }
 }
 
-/**
- * Converts a hexadecimal color string to an RGB/RGBA object.
- * @param hex The hexadecimal color string (e.g., "#ff0000", "#f00", "#ff0000ff", or "#f00f").
- * @returns An object with 'r', 'g', 'b', and optionally 'a' properties representing the red, green, blue, and alpha components of the color, or undefined if the input is invalid.
- */
 export function hexToRgb(hex: string):
   | {
       r: number;
@@ -69,23 +48,19 @@ export function hexToRgb(hex: string):
   let a: number | undefined;
 
   if (hex.length === 4) {
-    // #RGB format
     r = Number(`0x${hex[1]}${hex[1]}`);
     g = Number(`0x${hex[2]}${hex[2]}`);
     b = Number(`0x${hex[3]}${hex[3]}`);
   } else if (hex.length === 5) {
-    // #RGBA format
     r = Number(`0x${hex[1]}${hex[1]}`);
     g = Number(`0x${hex[2]}${hex[2]}`);
     b = Number(`0x${hex[3]}${hex[3]}`);
     a = Number(`0x${hex[4]}${hex[4]}`) / 255;
   } else if (hex.length === 7) {
-    // #RRGGBB format
     r = Number(`0x${hex[1]}${hex[2]}`);
     g = Number(`0x${hex[3]}${hex[4]}`);
     b = Number(`0x${hex[5]}${hex[6]}`);
   } else if (hex.length === 9) {
-    // #RRGGBBAA format
     r = Number(`0x${hex[1]}${hex[2]}`);
     g = Number(`0x${hex[3]}${hex[4]}`);
     b = Number(`0x${hex[5]}${hex[6]}`);
@@ -101,14 +76,6 @@ export function hexToRgb(hex: string):
   return result;
 }
 
-/**
- * Converts RGB/RGBA values to a hexadecimal color string.
- * @param r The red component (0-255).
- * @param g The green component (0-255).
- * @param b The blue component (0-255).
- * @param a The alpha component (0-1), optional.
- * @returns The hexadecimal color string (e.g., "#ff0000" for red or "#ff0000ff" for red with full opacity).
- */
 function rgbToHex(r: number, g: number, b: number, a?: number): string {
   const hexR = Math.round(r).toString(16).padStart(2, "0");
   const hexG = Math.round(g).toString(16).padStart(2, "0");
@@ -124,16 +91,10 @@ function rgbToHex(r: number, g: number, b: number, a?: number): string {
   return `#${hexR}${hexG}${hexB}`;
 }
 
-/** Parses two hex digits of `hex` as one byte; NaN if they are not hex. */
 function hexByte(hex: string, first: number, second: number): number {
   return Number(`0x${hex.charAt(first)}${hex.charAt(second)}`);
 }
 
-/**
- * Converts a hexadecimal color string to its HSL (Hue, Saturation, Lightness) representation.
- * @param hex The hexadecimal color string (e.g., "#ff0000", "#f00", "#ff0000ff", or "#f00f").
- * @returns An object with 'hue', 'sat', 'lgt', 'alpha', and 'string' properties representing the HSL values and an HSL string representation.
- */
 export function hexToHSL(hex: string): {
   hue: number;
   sat: number;
@@ -141,30 +102,25 @@ export function hexToHSL(hex: string): {
   alpha?: number;
   string: string;
 } {
-  // Convert hex to RGB first
   let r: number;
   let g: number;
   let b: number;
   let a: number | undefined;
 
   if (hex.length === 4) {
-    // #RGB format
     r = hexByte(hex, 1, 1);
     g = hexByte(hex, 2, 2);
     b = hexByte(hex, 3, 3);
   } else if (hex.length === 5) {
-    // #RGBA format
     r = hexByte(hex, 1, 1);
     g = hexByte(hex, 2, 2);
     b = hexByte(hex, 3, 3);
     a = hexByte(hex, 4, 4) / 255;
   } else if (hex.length === 7) {
-    // #RRGGBB format
     r = hexByte(hex, 1, 2);
     g = hexByte(hex, 3, 4);
     b = hexByte(hex, 5, 6);
   } else if (hex.length === 9) {
-    // #RRGGBBAA format
     r = hexByte(hex, 1, 2);
     g = hexByte(hex, 3, 4);
     b = hexByte(hex, 5, 6);
@@ -175,7 +131,6 @@ export function hexToHSL(hex: string): {
     b = 0x00;
   }
 
-  // Then to HSL
   r /= 255;
   g /= 255;
   b /= 255;
@@ -223,21 +178,11 @@ export function hexToHSL(hex: string): {
   return result;
 }
 
-/**
- * Checks if a color is considered light based on its hexadecimal representation.
- * @param hex The hexadecimal color string.
- * @returns True if the color is considered light, false otherwise.
- */
 export function isColorLight(hex: string): boolean {
   const hsl = hexToHSL(hex);
   return hsl.lgt >= 50;
 }
 
-/**
- * Checks if a color is considered dark based on its hexadecimal representation.
- * @param hex The hexadecimal color string.
- * @returns True if the color is considered dark, false otherwise.
- */
 export function isColorDark(hex: string): boolean {
   const hsl = hexToHSL(hex);
   return hsl.lgt < 50;
