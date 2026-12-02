@@ -39,7 +39,7 @@ export async function saveResult(
   // both, so outbox draining and acknowledgement never overtake the enqueue.
   const retryCopy: RetryCopy = {
     persisted: Promise.resolve(),
-    uploaded: false,
+    settled: false,
   };
   return await trackResultSave(
     trackAccountWork(async () => {
@@ -58,7 +58,7 @@ export async function saveResult(
   );
 }
 
-type RetryCopy = { persisted: Promise<void>; uploaded: boolean };
+type RetryCopy = { persisted: Promise<void>; settled: boolean };
 
 async function saveResultInternal(
   completedEvent: CompletedEvent,
@@ -107,8 +107,8 @@ async function saveResultInternal(
         ...(eventLog === undefined ? {} : { eventLog }),
       })
       .catch(() => {
-        // A saved result needs no tab kept open.
-        if (account.isCurrent() && !retryCopy.uploaded) {
+        // A settled result needs no tab kept open.
+        if (account.isCurrent() && !retryCopy.settled) {
           showNoticeNotification(
             "Browser storage unavailable: keep this tab open until the result saves.",
           );
@@ -138,7 +138,8 @@ async function saveResultInternal(
     if (!account.isCurrent()) return null;
     throw error;
   }
-  retryCopy.uploaded = response.ok;
+  // Saved or rejected for good: no retry copy is needed.
+  retryCopy.settled = response.ok || isPermanentFailure(response.status);
   // Retry and acknowledgement act on the queue entry; publish the outcome
   // only once the retry copy is durable.
   await retryCopy.persisted;
