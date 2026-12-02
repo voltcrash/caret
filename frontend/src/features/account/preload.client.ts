@@ -22,10 +22,11 @@ export async function preloadAccount(
     preloadView(),
     (async () => {
       // Download history code while IndexedDB restores the actor's cache.
-      const loading = import("../../data/collections/results");
-      await Promise.all([accountQueryCache().restore(), loading]);
+      const [, results] = await Promise.all([
+        accountQueryCache().restore(),
+        import("../../data/collections/results"),
+      ]);
       lease.assertCurrent();
-      const results = await loading;
       await results.waitForResultsReady();
     })(),
   ]);
