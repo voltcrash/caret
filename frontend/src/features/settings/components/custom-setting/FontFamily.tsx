@@ -22,6 +22,7 @@ import { setConfig } from "#shared/config/setters.ts";
 import { getConfig } from "#shared/config/store.ts";
 import { Fonts } from "#shared/constants/fonts.ts";
 import { showNoticeNotification } from "#shared/states/notifications.ts";
+import { getPageScroller } from "#shared/states/page-layout.ts";
 import { showSimpleModal } from "#shared/states/simple-modal.ts";
 import { applyFontFamily } from "#shared/ui.ts";
 import FileStorage from "#shared/utils/file-storage.ts";
@@ -73,7 +74,8 @@ export function FontFamily(): JSXElement {
         reveal();
         observer?.disconnect();
       },
-      { rootMargin: "400px" },
+      // The page scroller clips the grid; margins apply to the root.
+      { root: getPageScroller() ?? null, rootMargin: "400px" },
     );
     observer.observe(grid);
   };
