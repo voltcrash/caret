@@ -2,8 +2,6 @@ import * as ConfigSchemas from "@caret/schemas/configs";
 
 import { Validation } from "../../types/validation";
 
-// eventually this file should be fully merged into config metadata, probably under the 'commandline' property
-
 type ConfigKeysWithoutCommands =
   | "minWpmCustomSpeed"
   | "minAccCustom"
@@ -16,16 +14,15 @@ type ConfigKeysWithoutCommands =
   | "themeLight"
   | "themeDark"
   | "burstHeatmap"
-  | "commandPaletteHotkey" //recorded via the settings page
+  | "commandPaletteHotkey"
   | "monkey";
 
+// Handled by dedicated command lists (nested inputs, color-sorted themes, or custom clear command).
 type SkippedConfigKeys =
-  | "minBurst" //this is skipped for now because it has 2 nested inputs;
-  | "customBackgroundFilter" //this is skipped for now because it has 4 nested inputs;
-  | "theme" //themes are sorted by color and also affected by config.favThemes
+  | "minBurst"
+  | "customBackgroundFilter"
+  | "theme"
   | "funbox";
-
-//is using a special non schema command at the top to clear funboxes
 
 type SecondaryInputKey<K extends keyof ConfigSchemas.Config> =
   K extends "minWpm"

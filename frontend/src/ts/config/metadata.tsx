@@ -35,26 +35,11 @@ type OptionMetadata = ConfigOptionMetadata & {
 };
 
 export type ConfigMetadata<K extends keyof ConfigSchemas.Config> = {
-  /**
-   * The config key that this metadata is for
-   */
   key: K;
-
-  /**
-   * Optional display string for the config key.
-   */
   displayString?: string;
   commandline?: { title?: string; inputTitle?: string };
-  /**
-   * Should the config change trigger a resize event? handled in ui.ts:108
-   */
   triggerResize?: true;
-
   description?: string | JSXElement;
-
-  /**
-   * Fa object (icon)
-   */
   fa: FaObject;
 
   optionsMetadata?: ConfigSchemas.Config[K] extends string | number | symbol

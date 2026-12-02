@@ -21,7 +21,6 @@ const customTextLS = new LocalStorageWithSchema({
   schema: CustomTextObjectSchema,
   fallback: {},
 });
-//todo maybe add migrations here?
 const customTextLongLS = new LocalStorageWithSchema({
   key: "customTextLong",
   schema: CustomTextLongObjectSchema,
