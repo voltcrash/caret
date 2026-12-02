@@ -1,7 +1,14 @@
 import { ConfigSchema } from "@caret/schemas/configs";
 import { FontNameSchema } from "@caret/schemas/fonts";
 import { MetaProvider, Style } from "@solidjs/meta";
-import { createResource, For, JSXElement, Show } from "solid-js";
+import {
+  createResource,
+  createSignal,
+  For,
+  JSXElement,
+  onCleanup,
+  Show,
+} from "solid-js";
 import { z } from "zod";
 
 import { Button } from "#shared/components/common/Button.tsx";
@@ -43,6 +50,34 @@ export function FontFamily(): JSXElement {
     await refetch();
   };
 
+  // Each preview face downloads its font once rendered text uses it; register
+  // them only as the preview grid approaches the viewport.
+  const [previewsNear, setPreviewsNear] = createSignal(false);
+  let near = false;
+  const reveal = (): void => {
+    near = true;
+    setPreviewsNear(true);
+  };
+  let observer: IntersectionObserver | undefined;
+  onCleanup(() => observer?.disconnect());
+  // The grid remounts when a local font is removed; observe each instance.
+  const observePreviewGrid = (grid: HTMLDivElement): void => {
+    if (near) return;
+    if (typeof IntersectionObserver !== "function") {
+      reveal();
+      return;
+    }
+    observer ??= new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        reveal();
+        observer?.disconnect();
+      },
+      { rootMargin: "400px" },
+    );
+    observer.observe(grid);
+  };
+
   const fontOptions = getOptions(ConfigSchema.shape.fontFamily);
   const isCustomFont = () =>
     fontOptions !== undefined && !fontOptions.includes(getConfig.fontFamily);
@@ -58,9 +93,11 @@ export function FontFamily(): JSXElement {
 
   return (
     <>
-      <MetaProvider>
-        <Style>{previewFontFaces}</Style>
-      </MetaProvider>
+      <Show when={previewsNear()}>
+        <MetaProvider>
+          <Style>{previewFontFaces}</Style>
+        </MetaProvider>
+      </Show>
       <SearchableSetting
         key="fontFamily"
         hasCustomChanges={hasLocalFont() === true}
@@ -147,7 +184,10 @@ export function FontFamily(): JSXElement {
         }
         fullWidthInputs={
           <Show when={!hasLocalFont()}>
-            <div class="grid grid-cols-2 gap-2 sm:grid-cols-[repeat(auto-fit,minmax(13.5rem,1fr))]">
+            <div
+              ref={observePreviewGrid}
+              class="grid grid-cols-2 gap-2 sm:grid-cols-[repeat(auto-fit,minmax(13.5rem,1fr))]"
+            >
               <For each={getOptions(ConfigSchema.shape.fontFamily)?.sort()}>
                 {(option) => {
                   const optionsMeta = configMetadata.fontFamily.optionsMetadata;

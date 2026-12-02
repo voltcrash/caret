@@ -183,3 +183,44 @@ it("does not apply a pending color-picker edit after resetting the theme", async
 
 // Browser module exports are sealed; register spies before imports run.
 vi.mock("../../../../src/ts/config/persistence", { spy: true });
+
+it("registers preview font faces only once the preview grid nears the viewport", async () => {
+  const observers: {
+    callback: IntersectionObserverCallback;
+    targets: Element[];
+  }[] = [];
+  vi.stubGlobal(
+    "IntersectionObserver",
+    class {
+      targets: Element[] = [];
+      constructor(callback: IntersectionObserverCallback) {
+        observers.push({ callback, targets: this.targets });
+      }
+      observe(target: Element): void {
+        this.targets.push(target);
+      }
+      disconnect(): void {
+        this.targets.length = 0;
+      }
+    },
+  );
+  const previewStyles = (): HTMLStyleElement[] =>
+    [...document.head.querySelectorAll("style")].filter((style) =>
+      style.textContent?.includes(" Preview"),
+    );
+  try {
+    render(() => <FontFamily />);
+    await waitFor(() =>
+      expect(observers[0]?.targets.length).toBeGreaterThan(0),
+    );
+    expect(previewStyles()).toHaveLength(0);
+    const observer = observers[0];
+    observer?.callback(
+      [{ isIntersecting: true } as IntersectionObserverEntry],
+      {} as IntersectionObserver,
+    );
+    await waitFor(() => expect(previewStyles()).toHaveLength(1));
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
