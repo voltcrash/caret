@@ -4,6 +4,7 @@ import { fontStyles } from "../../vite-plugins/font-styles";
 import { fileURLToPath } from "node:url";
 import { operationTransport } from "../../vite-plugins/operation-transport";
 import type { Plugin } from "vite";
+import solid from "vite-plugin-solid";
 
 function stubVirtualEnvConfig(): Plugin {
   const id = "virtual:env-config";
@@ -68,6 +69,8 @@ export default defineMain({
   ],
   viteFinal(config) {
     config.plugins ??= [];
+    // The Storybook 11 Solid adapter no longer adds the Solid compiler itself.
+    config.plugins.push(solid());
     config.plugins.push({
       name: "storybook-server-functions",
       enforce: "pre",

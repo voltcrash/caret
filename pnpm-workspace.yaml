@@ -59,4 +59,10 @@ peerDependencyRules:
   allowedVersions:
     vite: "*"
     vitest: "*"
+minimumReleaseAgeExclude:
+  # Storybook 11.0.1 and its first stable Solid adapter; drop once past the age gate.
+  - storybook-solidjs-vite@11.0.1
+  - "@storybook/addon-a11y@11.0.1"
+  - "@storybook/addon-docs@11.0.1"
+  - storybook@11.0.1
 patchedDependencies:
