@@ -37,7 +37,10 @@ export async function saveResult(
 ): Promise<null | OperationResult<OperationResponse<"results.add">>> {
   // The retry copy persists while the upload runs; the save settles only after
   // both, so outbox draining and acknowledgement never overtake the enqueue.
-  const retryCopy: RetryCopy = { persisted: Promise.resolve() };
+  const retryCopy: RetryCopy = {
+    persisted: Promise.resolve(),
+    uploaded: false,
+  };
   return await trackResultSave(
     trackAccountWork(async () => {
       try {
@@ -55,7 +58,7 @@ export async function saveResult(
   );
 }
 
-type RetryCopy = { persisted: Promise<void> };
+type RetryCopy = { persisted: Promise<void>; uploaded: boolean };
 
 async function saveResultInternal(
   completedEvent: CompletedEvent,
@@ -104,7 +107,8 @@ async function saveResultInternal(
         ...(eventLog === undefined ? {} : { eventLog }),
       })
       .catch(() => {
-        if (account.isCurrent()) {
+        // A saved result needs no tab kept open.
+        if (account.isCurrent() && !retryCopy.uploaded) {
           showNoticeNotification(
             "Browser storage unavailable: keep this tab open until the result saves.",
           );
@@ -134,12 +138,15 @@ async function saveResultInternal(
     if (!account.isCurrent()) return null;
     throw error;
   }
+  retryCopy.uploaded = response.ok;
+  // Retry and acknowledgement act on the queue entry; publish the outcome
+  // only once the retry copy is durable.
+  await retryCopy.persisted;
   const Result = await import("./screen");
   if (!account.isCurrent()) return response;
 
   if (!response.ok) {
     if (isPermanentFailure(response.status)) {
-      await retryCopy.persisted;
       await queue.remove(pendingHash).catch(() => undefined);
       if (!account.isCurrent()) return response;
       if (state.completedEvent?.hash === pendingHash) {
@@ -171,7 +178,6 @@ async function saveResultInternal(
   }
 
   const data = response.data;
-  await retryCopy.persisted;
   await queue.remove(pendingHash).catch(() => undefined);
   if (!account.isCurrent()) return response;
   if (state.completedEvent?.hash === pendingHash) {
