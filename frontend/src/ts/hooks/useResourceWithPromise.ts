@@ -1,7 +1,9 @@
 import {
   Accessor,
   createEffect,
+  createMemo,
   createResource,
+  untrack,
   type Resource,
 } from "solid-js";
 
@@ -23,15 +25,35 @@ export function useResourceWithPromise<TSource, TData>(
   source: Accessor<TSource>,
   loader: (source: TSource) => Promise<TData>,
 ): [Resource<TData>, { readonly promise: Promise<void> }] {
-  const [resource] = createResource(source, loader);
+  const currentSource = createMemo(() => source());
+  const [resource] = createResource(currentSource, loader);
+  let trackedSource = untrack(currentSource);
   let deferred = createDeferred();
   let settled = false;
 
-  createEffect(() => {
-    const state = resource.state;
-    if (settled) {
+  const resetForSource = (current: TSource): void => {
+    if (Object.is(current, trackedSource)) return;
+    trackedSource = current;
+    if (
+      settled &&
+      current !== undefined &&
+      current !== null &&
+      current !== false
+    ) {
       deferred = createDeferred();
       settled = false;
+    }
+  };
+
+  createEffect(() => {
+    resetForSource(currentSource());
+    const state = resource.state;
+    if (state === "pending" || state === "refreshing") {
+      if (settled) {
+        deferred = createDeferred();
+        settled = false;
+      }
+      return;
     }
     if (state === "ready") {
       settled = true;
@@ -47,6 +69,7 @@ export function useResourceWithPromise<TSource, TData>(
     resource,
     {
       get promise(): Promise<void> {
+        resetForSource(untrack(currentSource));
         return deferred.promise;
       },
     },
