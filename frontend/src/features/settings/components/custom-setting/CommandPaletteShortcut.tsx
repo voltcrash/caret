@@ -30,6 +30,8 @@ export function CommandPaletteShortcut(): JSXElement {
     // record the produced character, not the physical key, so the shortcut
     // follows the os keyboard layout
     recordBy: "key",
+    // bare tab is a valid palette shortcut; record it instead of leaving
+    recordTab: true,
     validate: (hotkey) =>
       getCommandPaletteHotkeyError(hotkey, getConfig.quickRestart) ?? true,
     onRecord: (hotkey) => {
