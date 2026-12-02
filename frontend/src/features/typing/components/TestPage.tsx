@@ -7,7 +7,11 @@ import { setTestElements } from "#features/typing/state/test-dom.ts";
 import { getConfig } from "#shared/config/store.ts";
 import { getBrowserEngine } from "#shared/engine/owner.client.ts";
 import { isWordsWrapperVisible } from "#shared/states/funbox.ts";
-import { getTestInitError, isTestRestarting } from "#shared/states/test.ts";
+import {
+  getResultVisible,
+  getTestInitError,
+  isTestRestarting,
+} from "#shared/states/test.ts";
 import { cn } from "#shared/utils/cn.ts";
 import { isCoarsePointer } from "#shared/utils/pointer.ts";
 
@@ -78,7 +82,7 @@ export function TestPage(
       )}
       data-nosnippet
     >
-      <div class="full-width">
+      <div class={cn("full-width", getResultVisible() && "hidden")}>
         <TestConfig />
       </div>
       <TestInitFailed />
