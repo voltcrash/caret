@@ -7,7 +7,7 @@ import { createEffect, onCleanup, onMount } from "solid-js";
 import { getAuthClient } from "../../ts/session/client.client";
 import {
   bindSessionRouterInvalidator,
-  isSessionInvalidationPending,
+  deferSessionInvalidation,
 } from "../../ts/session/service.client";
 import { sessionOptions, sessionKey } from "../../ts/session/session";
 import {
@@ -30,7 +30,7 @@ export function AuthRuntime() {
     setUserState(user);
     previous = user;
     // Session mutations invalidate routes themselves; avoid a second reload.
-    if (changed && !isSessionInvalidationPending()) void router.invalidate();
+    if (changed && !deferSessionInvalidation(user)) void router.invalidate();
   });
   onMount(() => {
     const releaseInvalidator = bindSessionRouterInvalidator(

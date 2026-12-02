@@ -15,8 +15,17 @@ import { setUserState } from "./state.client";
 
 const sessionServiceState = createAppOwned(() => {
   // `revision` lets a forced sign-out or unmount invalidate an in-flight refresh.
-  // `invalidating` counts session mutations that will invalidate routes themselves.
-  const state = { busy: false, revision: 0, available: false, invalidating: 0 };
+  // `invalidating` counts session mutations that will invalidate routes
+  // themselves. `skipped` is the latest identity AuthRuntime left to them and
+  // `covered` the identity their last route invalidation loaded.
+  const state = {
+    busy: false,
+    revision: 0,
+    available: false,
+    invalidating: 0,
+    skipped: undefined as string | undefined,
+    covered: undefined as string | undefined,
+  };
   onCleanup(() => {
     state.revision++;
   });
@@ -26,16 +35,31 @@ const sessionServiceState = createAppOwned(() => {
 const routerInvalidator = createBinding<() => Promise<unknown>>();
 export const bindSessionRouterInvalidator = routerInvalidator.bind;
 
+type SessionIdentity = Pick<UiSession, "uid" | "email"> | null;
+const identityKey = (user: SessionIdentity): string =>
+  user === null ? "" : `${user.uid}\n${user.email}`;
+
 async function invalidateRouter(
   override?: () => Promise<unknown>,
+  covers?: SessionIdentity,
 ): Promise<void> {
+  if (covers !== undefined) {
+    sessionServiceState().covered = identityKey(covers);
+  }
   const invalidate = override ?? routerInvalidator.get();
   if (invalidate !== undefined) await invalidate();
 }
 
-/** True while a session mutation owns the next route invalidation. */
-export function isSessionInvalidationPending(): boolean {
-  return sessionServiceState().invalidating > 0;
+/**
+ * AuthRuntime reports an observed actor change. While a session mutation is
+ * pending it owns the route invalidation, so this returns true and records the
+ * change; the mutation replays it if it ends without loading that identity.
+ */
+export function deferSessionInvalidation(user: SessionIdentity): boolean {
+  const state = sessionServiceState();
+  if (state.invalidating === 0) return false;
+  state.skipped = identityKey(user);
+  return true;
 }
 
 async function withOwnedInvalidation<T>(action: () => Promise<T>): Promise<T> {
@@ -45,6 +69,13 @@ async function withOwnedInvalidation<T>(action: () => Promise<T>): Promise<T> {
     return await action();
   } finally {
     state.invalidating--;
+    if (state.invalidating === 0) {
+      const missed =
+        state.skipped !== undefined && state.skipped !== state.covered;
+      state.skipped = undefined;
+      state.covered = undefined;
+      if (missed) void invalidateRouter().catch(() => undefined);
+    }
   }
 }
 
@@ -106,7 +137,7 @@ async function refreshSessionOwned(
   const session = await client.query({ ...sessionOptions(), staleTime: 0 });
   assertCurrent();
   setUserState(session.user);
-  await invalidateRouter(options.invalidateRoutes);
+  await invalidateRouter(options.invalidateRoutes, session.user);
   return session.user;
 }
 
@@ -134,7 +165,7 @@ async function signOutSessionOwned(
     session === undefined ? session : { ...session, user: null },
   );
   setUserState(null);
-  await invalidateRouter(options.invalidateRoutes);
+  await invalidateRouter(options.invalidateRoutes, null);
 }
 
 async function reauthenticateSessionUnlocked(
