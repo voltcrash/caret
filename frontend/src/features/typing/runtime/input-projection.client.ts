@@ -61,7 +61,9 @@ export function useEngineInputProjection(): void {
     const lease = owner.captureSession();
     const route = captureTypingRoute();
     const releaseLoader =
-      source.kind === "wikipedia" ? beginLoaderBar() : () => undefined;
+      source.kind === "wikipedia"
+        ? beginLoaderBar({ signal: lease.signal })
+        : () => undefined;
     void getContentHost()
       .supplyActive(source)
       .catch((error: unknown) => {
@@ -106,7 +108,26 @@ export function useEngineInputProjection(): void {
         }
         setAwaitingNextWord(update.awaitingContent);
         if (update.awaitingContent) {
-          releaseAwaitingLoader ??= beginLoaderBar();
+          if (releaseAwaitingLoader === undefined) {
+            const sessionSignal = owner.captureSession().signal;
+            if (!sessionSignal.aborted) {
+              const release = beginLoaderBar({ signal: sessionSignal });
+              const clearIfCurrent = (): void => {
+                if (releaseAwaitingLoader === clearIfCurrent) {
+                  releaseAwaitingLoader = undefined;
+                }
+                sessionSignal.removeEventListener("abort", clearIfCurrent);
+                release();
+              };
+              releaseAwaitingLoader = clearIfCurrent;
+              sessionSignal.addEventListener("abort", clearIfCurrent, {
+                once: true,
+              });
+              if (sessionSignal.aborted) {
+                clearIfCurrent();
+              }
+            }
+          }
         } else {
           clearAwaitingLoader();
         }
