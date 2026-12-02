@@ -61,3 +61,20 @@ it("releases leases immediately when their abort signal fires", () => {
   expect(getLoaderBarSignal()).toBeNull();
   noop();
 });
+
+it("releases leases aborted synchronously by a reactive observer during acquisition", () => {
+  const controller = new AbortController();
+  const dispose = createRoot((dispose) => {
+    createEffect(() => {
+      if (getLoaderBarSignal()?.visible === true) {
+        controller.abort();
+      }
+    });
+    return dispose;
+  });
+
+  const release = beginLoaderBar({ signal: controller.signal });
+  expect(getLoaderBarSignal()).toBeNull();
+  release();
+  dispose();
+});

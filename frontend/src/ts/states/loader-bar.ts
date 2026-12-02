@@ -34,11 +34,11 @@ export function beginLoaderBar(options?: {
       });
     }
   };
+  signal?.addEventListener("abort", release, { once: true });
   batch(() => {
     setPending((count) => count + 1);
     if (instant) setInstantPending((count) => count + 1);
   });
-  signal?.addEventListener("abort", release, { once: true });
   return release;
 }
 
