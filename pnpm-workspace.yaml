@@ -40,24 +40,24 @@ overrides:
   # DOM tests use Chromium; do not retain Vitest's unused optional emulators.
   "vitest>happy-dom": "-"
   "vitest>jsdom": "-"
-  "@vitest/browser-preview": "5.1.0"
-  "@vitest/browser": "5.1.0"
-  "@vitest/mocker": "5.1.0"
-  "@vitest/pretty-format": "5.1.0"
-  "@vitest/snapshot": "5.1.0"
-  "@vitest/spy": "5.1.0"
-  "@vitest/utils": "5.1.0"
+  "@vitest/browser-preview": "5.1.1"
+  "@vitest/browser": "5.1.1"
+  "@vitest/mocker": "5.1.1"
+  "@vitest/pretty-format": "5.1.1"
+  "@vitest/snapshot": "5.1.1"
+  "@vitest/spy": "5.1.1"
+  "@vitest/utils": "5.1.1"
 
 engineStrict: true
 saveExact: true
 savePrefix: ""
 catalog:
   playwright: 1.65.0
-  vite: npm:@voidzero-dev/vite-plus-core@1.5.0
-  vitest: 5.1.0
-  vite-plus: 1.5.0
-  "@vitest/coverage-v8": 5.1.0
-  "@vitest/browser-playwright": 5.1.0
+  vite: npm:@voidzero-dev/vite-plus-core@8.3.8001
+  vitest: 5.1.1
+  vite-plus: 1.8.0
+  "@vitest/coverage-v8": 5.1.1
+  "@vitest/browser-playwright": 5.1.1
 peerDependencyRules:
   allowAny:
     - vite
@@ -66,16 +66,6 @@ peerDependencyRules:
     vite: "*"
     vitest: "*"
 minimumReleaseAgeExclude:
-  - "@vitest/browser-playwright@5.1.0"
-  - "@vitest/browser@5.1.0"
-  - "@vitest/coverage-v8@5.1.0"
-  - "@vitest/mocker@5.1.0"
-  - "@vitest/pretty-format@5.1.0"
-  - "@vitest/spy@5.1.0"
-  - "@vitest/ui@5.1.0"
-  - "@vitest/utils@5.1.0"
-  - vitest@5.1.0
-  - "@vitest/browser-preview@5.1.0"
   - "@tanstack/router-utils@1.162.4"
   - "@better-auth/core@1.7.18"
   - "@better-auth/drizzle-adapter@1.7.18"
