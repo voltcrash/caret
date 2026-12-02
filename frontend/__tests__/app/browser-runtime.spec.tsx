@@ -96,9 +96,17 @@ it("defers the engine on other routes until startup finishes", () => {
   expect(state.engineLoad).toHaveBeenCalledOnce();
 });
 
-it("never loads the engine on standalone pages", () => {
-  window.history.replaceState(null, "", "/oauth-callback.html");
+it("never loads the engine on the engine proof page", () => {
+  window.history.replaceState(null, "", "/engine-proof");
   render(() => <BrowserRuntime />);
   setStartupFinished(true);
   expect(state.engineLoad).not.toHaveBeenCalled();
+});
+
+it("defers the engine on standalone pages that can navigate into the app", () => {
+  window.history.replaceState(null, "", "/404.html");
+  render(() => <BrowserRuntime />);
+  expect(state.engineLoad).not.toHaveBeenCalled();
+  setStartupFinished(true);
+  expect(state.engineLoad).toHaveBeenCalledOnce();
 });

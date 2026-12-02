@@ -20,9 +20,7 @@ import { isStartupFinished, setChromeReady } from "./startup";
 
 /** Typing and settings use the engine at once; other routes warm it after startup. */
 function engineLoadTiming(pathname: string): "eager" | "deferred" | "never" {
-  if (pathname === "/engine-proof" || pathname.endsWith(".html")) {
-    return "never";
-  }
+  if (pathname === "/engine-proof") return "never";
   return pathname === "/" || pathname === "/settings" ? "eager" : "deferred";
 }
 
