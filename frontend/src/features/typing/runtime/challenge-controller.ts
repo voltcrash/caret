@@ -15,7 +15,7 @@ import { configEvent } from "#shared/events/config.ts";
 
 import { ChallengeName } from "@caret/schemas/challenges";
 import { CompletedEvent } from "@caret/schemas/results";
-import { hideLoaderBar, showLoaderBar } from "#shared/states/loader-bar.ts";
+import { beginLoaderBar } from "#shared/states/loader-bar.ts";
 import { isTestRestarting } from "#shared/states/test.ts";
 import {
   getLoadedChallenge,
@@ -99,10 +99,14 @@ export async function setup(challengeName: ChallengeName): Promise<boolean> {
     }
     let scriptWords: string[] | undefined;
     if (settings.type === "script") {
-      showLoaderBar();
-      const response = await fetch(`/challenges/${settings.parameters.script}`);
+      const releaseLoader = beginLoaderBar();
+      let response: Response;
+      try {
+        response = await fetch(`/challenges/${settings.parameters.script}`);
+      } finally {
+        releaseLoader();
+      }
       if (!isCurrent()) return false;
-      hideLoaderBar();
       if (response.status !== 200) {
         throw new Error(`${response.status} ${response.statusText}`);
       }
@@ -258,7 +262,6 @@ export async function setup(challengeName: ChallengeName): Promise<boolean> {
   } finally {
     if (state.request === request) {
       delete state.request;
-      hideLoaderBar();
     }
   }
 }

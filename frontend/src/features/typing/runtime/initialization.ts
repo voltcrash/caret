@@ -48,7 +48,7 @@ import {
 
 import { tryCatch } from "@caret/util/trycatch";
 import * as Sentry from "#shared/sentry.ts";
-import { showLoaderBar, hideLoaderBar } from "#shared/states/loader-bar.ts";
+import { beginLoaderBar } from "#shared/states/loader-bar.ts";
 
 import { peekConfig } from "#shared/config/store.ts";
 import { setQuoteLengthAll, setConfig } from "#shared/config/setters.ts";
@@ -76,24 +76,27 @@ export async function init(
   }
 
   const languageRequest = tryCatch(JSONData.getLanguage(peekConfig().language));
-  showLoaderBar();
+  let languageResult: Awaited<typeof languageRequest>;
+  const releaseLoader = beginLoaderBar();
   try {
-    await getBrowserEngine().load();
-    await applyPendingLocalConfig();
-  } catch (error) {
+    try {
+      await getBrowserEngine().load();
+      await applyPendingLocalConfig();
+    } catch (error) {
+      if (!lease.isCurrent()) return false;
+      throw error;
+    }
     if (!lease.isCurrent()) return false;
-    hideLoaderBar();
-    throw error;
+
+    TestWords.words.reset();
+    resetActiveWordIndex();
+
+    languageResult = await languageRequest;
+    if (!lease.isCurrent()) return false;
+  } finally {
+    releaseLoader();
   }
-  if (!lease.isCurrent()) return false;
-
-  TestWords.words.reset();
-  resetActiveWordIndex();
-
-  showLoaderBar();
-  const { data: language, error } = await languageRequest;
-  if (!lease.isCurrent()) return false;
-  hideLoaderBar();
+  const { data: language, error } = languageResult;
 
   if (error) {
     testLogicState.lastInitError = error;
@@ -216,7 +219,6 @@ export async function init(
     ({ allRightToLeft, allJoiningScript } = gen);
   } catch (e) {
     if (!lease.isCurrent()) return false;
-    hideLoaderBar();
     if (e instanceof Error) {
       testLogicState.lastInitError = e;
     }

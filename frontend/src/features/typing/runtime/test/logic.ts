@@ -1,7 +1,6 @@
 import { getTypingLifecycle } from "#features/typing/state/test-lifecycle/controller.ts";
 import { isUpdateReserved } from "#app/update-safety.ts";
 import { captureTypingRoute, isTypingRouteActive } from "../../scope";
-import { hideLoaderBar } from "#shared/states/loader-bar.ts";
 import { createAppOwned } from "#app/application.ts";
 import { onCleanup } from "solid-js";
 import * as TestUI from "./ui";
@@ -303,7 +302,6 @@ export async function restart(options = {} as RestartOptions): Promise<void> {
   } catch (error) {
     if (!current()) return;
     TestTimer.clear();
-    hideLoaderBar();
     lifecycle.send({ type: "FAIL", error, token: operation.token });
   }
 }

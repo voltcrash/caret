@@ -4,7 +4,6 @@ import { setScreenshotWatermark } from "../state/result";
 import { preferencesReadiness } from "#app/readiness.ts";
 import { setTypingReady } from "#app/startup.ts";
 import { setFocusCursorHidden } from "#shared/states/app.ts";
-import { hideLoaderBar } from "#shared/states/loader-bar.ts";
 import { resetModifierState } from "../state/modifiers";
 import { setFocus, setTestFocusState } from "#shared/states/test.ts";
 import { resetIncompleteTests } from "#features/typing/state/incomplete-tests.ts";
@@ -154,7 +153,6 @@ export function exitTypingRoute(): void {
   setFocus(false);
   setFocusCursorHidden(false);
   setTestFocusState("focused");
-  hideLoaderBar();
   cancelPendingAnimationFrame("focus.set");
   cancelPendingAnimationFramesStartingWith("test-ui");
 }

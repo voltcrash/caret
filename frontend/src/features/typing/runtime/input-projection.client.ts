@@ -29,11 +29,7 @@ import {
   resetIncorrectShiftsInARow,
   getIncorrectShiftsInARow,
 } from "../input/state";
-import {
-  beginLoaderBar,
-  showLoaderBar,
-  hideLoaderBar,
-} from "#shared/states/loader-bar.ts";
+import { beginLoaderBar } from "#shared/states/loader-bar.ts";
 import {
   showErrorNotification,
   showNoticeNotification,
@@ -85,9 +81,14 @@ export function useEngineInputProjection(): void {
         releaseLoader();
         if (activeSource !== key || !route.isCurrent()) return;
         activeSource = undefined;
-        hideLoaderBar();
       });
   });
+  let releaseAwaitingLoader: (() => void) | undefined;
+  const clearAwaitingLoader = (): void => {
+    releaseAwaitingLoader?.();
+    releaseAwaitingLoader = undefined;
+  };
+  onCleanup(clearAwaitingLoader);
   onCleanup(
     session.subscribe((update, command, events) =>
       batch(() => {
@@ -95,18 +96,16 @@ export function useEngineInputProjection(): void {
           clearTimeout(automatic);
           automatic = undefined;
           activeSource = undefined;
+          clearAwaitingLoader();
           setRequest(undefined);
           setAwaitingNextWord(false);
           return;
         }
         setAwaitingNextWord(update.awaitingContent);
         if (update.awaitingContent) {
-          showLoaderBar();
-        } else if (
-          activeSource === undefined &&
-          update.contentRequest === undefined
-        ) {
-          hideLoaderBar();
+          releaseAwaitingLoader ??= beginLoaderBar();
+        } else {
+          clearAwaitingLoader();
         }
         setRequest(update.contentRequest);
         if (update.metadata !== undefined) {
