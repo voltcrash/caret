@@ -98,9 +98,9 @@ experiments are explicitly not run, not passes.
    Preloaded text bytes would fall 63,520 → 15,932 (47,588 saved), but this
    rendering change is not authorized. Full split files total 3,624,592 bytes,
    larger than the retained candidate because of duplicated closure/metadata.
-   [Before](before/accents.png), [rejected](rejected-split/accents.png),
-   [diff](before-vs-rejected-split/accents.png),
-   [all results](before-vs-rejected-split/summary.json).
+   [All results](before-vs-rejected-split/summary.json) (historical PNG captures
+   were removed from the working tree; see git history for the rejected-split
+   captures or regenerate current builds via the Rerun commands below).
 2. **Hint removal:** 44 of 45 specimen/isolation cases differ, 7,453,558 changed
    pixels. Alternative files total 2,519,364 bytes: **820,416 bytes withheld**
    relative to the retained files. Some reserialized originals/CommitMono are
@@ -143,7 +143,7 @@ vp exec /tmp/caret-font-tools/bin/python scripts/fonts/generate.py --check
 vp exec /tmp/caret-font-tools/bin/python scripts/fonts/validate.py
 vp exec python3 scripts/fonts/system-fixture.py
 vp exec node frontend/scripts/ci-build.ts
-# From frontend (preserve a true original build for before/repeat):
+# From frontend (PNG captures are not committed; run before/repeat on the original build first):
 vp exec env FONTCONFIG_FILE=/tmp/caret-font-system/fonts.conf FONT_PROOF=after vp exec playwright test font-proof.spec.ts --config=playwright.start.config.ts --project=start
 # Back at root:
 vp exec /tmp/caret-font-tools/bin/python scripts/fonts/compare.py before after

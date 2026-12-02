@@ -1,4 +1,3 @@
-import { lastElementFromArray } from "./arrays";
 import { RankAndCount } from "@caret/schemas/users";
 import { roundTo2 } from "@caret/util/numbers";
 
@@ -30,41 +29,11 @@ export function escapeRegExp(str: string): string {
   return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-export function escapeHTML<T extends string | null | undefined>(str: T): T {
-  if (str === null || str === undefined) {
-    return str;
-  }
-
-  const escapeMap: Record<string, string> = {
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#39;",
-    "/": "&#x2F;",
-    "`": "&#x60;",
-  };
-
-  return str.replace(/[&<>"'/`]/g, (char) => escapeMap[char] as string) as T;
-}
-
 export function clearTimeouts(timeouts: (number | NodeJS.Timeout)[]): void {
   timeouts.forEach((to) => {
-    if (typeof to === "number") clearTimeout(to);
-    else clearTimeout(to);
+    clearTimeout(to);
   });
 }
-
-type LastIndex = {
-  lastIndexOfRegex(regex: RegExp): number;
-} & string;
-
-(String.prototype as LastIndex).lastIndexOfRegex = function (
-  regex: RegExp,
-): number {
-  const match = this.match(regex);
-  return match ? this.lastIndexOf(lastElementFromArray(match) as string) : -1;
-};
 
 export { getMode2 } from "@caret/web-shared/mode";
 
@@ -251,18 +220,6 @@ function isPlatform(searchTerm: string | RegExp): boolean {
   }
 }
 
-//function isWindows(): boolean {
-//return isPlatform("Win");
-//}
-
-//function isLinux(): boolean {
-//return isPlatform("Linux");
-//}
-
-//function isMac(): boolean {
-//return isPlatform("Mac");
-//}
-
 export function isMacLike(): boolean {
   return isPlatform(/Mac|iPod|iPhone|iPad/);
 }
@@ -321,5 +278,3 @@ export function addToGlobal(items: Record<string, unknown>): () => void {
     }
   };
 }
-
-// DO NOT ALTER GLOBAL OBJECTSONSTRUCTOR, IT WILL BREAK RESULT HASHES

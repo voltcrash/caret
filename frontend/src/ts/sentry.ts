@@ -65,38 +65,19 @@ export async function activateSentry(): Promise<void> {
     environment: envConfig.isDevelopment ? "development" : "production",
     integrations: [
       Sentry.browserTracingIntegration(),
-      // // Sentry.replayIntegration({
-      // //   unmask: ["#notificationCenter"],
-      // //   block: ["#commandLine .modal .suggestions"],
-      // //   // ignore: ["#wordsInput"],
-      // }),
       Sentry.thirdPartyErrorFilterIntegration({
         filterKeys: ["caret-frontend"],
-        // Defines how to handle errors that contain third party stack frames.
-        // Possible values are:
-        // - 'drop-error-if-contains-third-party-frames'
-        // - 'drop-error-if-exclusively-contains-third-party-frames'
-        // - 'apply-tag-if-contains-third-party-frames'
-        // - 'apply-tag-if-exclusively-contains-third-party-frames'
         behaviour: "drop-error-if-contains-third-party-frames",
       }),
     ],
-    // Tracing
-    tracesSampleRate: 0.25, //  Capture 100% of the transactions
-    // Set 'tracePropagationTargets' to control for which URLs distributed tracing should be enabled
+    tracesSampleRate: 0.25,
     tracePropagationTargets: [
       new URL(envConfig.backendUrl, window.location.origin).href,
     ],
     ignoreErrors: [
-      /**
-       * Thrown when firefox prevents an add-on from refrencing a DOM element that has been removed.
-       * This can also be filtered by enabling the browser extension inbound filter
-       */
+      // Firefox add-on accessing a removed DOM node.
       "TypeError: can't access dead object",
-      /**
-       * React internal error thrown when something outside react modifies the DOM
-       * This is usually because of a browser extension or Chrome's built-in translate
-       */
+      // External DOM mutations (browser extensions, built-in page translation).
       "NotFoundError: Failed to execute 'removeChild' on 'Node': The node to be removed is not a child of this node.",
       "NotFoundError: Failed to execute 'insertBefore' on 'Node': The node before which the new node is to be inserted is not a child of this node.",
       "Error: There is no clipping info for given tab",
@@ -117,28 +98,6 @@ export async function activateSentry(): Promise<void> {
       }
 
       return event;
-
-      //   console.log(
-      //     "BEFORE SEND FRAMES",
-      //     event.exception?.values?.[0]?.stacktrace?.frames
-      //   );
-      //   if (
-      //     event.exception !== undefined &&
-      //     event.exception.values !== undefined &&
-      //     event.exception.values.length > 0
-      //   ) {
-      //     const exception = event.exception.values[0];
-      //     if (exception && exception.stacktrace) {
-      //       console.log(exception);
-      //       const frames = exception.stacktrace.frames;
-      //       for (const frame of frames ?? []) {
-      //         if (frame.filename && frame.filename.includes("caret")) {
-      //           // return event;
-      //         }
-      //       }
-      //     }
-      //   }
-      //   return null;
     },
     beforeBreadcrumb(breadcrumb, _hint) {
       if (breadcrumb.category === "console" && breadcrumb.level === "debug") {

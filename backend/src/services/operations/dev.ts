@@ -132,7 +132,6 @@ function createResult(
 }
 
 async function updateUser(uid: string): Promise<void> {
-  //update timetyping and completedTests
   const stats = (
     await statement(
       'SELECT language,mode,mode2,sum((data->>\'testDuration\')::double precision) AS "timeTyping",count(*)::integer AS "completedTests" FROM results WHERE uid=? GROUP BY language,mode,mode2',
@@ -149,7 +148,6 @@ async function updateUser(uid: string): Promise<void> {
   const timeTyping = stats.reduce((a, c) => a + c.timeTyping, 0);
   const completedTests = stats.reduce((a, c) => a + c.completedTests, 0);
 
-  //update PBs
   const lbPersonalBests: LbPersonalBests = {
     time: {
       15: {},
@@ -204,11 +202,9 @@ async function updateUser(uid: string): Promise<void> {
       group[mode.language] = entry;
     }
 
-    //update testActivity
     await updateTestActivity(uid);
   }
 
-  //update the user
   await mutateUser(uid, (user) => {
     Object.assign(user, {
       timeTyping,

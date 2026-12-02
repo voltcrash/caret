@@ -145,17 +145,6 @@ class FileStorage {
     this.notify(filename);
   }
 
-  async listFilenames(): Promise<Filename[]> {
-    if (isKnownEmpty()) return [];
-    const version = this.mutationVersion;
-    const db = await this.database();
-    const keys = (await db.getAllKeys("files")) as Filename[];
-    if (keys.length === 0 && this.mutationVersion === version) {
-      setKnownEmpty(true);
-    }
-    return keys;
-  }
-
   async hasFile(filename: Filename): Promise<boolean> {
     if (isKnownEmpty()) return false;
     const db = await this.database();
@@ -177,7 +166,6 @@ export default {
     storage().getFile(filename),
   deleteFile: async (filename: Filename): Promise<void> =>
     storage().deleteFile(filename),
-  listFilenames: async (): Promise<Filename[]> => storage().listFilenames(),
   hasFile: async (filename: Filename): Promise<boolean> =>
     storage().hasFile(filename),
 };

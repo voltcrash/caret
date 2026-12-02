@@ -1,5 +1,5 @@
 import { expect, expectTypeOf, it } from "vite-plus/test";
-import { typedEntries, typedKeys, typedValues } from "../src/objects";
+import { typedEntries, typedKeys } from "../src/objects";
 
 it("preserves key/value types and runtime property order", () => {
   const object = { label: "first", count: 2 };
@@ -8,7 +8,6 @@ it("preserves key/value types and runtime property order", () => {
     ["label", "first"],
     ["count", 2],
   ]);
-  expect(typedValues(object)).toEqual(["first", 2]);
   expectTypeOf(typedEntries(object)).toEqualTypeOf<
     (["label", string] | ["count", number])[]
   >();

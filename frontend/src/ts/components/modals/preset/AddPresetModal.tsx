@@ -106,8 +106,6 @@ export function AddPresetModal(): JSXElement {
     },
   );
 
-  //  const formErrorMap = form.useSelector((state) => state.errorMap);
-
   return (
     <AnimatedModal id="AddPresetModal" title="Add new preset">
       <form
