@@ -5,7 +5,7 @@ import { isStartupFinished } from "#app/startup.ts";
 import { getConfig } from "#shared/config/store.ts";
 import { sessionOptions } from "#shared/session/session.ts";
 import { getFormatting, isAuthenticated } from "#shared/states/core.ts";
-import { isTestActive } from "#shared/states/test.ts";
+import { getResultVisible, isTestActive } from "#shared/states/test.ts";
 
 import { getGuestScores } from "../history/guest-scores.client";
 
@@ -35,7 +35,7 @@ export function GuestScores() {
   );
 
   return (
-    <Show when={!isTestActive() && scores().length > 0}>
+    <Show when={!isTestActive() && !getResultVisible() && scores().length > 0}>
       <details class="mx-auto my-4 w-fit self-start text-sm text-sub">
         <summary class="cursor-pointer hover:text-text">
           Recent guest scores · {label()}
