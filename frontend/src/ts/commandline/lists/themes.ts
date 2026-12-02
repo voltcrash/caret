@@ -25,7 +25,6 @@ const createThemeCommand = (theme: ThemeWithName): Command => {
     configValue: theme.name,
     active: (): boolean =>
       (ThemeController.getRandomTheme() ?? peekConfig().theme) === theme.name,
-    // customStyle: `color:${theme.main};background:${theme.bg};`,
     customData: {
       main: theme.main,
       bg: theme.bg,
@@ -34,7 +33,6 @@ const createThemeCommand = (theme: ThemeWithName): Command => {
       isFavorite: isFavorite(theme),
     },
     hover: (): void => {
-      // previewTheme(theme.name);
       ThemeController.preview(theme.name);
     },
     exec: (): void => {
@@ -43,11 +41,6 @@ const createThemeCommand = (theme: ThemeWithName): Command => {
   };
 };
 
-/**
- * sorts themes with favorites first, then non-favorites
- * @param themes the themes to sort
- * @returns sorted array of themes
- */
 const sortThemesByFavorite = (themes: ThemeWithName[]): ThemeWithName[] => [
   ...themes.filter(isFavorite),
   ...themes.filter(not(isFavorite)),

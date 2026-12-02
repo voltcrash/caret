@@ -76,7 +76,6 @@ export async function updateTags(dontSave: boolean): Promise<void> {
         );
         item.pb = true;
         item.ariaLabel = `+${Numbers.roundTo2(currentResult().wpm - tpb)}`;
-        // console.log("new pb for tag " + tag.display);
       } else {
         const themecolors = getTheme();
         resultAnnotations().push({
@@ -87,7 +86,6 @@ export async function updateTags(dontSave: boolean): Promise<void> {
           value: typingSpeedUnit.fromWpm(tpb),
           borderColor: `${themecolors.sub}55`,
           borderWidth: 1,
-          // borderDash: [4, 16],
           label: {
             backgroundColor: themecolors.sub,
             font: {

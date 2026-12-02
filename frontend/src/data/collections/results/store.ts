@@ -43,7 +43,6 @@ function createResultsCollection(client: Client) {
         ]);
         lease.assertCurrent();
         const knownTagIds = new Set([...tagIds.map((it) => it._id)]);
-        //const options = parseLoadSubsetOptions(ctx.meta?.loadSubsetOptions);
 
         if (!response.ok) {
           throw new Error(`Error fetching results:${response.message}`);

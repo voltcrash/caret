@@ -2,7 +2,6 @@ import { getAllFunboxes } from "@caret/funbox";
 import { For, JSXElement, type JSX } from "solid-js";
 
 import { Button } from "#shared/components/common/Button.tsx";
-// import { canSetFunboxWithConfig } from "#shared/config/funbox-validation.ts";
 import { configMetadata } from "#shared/config/metadata.tsx";
 import { toggleFunbox } from "#shared/config/setters.ts";
 import { getConfig } from "#shared/config/store.ts";
@@ -29,16 +28,7 @@ export function Funbox(): JSXElement {
               const disabled = () => {
                 if (!enginePolicyReady()) return true;
                 if (active()) return false;
-                const incompatible = !checkCompatibility(
-                  getConfig.funbox,
-                  funbox.name,
-                );
-                return incompatible;
-                // const configIncompatible = !canSetFunboxWithConfig(
-                //   funbox.name,
-                //   getConfig,
-                // ).ok;
-                // return incompatible || configIncompatible;
+                return !checkCompatibility(getConfig.funbox, funbox.name);
               };
 
               const style = (): JSX.CSSProperties | undefined => {
