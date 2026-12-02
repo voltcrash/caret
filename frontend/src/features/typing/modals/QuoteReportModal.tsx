@@ -14,7 +14,7 @@ import {
 } from "#shared/components/ui/form/utils.ts";
 import Select from "#shared/components/ui/Select.tsx";
 import { peekConfig } from "#shared/config/store.ts";
-import { hideLoaderBar, showLoaderBar } from "#shared/states/loader-bar.ts";
+import { beginLoaderBar } from "#shared/states/loader-bar.ts";
 import { hideModalAndClearChain } from "#shared/states/modals.ts";
 import {
   showErrorNotification,
@@ -58,7 +58,7 @@ export function QuoteReportModal(): JSXElement {
         return;
       }
 
-      showLoaderBar();
+      const releaseLoader = beginLoaderBar();
       const response = await operation("quotes.report", {
         body: {
           quoteId: id,
@@ -69,7 +69,7 @@ export function QuoteReportModal(): JSXElement {
         },
       }).finally(() => {
         form.setFieldValue("captcha", "");
-        hideLoaderBar();
+        releaseLoader();
       });
 
       if (!response.ok) {

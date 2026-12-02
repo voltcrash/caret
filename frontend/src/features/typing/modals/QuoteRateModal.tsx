@@ -6,7 +6,7 @@ import { Button } from "#shared/components/common/Button.tsx";
 import { Fa } from "#shared/components/common/Fa.tsx";
 import { Separator } from "#shared/components/common/Separator.tsx";
 import * as DB from "#shared/db.ts";
-import { hideLoaderBar, showLoaderBar } from "#shared/states/loader-bar.ts";
+import { withLoaderBar } from "#shared/states/loader-bar.ts";
 import { hideModalAndClearChain } from "#shared/states/modals.ts";
 import {
   showNoticeNotification,
@@ -64,11 +64,16 @@ export function QuoteRateModal(): JSXElement {
 
     hideModalAndClearChain("QuoteRate");
 
-    showLoaderBar();
-    const response = await operation("quotes.addRating", {
-      body: { quoteId: quote.id, language: quote.language, rating: rating() },
-    });
-    hideLoaderBar();
+    const currentRating = rating();
+    const response = await withLoaderBar(async () =>
+      operation("quotes.addRating", {
+        body: {
+          quoteId: quote.id,
+          language: quote.language,
+          rating: currentRating,
+        },
+      }),
+    );
 
     if (!response.ok) {
       showErrorNotification("Failed to submit quote rating", {

@@ -22,7 +22,7 @@ import Select from "#shared/components/ui/Select.tsx";
 import { LanguageList } from "#shared/constants/languages.ts";
 import { LayoutsList } from "#shared/constants/layouts.ts";
 import { createDebouncedSignal } from "#shared/hooks/createDebouncedSignal.ts";
-import { hideLoaderBar, showLoaderBar } from "#shared/states/loader-bar.ts";
+import { beginLoaderBar } from "#shared/states/loader-bar.ts";
 import { hideModal } from "#shared/states/modals.ts";
 import {
   showNoticeNotification,
@@ -193,7 +193,7 @@ export function WordFilterModal(props: {
     },
     onSubmit: async ({ value }) => {
       setLoading(true);
-      showLoaderBar();
+      const releaseLoader = beginLoaderBar();
       try {
         const { data: languageWordList, error } = await tryCatch(
           JSONData.getLanguage(language() as Language),
@@ -220,7 +220,7 @@ export function WordFilterModal(props: {
         });
         hideModal("WordFilter");
       } finally {
-        hideLoaderBar();
+        releaseLoader();
         setLoading(false);
       }
     },

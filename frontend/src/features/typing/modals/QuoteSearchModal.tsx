@@ -22,7 +22,7 @@ import { peekConfig } from "#shared/config/store.ts";
 import * as DB from "#shared/db.ts";
 import { createDebouncedEffectOn } from "#shared/hooks/effects.ts";
 import { isAuthenticated } from "#shared/states/core.ts";
-import { hideLoaderBar, showLoaderBar } from "#shared/states/loader-bar.ts";
+import { beginLoaderBar, withLoaderBar } from "#shared/states/loader-bar.ts";
 import {
   hideModalAndClearChain,
   isModalOpen,
@@ -416,13 +416,12 @@ export function QuoteSearchModal(): JSXElement {
     const alreadyFavorited = QuotesController.isQuoteFavorite(quote);
 
     try {
-      showLoaderBar();
-      await QuotesController.setQuoteFavorite(quote, !alreadyFavorited);
-      hideLoaderBar();
+      await withLoaderBar(async () =>
+        QuotesController.setQuoteFavorite(quote, !alreadyFavorited),
+      );
       setFavVersion((v) => v + 1);
       return true;
     } catch (e) {
-      hideLoaderBar();
       showErrorNotification(
         alreadyFavorited
           ? "Failed to remove quote from favorites"
@@ -434,7 +433,7 @@ export function QuoteSearchModal(): JSXElement {
   };
 
   const handleSubmitClick = async (): Promise<void> => {
-    showLoaderBar();
+    const releaseLoader = beginLoaderBar();
     let isEnabled = false;
     try {
       isEnabled = (
@@ -443,7 +442,7 @@ export function QuoteSearchModal(): JSXElement {
     } catch {
       // Preserve the disabled-submission notice on an unavailable service.
     } finally {
-      hideLoaderBar();
+      releaseLoader();
     }
     if (!isEnabled) {
       showNoticeNotification(

@@ -3,7 +3,7 @@ import { JSXElement } from "solid-js";
 import { Balloon } from "#shared/components/common/Balloon.tsx";
 import { Fa } from "#shared/components/common/Fa.tsx";
 import * as DB from "#shared/db.ts";
-import { hideLoaderBar, showLoaderBar } from "#shared/states/loader-bar.ts";
+import { withLoaderBar } from "#shared/states/loader-bar.ts";
 import {
   addNotificationWithLevel,
   showErrorNotification,
@@ -27,15 +27,14 @@ async function toggleFavorite(): Promise<void> {
   if (!dbSnapshot) return;
 
   if (favorite) {
-    // Remove from
-    showLoaderBar();
-    const response = await operation("users.removeQuoteFromFavorites", {
-      body: {
-        language: quoteLang,
-        quoteId,
-      },
-    });
-    hideLoaderBar();
+    const response = await withLoaderBar(async () =>
+      operation("users.removeQuoteFromFavorites", {
+        body: {
+          language: quoteLang,
+          quoteId,
+        },
+      }),
+    );
 
     addNotificationWithLevel(
       response.message,
@@ -47,12 +46,11 @@ async function toggleFavorite(): Promise<void> {
       DB.updateLocalQuoteFavorite(quoteLang, quoteId, false);
     }
   } else {
-    // Add to favorites
-    showLoaderBar();
-    const response = await operation("users.addQuoteToFavorites", {
-      body: { language: quoteLang, quoteId },
-    });
-    hideLoaderBar();
+    const response = await withLoaderBar(async () =>
+      operation("users.addQuoteToFavorites", {
+        body: { language: quoteLang, quoteId },
+      }),
+    );
 
     addNotificationWithLevel(
       response.message,

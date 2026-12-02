@@ -17,7 +17,7 @@ import {
 import Select from "#shared/components/ui/Select.tsx";
 import { peekConfig } from "#shared/config/store.ts";
 import { LanguageGroupNames } from "#shared/constants/languages.ts";
-import { hideLoaderBar, showLoaderBar } from "#shared/states/loader-bar.ts";
+import { beginLoaderBar } from "#shared/states/loader-bar.ts";
 import { hideModalAndClearChain } from "#shared/states/modals.ts";
 import {
   showErrorNotification,
@@ -46,7 +46,7 @@ export function QuoteSubmitModal(): JSXElement {
       captcha: "",
     },
     onSubmit: async ({ value }) => {
-      showLoaderBar();
+      const releaseLoader = beginLoaderBar();
       const response = await operation("quotes.add", {
         body: {
           text: value.text,
@@ -56,7 +56,7 @@ export function QuoteSubmitModal(): JSXElement {
         },
       }).finally(() => {
         form.setFieldValue("captcha", "");
-        hideLoaderBar();
+        releaseLoader();
       });
 
       if (!response.ok) {

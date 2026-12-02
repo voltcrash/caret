@@ -3,7 +3,7 @@ import { createEffect, createSignal, For } from "solid-js";
 import { AnimatedModal } from "#shared/components/common/AnimatedModal.tsx";
 import { Button } from "#shared/components/common/Button.tsx";
 import { getSelectedResult } from "#shared/states/edit-result-tags.ts";
-import { hideLoaderBar, showLoaderBar } from "#shared/states/loader-bar.ts";
+import { beginLoaderBar } from "#shared/states/loader-bar.ts";
 import { hideModal } from "#shared/states/modals.ts";
 import {
   showErrorNotification,
@@ -70,7 +70,7 @@ export function EditResultTagsModal() {
             return;
           }
 
-          showLoaderBar();
+          const releaseLoader = beginLoaderBar();
 
           void updateTags({
             client: selected.client,
@@ -89,7 +89,7 @@ export function EditResultTagsModal() {
               showErrorNotification(message);
             })
             .finally(() => {
-              hideLoaderBar();
+              releaseLoader();
               hideModal("EditResultTags");
             });
         }}
