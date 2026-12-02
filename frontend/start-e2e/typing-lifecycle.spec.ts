@@ -50,6 +50,19 @@ test("one input command can start and finish a short test", async ({
     expect(layout.scrollY).toBe(0);
     expect(Math.abs(layout.resultCenter - layout.mainCenter)).toBeLessThan(24);
   }
+
+  await page.setViewportSize({ width: 390, height: 440 });
+  await expect
+    .poll(
+      async () =>
+        await page.evaluate(
+          () => document.documentElement.scrollHeight - window.innerHeight,
+        ),
+    )
+    .toBeGreaterThan(0);
+  const nextTest = page.locator("#nextTestButton");
+  await nextTest.scrollIntoViewIfNeeded();
+  await expect(nextTest).toBeInViewport({ ratio: 1 });
 });
 
 test("a timed-out chart retries the same completion and permits the next test", async ({
