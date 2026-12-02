@@ -99,7 +99,8 @@ experiments are explicitly not run, not passes.
    rendering change is not authorized. Full split files total 3,624,592 bytes,
    larger than the retained candidate because of duplicated closure/metadata.
    [All results](before-vs-rejected-split/summary.json) (historical PNG captures
-   are not committed; regenerate via the Rerun commands below).
+   were removed from the working tree; see git history for the rejected-split
+   captures or regenerate current builds via the Rerun commands below).
 2. **Hint removal:** 44 of 45 specimen/isolation cases differ, 7,453,558 changed
    pixels. Alternative files total 2,519,364 bytes: **820,416 bytes withheld**
    relative to the retained files. Some reserialized originals/CommitMono are
