@@ -285,18 +285,6 @@ export async function validateSubmission(
     }
   }
 
-  //dont use - result timestamp is unreliable, can be changed by system time and stuff
-  // if (result.timestamp > Math.round(Date.now() / 1000) * 1000 + 10) {
-  //   log(
-  //     "time_traveler",
-  //     {
-  //       resultTimestamp: result.timestamp,
-  //       serverTimestamp: Math.round(Date.now() / 1000) * 1000 + 10,
-  //     },
-  //     uid
-  //   );
-  //   return res.status(400).json({ message: "Time traveler detected" });
-
   const { data: lastResultTimestamp, error: lastResultError } =
     await lastResultTimestampRead;
   // An unavailable database must not be interpreted as an empty result history.
@@ -318,10 +306,8 @@ export async function validateSubmission(
     if (offline) completedEvent.restartCount = 0;
   }
 
-  //convert result test duration to miliseconds
   if (!offline) completedEvent.timestamp = Math.floor(Date.now() / 1000) * 1000;
 
-  //check if now is earlier than last result plus duration (-1 second as a buffer)
   const testDurationMilis = completedEvent.testDuration * 1000;
   const incompleteTestsMilis = completedEvent.incompleteTestSeconds * 1000;
   // New-account first saves are bounded by a server timestamp too. Legacy
