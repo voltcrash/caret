@@ -1,4 +1,5 @@
-import { Theme } from "@caret/web-shared/themes";
+import type { Theme } from "@caret/web-shared/theme-colors";
+
 import "chartjs-adapter-date-fns";
 import {
   AnimationSpec,

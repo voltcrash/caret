@@ -1,3 +1,4 @@
+import type { Theme } from "@caret/web-shared/theme-colors";
 import type {
   CartesianScaleOptions,
   Chart,
@@ -10,7 +11,6 @@ import type {
 import type { AnnotationOptions } from "chartjs-plugin-annotation";
 
 import { typedKeys } from "@caret/util/objects";
-import { Theme } from "@caret/web-shared/themes";
 import {
   createEffect,
   createSignal,
