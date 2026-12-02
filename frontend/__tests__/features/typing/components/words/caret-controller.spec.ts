@@ -27,7 +27,7 @@ vi.mock("../../../../../src/ts/utils/debounced-animation-frame", () => ({
     callback(),
 }));
 
-import { CaretController } from "../../../../../src/features/typing/components/words/caret-controller";
+import { CaretController } from "../../../../../src/features/typing/components/words/caret/controller";
 import {
   caretGlideEasing,
   lineJumpEasing,

@@ -37,7 +37,7 @@ vi.mock("../../../../../src/features/typing/runtime/test/screenshot", () => ({
 vi.mock("../../../../../src/features/typing/runtime/replay", () => ({
   toggleReplayDisplay: mocks.toggleReplayDisplay,
 }));
-vi.mock("../../../../../src/features/typing/runtime/result/screen", () => ({
+vi.mock("../../../../../src/features/typing/runtime/result/history", () => ({
   toggleResultWords: mocks.toggleResultWords,
 }));
 vi.mock("../../../../../src/ts/states/modals", () => ({

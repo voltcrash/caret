@@ -15,53 +15,15 @@ import { onCleanup, untrack } from "solid-js";
 import { createAppOwned } from "../../app/application";
 import { appObject } from "../../app/state";
 import type { CustomThemeColors, ThemeName } from "@caret/schemas/configs";
-import type { Theme, ThemeWithName } from "@caret/web-shared/themes";
+import {
+  azureTheme,
+  convertCustomColorsToTheme,
+  type Theme,
+} from "@caret/web-shared/theme-colors";
+import type { ThemeWithName } from "@caret/web-shared/themes";
 import fileStorage from "../utils/file-storage";
 import { setThemeIndicator } from "../states/core";
 import { setTheme, ThemeIdentifier } from "../states/theme";
-
-const azureTheme: Theme = {
-  bg: "#0b0d1c",
-  main: "#4ea8ff",
-  caret: "#4ea8ff",
-  sub: "#8290b4",
-  subAlt: "#151a30",
-  text: "#e4ebff",
-  error: "#ff6b5e",
-  errorExtra: "#b8423a",
-  colorfulError: "#ff6b5e",
-  colorfulErrorExtra: "#b8423a",
-};
-
-export function convertCustomColorsToTheme(colors: CustomThemeColors): Theme {
-  return {
-    bg: colors[0],
-    main: colors[1],
-    caret: colors[2],
-    sub: colors[3],
-    subAlt: colors[4],
-    text: colors[5],
-    error: colors[6],
-    errorExtra: colors[7],
-    colorfulError: colors[8],
-    colorfulErrorExtra: colors[9],
-  };
-}
-
-export function convertThemeToCustomColors(theme: Theme): CustomThemeColors {
-  return [
-    theme.bg,
-    theme.main,
-    theme.caret,
-    theme.sub,
-    theme.subAlt,
-    theme.text,
-    theme.error,
-    theme.errorExtra,
-    theme.colorfulError,
-    theme.colorfulErrorExtra,
-  ];
-}
 
 type ThemeCatalog = {
   themes: Record<ThemeName, Theme>;

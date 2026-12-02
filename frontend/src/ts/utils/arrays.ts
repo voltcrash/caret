@@ -1,8 +1,4 @@
-export {
-  nthElementFromArray,
-  randomElementFromArray,
-  shuffle,
-} from "@caret/web-shared/arrays";
+export { randomElementFromArray, shuffle } from "@caret/web-shared/arrays";
 
 /** Smooths values only against neighbors within `valueWindowSize` to preserve large jumps. */
 export function smoothWithValueWindow(
@@ -36,10 +32,6 @@ export function smoothWithValueWindow(
   }
 
   return result;
-}
-
-export function lastElementFromArray<T>(array: T[]): T | undefined {
-  return array[array.length - 1];
 }
 
 export function areUnsortedArraysEqual<T>(a: T[], b: T[]): boolean {

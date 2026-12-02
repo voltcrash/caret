@@ -22,11 +22,11 @@ import {
 import { setConfig } from "#shared/config/setters.ts";
 import { getConfig } from "#shared/config/store.ts";
 import { Fonts } from "#shared/constants/fonts.ts";
-import { showNoticeNotification } from "#shared/states/notifications.ts";
 import { getPageScroller } from "#shared/states/page-layout.ts";
 import { showSimpleModal } from "#shared/states/simple-modal.ts";
 import { applyFontFamily } from "#shared/ui.ts";
 import FileStorage from "#shared/utils/file-storage.ts";
+import { importLocalFile } from "#shared/utils/local-file-upload.ts";
 import { normalizeName } from "#shared/utils/strings.ts";
 import { getOptions } from "#shared/utils/zod.ts";
 
@@ -92,15 +92,6 @@ export function FontFamily(): JSXElement {
   const isCustomFont = () =>
     fontOptions !== undefined && !fontOptions.includes(getConfig.fontFamily);
 
-  const readFileAsDataURL = async (file: File): Promise<string> => {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(reader.result as string);
-      reader.onerror = reject;
-      reader.readAsDataURL(file);
-    });
-  };
-
   return (
     <>
       <Show when={previewsNear()}>
@@ -153,33 +144,19 @@ export function FontFamily(): JSXElement {
                   onChange={async (e) => {
                     const fileInput = e.target;
                     const file = fileInput.files?.[0];
+                    if (!file) return;
 
-                    if (!file) {
-                      return;
-                    }
-
-                    // check type
-                    if (
-                      !/font\/(woff|woff2|ttf|otf)/.exec(file.type) &&
-                      !/\.(woff|woff2|ttf|otf)$/i.exec(file.name)
-                    ) {
-                      showNoticeNotification(
-                        "Unsupported font format, must be woff, woff2, ttf or otf.",
-                      );
+                    try {
+                      if (
+                        await importLocalFile("font", file, applyFontFamily)
+                      ) {
+                        void refetch();
+                      }
+                    } finally {
                       fileInput.value = "";
-                      return;
                     }
-
-                    const dataUrl = await readFileAsDataURL(file);
-                    await FileStorage.storeFile("LocalFontFamilyFile", dataUrl);
-
-                    await applyFontFamily();
-                    void refetch();
-
-                    fileInput.value = "";
                   }}
                 />
-                {/* i cant figure out how to trigger the file input with a Button component */}
                 <label
                   for="customFontUploadSolid"
                   class="inline-flex w-full cursor-pointer items-center justify-center gap-[0.5em] rounded border-0 bg-sub-alt p-[0.5em] text-text transition-[color,background,opacity] duration-125 hover:bg-text hover:text-bg"

@@ -10,7 +10,7 @@ import {
   Config as ConfigType,
   CaretStyleSchema,
 } from "@caret/schemas/configs";
-import * as FunboxValidation from "../../src/ts/config/funbox-validation";
+import * as FunboxValidation from "../../src/ts/engine/policy.client";
 import * as ConfigValidation from "../../src/ts/config/validation";
 import { configEvent } from "../../src/ts/events/config";
 import * as RemoteConfig from "../../src/ts/config/sync";
@@ -668,7 +668,7 @@ vi.mock("../../src/ts/engine/owner.client", () => ({
 }));
 
 // Browser module exports are sealed; register spies before imports run.
-vi.mock("../../src/ts/config/funbox-validation", { spy: true });
+vi.mock("../../src/ts/engine/policy.client", { spy: true });
 vi.mock("../../src/ts/config/validation", { spy: true });
 vi.mock("../../src/ts/config/sync", { spy: true });
 vi.mock("../../src/ts/states/core", { spy: true });

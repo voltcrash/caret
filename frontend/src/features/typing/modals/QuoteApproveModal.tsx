@@ -4,11 +4,11 @@ import { useQuery } from "@tanstack/solid-query";
 import { format } from "date-fns/format";
 import { JSXElement, createSignal, For, Show } from "solid-js";
 
-import { AnimatedModal } from "#shared/components/common/AnimatedModal.tsx";
+import { AnimatedModal } from "#shared/components/common/animated-modal/AnimatedModal.tsx";
 import { Button } from "#shared/components/common/Button.tsx";
 import { Fa } from "#shared/components/common/Fa.tsx";
 import { InputField } from "#shared/components/ui/form/InputField.tsx";
-import { hideLoaderBar, showLoaderBar } from "#shared/states/loader-bar.ts";
+import { beginLoaderBar, withLoaderBar } from "#shared/states/loader-bar.ts";
 import {
   showErrorNotification,
   showSuccessNotification,
@@ -42,11 +42,12 @@ function QuoteApproveItem(props: {
     if (!confirm("Are you sure?")) return;
     setDisabled(true);
 
-    showLoaderBar();
-    const response = await operation("quotes.approveSubmission", {
-      body: { quoteId: props.quote._id },
-    });
-    hideLoaderBar();
+    const quoteId = props.quote._id;
+    const response = await withLoaderBar(async () =>
+      operation("quotes.approveSubmission", {
+        body: { quoteId },
+      }),
+    );
 
     if (!response.ok) {
       setDisabled(false);
@@ -62,11 +63,12 @@ function QuoteApproveItem(props: {
     if (!confirm("Are you sure?")) return;
     setDisabled(true);
 
-    showLoaderBar();
-    const response = await operation("quotes.rejectSubmission", {
-      body: { quoteId: props.quote._id },
-    });
-    hideLoaderBar();
+    const quoteId = props.quote._id;
+    const response = await withLoaderBar(async () =>
+      operation("quotes.rejectSubmission", {
+        body: { quoteId },
+      }),
+    );
 
     if (!response.ok) {
       setDisabled(false);
@@ -82,15 +84,16 @@ function QuoteApproveItem(props: {
     if (!confirm("Are you sure?")) return;
     setDisabled(true);
 
-    showLoaderBar();
-    const response = await operation("quotes.approveSubmission", {
-      body: {
-        quoteId: props.quote._id,
-        editText: form.state.values.text,
-        editSource: form.state.values.source,
-      },
-    });
-    hideLoaderBar();
+    const quoteId = props.quote._id;
+    const response = await withLoaderBar(async () =>
+      operation("quotes.approveSubmission", {
+        body: {
+          quoteId,
+          editText: form.state.values.text,
+          editSource: form.state.values.source,
+        },
+      }),
+    );
 
     if (!response.ok) {
       setDisabled(false);
@@ -193,13 +196,13 @@ export function QuoteApproveModal(): JSXElement {
   }));
 
   const fetchQuotes = async (): Promise<void> => {
-    showLoaderBar();
+    const releaseLoader = beginLoaderBar();
     try {
       await quotes.refetch({ throwOnError: true });
     } catch (error) {
       showErrorNotification("Failed to get new quotes", { error });
     } finally {
-      hideLoaderBar();
+      releaseLoader();
     }
   };
 

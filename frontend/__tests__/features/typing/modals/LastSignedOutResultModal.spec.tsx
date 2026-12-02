@@ -38,9 +38,12 @@ vi.mock("../../../../src/ts/states/notifications", () => ({
   showNoticeNotification: vi.fn(),
   showSuccessNotification: mocks.success,
 }));
-vi.mock("../../../../src/ts/components/common/AnimatedModal", () => ({
-  AnimatedModal: (props: ParentProps) => <div>{props.children}</div>,
-}));
+vi.mock(
+  "../../../../src/ts/components/common/animated-modal/AnimatedModal",
+  () => ({
+    AnimatedModal: (props: ParentProps) => <div>{props.children}</div>,
+  }),
+);
 
 import fixture from "../../../../../packages/typing-fixtures/reference/keystrokes/words-10-clean.json";
 import {

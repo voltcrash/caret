@@ -3,7 +3,6 @@ import { JSX } from "solid-js";
 import { useRef } from "../../../hooks/useRef";
 import { useVisibilityAnimation } from "../../../hooks/useVisibilityAnimation";
 import { getLoaderBarSignal } from "../../../states/loader-bar";
-import { applyReducedMotion } from "../../../utils/misc";
 
 export function LoaderBar(): JSX.Element {
   const [ref, loaderEl] = useRef<HTMLDivElement>();
@@ -11,9 +10,9 @@ export function LoaderBar(): JSX.Element {
   useVisibilityAnimation({
     element: loaderEl,
     isVisible: () => getLoaderBarSignal()?.visible === true,
-    showAnimationOptions: {
-      delay: applyReducedMotion(getLoaderBarSignal()?.instant ? 0 : 125),
-    },
+    showAnimationOptions: () => ({
+      delay: getLoaderBarSignal()?.instant ? 0 : 125,
+    }),
   });
 
   return (

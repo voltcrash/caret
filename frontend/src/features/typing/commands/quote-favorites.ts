@@ -5,7 +5,7 @@ import {
   showSuccessNotification,
 } from "#shared/states/notifications.ts";
 import { isAuthenticated } from "#shared/states/core.ts";
-import { showLoaderBar, hideLoaderBar } from "#shared/states/loader-bar.ts";
+import { withLoaderBar } from "#shared/states/loader-bar.ts";
 import { Command } from "#shared/commandline/types.ts";
 import { getCurrentQuote } from "#shared/states/test.ts";
 
@@ -25,15 +25,11 @@ const commands: Command[] = [
     },
     exec: async (): Promise<void> => {
       try {
-        showLoaderBar();
-        await QuotesController.setQuoteFavorite(
-          getCurrentQuote() as Quote,
-          true,
+        await withLoaderBar(async () =>
+          QuotesController.setQuoteFavorite(getCurrentQuote() as Quote, true),
         );
-        hideLoaderBar();
         showSuccessNotification("Quote added to favorites");
       } catch (e) {
-        hideLoaderBar();
         showErrorNotification("Failed to add quote to favorites", { error: e });
       }
     },
@@ -53,15 +49,11 @@ const commands: Command[] = [
     },
     exec: async (): Promise<void> => {
       try {
-        showLoaderBar();
-        await QuotesController.setQuoteFavorite(
-          getCurrentQuote() as Quote,
-          false,
+        await withLoaderBar(async () =>
+          QuotesController.setQuoteFavorite(getCurrentQuote() as Quote, false),
         );
-        hideLoaderBar();
         showSuccessNotification("Quote removed from favorites");
       } catch (e) {
-        hideLoaderBar();
         showErrorNotification("Failed to remove quote from favorites", {
           error: e,
         });

@@ -3,7 +3,7 @@ import { Formatting } from "@caret/web-shared/format";
 import { format as formatDate } from "date-fns/format";
 import { createMemo, createSignal, JSXElement } from "solid-js";
 
-import { AnimatedModal } from "#shared/components/common/AnimatedModal.tsx";
+import { AnimatedModal } from "#shared/components/common/animated-modal/AnimatedModal.tsx";
 import { Fa } from "#shared/components/common/Fa.tsx";
 import {
   DataTable,

@@ -77,7 +77,7 @@ vi.mock(
   }),
 );
 vi.mock(
-  "../../../src/features/typing/components/words/caret-controller",
+  "../../../src/features/typing/components/words/caret/controller",
   () => ({
     CaretController: class {
       hide(): void {

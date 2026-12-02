@@ -10,7 +10,7 @@ import {
   updatePosition as updateMainCaretPosition,
 } from "../../runtime/caret";
 import { setCaret as setPaceCaret } from "../../runtime/pace-caret";
-import { CaretController } from "./caret-controller";
+import { CaretController } from "./caret/controller";
 import { getWordsFontSize } from "./font";
 
 export function Caret(props: {

@@ -1,6 +1,7 @@
 import type { Language } from "@caret/schemas/languages";
 import type { LayoutObject } from "@caret/schemas/layouts";
 
+import { LayoutNameSchema } from "@caret/schemas/layouts";
 import { tryCatch } from "@caret/util/trycatch";
 import { createForm } from "@tanstack/solid-form";
 import {
@@ -11,7 +12,7 @@ import {
   Setter,
 } from "solid-js";
 
-import { AnimatedModal } from "#shared/components/common/AnimatedModal.tsx";
+import { AnimatedModal } from "#shared/components/common/animated-modal/AnimatedModal.tsx";
 import { Button } from "#shared/components/common/Button.tsx";
 import { Separator } from "#shared/components/common/Separator.tsx";
 import { Checkbox } from "#shared/components/ui/form/Checkbox.tsx";
@@ -20,9 +21,8 @@ import { LabeledField } from "#shared/components/ui/form/LabeledField.tsx";
 import { SubmitButton } from "#shared/components/ui/form/SubmitButton.tsx";
 import Select from "#shared/components/ui/Select.tsx";
 import { LanguageList } from "#shared/constants/languages.ts";
-import { LayoutsList } from "#shared/constants/layouts.ts";
 import { createDebouncedSignal } from "#shared/hooks/createDebouncedSignal.ts";
-import { hideLoaderBar, showLoaderBar } from "#shared/states/loader-bar.ts";
+import { beginLoaderBar } from "#shared/states/loader-bar.ts";
 import { hideModal } from "#shared/states/modals.ts";
 import {
   showNoticeNotification,
@@ -101,7 +101,7 @@ const languageOptions = LanguageList.map((lang) => ({
   text: lang.replace(/_/gi, " "),
 }));
 
-const layoutOptions = LayoutsList.map((layout) => ({
+const layoutOptions = LayoutNameSchema.options.map((layout) => ({
   value: layout,
   text: layout.replace(/_/gi, " "),
 }));
@@ -193,7 +193,7 @@ export function WordFilterModal(props: {
     },
     onSubmit: async ({ value }) => {
       setLoading(true);
-      showLoaderBar();
+      const releaseLoader = beginLoaderBar();
       try {
         const { data: languageWordList, error } = await tryCatch(
           JSONData.getLanguage(language() as Language),
@@ -220,7 +220,7 @@ export function WordFilterModal(props: {
         });
         hideModal("WordFilter");
       } finally {
-        hideLoaderBar();
+        releaseLoader();
         setLoading(false);
       }
     },

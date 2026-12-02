@@ -1,7 +1,7 @@
 import { createForm } from "@tanstack/solid-form";
 import { JSXElement } from "solid-js";
 
-import { AnimatedModal } from "#shared/components/common/AnimatedModal.tsx";
+import { AnimatedModal } from "#shared/components/common/animated-modal/AnimatedModal.tsx";
 import { InputField } from "#shared/components/ui/form/InputField.tsx";
 import { SubmitButton } from "#shared/components/ui/form/SubmitButton.tsx";
 import { setConfig } from "#shared/config/setters.ts";

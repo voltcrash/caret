@@ -1,11 +1,11 @@
 import { CustomLayoutFluid } from "@caret/schemas/configs";
+import { LayoutNameSchema } from "@caret/schemas/layouts";
 import { JSXElement } from "solid-js";
 
 import Select from "#shared/components/ui/Select.tsx";
 import { configMetadata } from "#shared/config/metadata.tsx";
 import { setConfig } from "#shared/config/setters.ts";
 import { getConfig } from "#shared/config/store.ts";
-import { LayoutsList } from "#shared/constants/layouts.ts";
 import { areUnsortedArraysEqual } from "#shared/utils/arrays.ts";
 
 import { SearchableSetting } from "../SearchableSetting";
@@ -26,7 +26,7 @@ export function CustomLayoutfluid(): JSXElement {
             allowDeselect: true,
             minSelected: 2,
           }}
-          options={LayoutsList.map((layout) => ({
+          options={LayoutNameSchema.options.map((layout) => ({
             text: layout.replace(/_/g, " "),
             value: layout,
           }))}

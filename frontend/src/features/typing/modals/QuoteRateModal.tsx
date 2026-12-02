@@ -1,12 +1,12 @@
 import { isSafeNumber } from "@caret/util/numbers";
 import { JSXElement, createSignal, For } from "solid-js";
 
-import { AnimatedModal } from "#shared/components/common/AnimatedModal.tsx";
+import { AnimatedModal } from "#shared/components/common/animated-modal/AnimatedModal.tsx";
 import { Button } from "#shared/components/common/Button.tsx";
 import { Fa } from "#shared/components/common/Fa.tsx";
 import { Separator } from "#shared/components/common/Separator.tsx";
 import * as DB from "#shared/db.ts";
-import { hideLoaderBar, showLoaderBar } from "#shared/states/loader-bar.ts";
+import { withLoaderBar } from "#shared/states/loader-bar.ts";
 import { hideModalAndClearChain } from "#shared/states/modals.ts";
 import {
   showNoticeNotification,
@@ -16,7 +16,7 @@ import {
 import { cn } from "#shared/utils/cn.ts";
 
 import { operation } from "../../../data/operations";
-import { updateQuoteRating } from "../runtime/result/screen";
+import { updateQuoteRating } from "../runtime/result/quotes";
 import {
   selectedQuote,
   quoteStats,
@@ -64,11 +64,16 @@ export function QuoteRateModal(): JSXElement {
 
     hideModalAndClearChain("QuoteRate");
 
-    showLoaderBar();
-    const response = await operation("quotes.addRating", {
-      body: { quoteId: quote.id, language: quote.language, rating: rating() },
-    });
-    hideLoaderBar();
+    const currentRating = rating();
+    const response = await withLoaderBar(async () =>
+      operation("quotes.addRating", {
+        body: {
+          quoteId: quote.id,
+          language: quote.language,
+          rating: currentRating,
+        },
+      }),
+    );
 
     if (!response.ok) {
       showErrorNotification("Failed to submit quote rating", {

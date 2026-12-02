@@ -13,7 +13,7 @@ vi.mock("../../../src/ts/utils/misc", () => ({
   applyReducedMotion: (duration: number) => duration,
 }));
 
-import { AnimatedModal } from "../../../src/ts/components/common/AnimatedModal";
+import { AnimatedModal } from "../../../src/ts/components/common/animated-modal/AnimatedModal";
 import {
   hideModal,
   hideModalAndClearChain,

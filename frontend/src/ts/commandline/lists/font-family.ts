@@ -3,6 +3,7 @@ import { FontNameSchema } from "@caret/schemas/fonts";
 import { Command, withValidation } from "../types";
 import { buildCommandForConfigKey } from "../util";
 import FileStorage from "../../utils/file-storage";
+import { importLocalFile } from "../../utils/local-file-upload";
 
 import { showNoticeNotification } from "../../states/notifications";
 import { peekConfig } from "../../config/store";
@@ -50,38 +51,13 @@ if (fromMeta.subgroup) {
             openFilePicker({
               accept: "font/woff,font/woff2,font/ttf,font/otf",
               onFile: async (file, cleanup) => {
-                if (!file) {
-                  cleanup();
-                  return;
-                }
-
-                // check type
-                if (
-                  !/font\/(woff|woff2|ttf|otf)/.exec(file.type) &&
-                  !/\.(woff|woff2|ttf|otf)$/i.exec(file.name)
-                ) {
-                  showNoticeNotification(
-                    "Unsupported font format, must be woff, woff2, ttf or otf.",
-                  );
-                  cleanup();
-                  return;
-                }
-
-                const reader = new FileReader();
-                reader.onload = async (readerEvent) => {
-                  const dataUrl = readerEvent.target?.result as string;
-                  try {
-                    await FileStorage.storeFile("LocalFontFamilyFile", dataUrl);
-                    await applyFontFamily();
-                  } catch (e) {
-                    showNoticeNotification(
-                      `Error uploading font: ${(e as Error).message}`,
-                    );
+                try {
+                  if (file) {
+                    await importLocalFile("font", file, applyFontFamily);
                   }
+                } finally {
                   cleanup();
-                };
-                reader.onerror = cleanup;
-                reader.readAsDataURL(file);
+                }
               },
             });
           },

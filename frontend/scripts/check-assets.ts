@@ -13,12 +13,15 @@ import {
 } from "@caret/schemas/languages";
 import { ThemeNameSchema } from "@caret/schemas/themes";
 import { Layout, ThemeName } from "@caret/schemas/configs";
-import { LayoutsList } from "../src/ts/constants/layouts";
 import { KnownFontName } from "@caret/schemas/fonts";
 import { Fonts } from "../src/ts/constants/fonts";
 import { themes, ThemeSchema, ThemesList } from "@caret/web-shared/themes";
 import { z } from "zod";
-import { LayoutObject, LayoutObjectSchema } from "@caret/schemas/layouts";
+import {
+  LayoutNameSchema,
+  LayoutObject,
+  LayoutObjectSchema,
+} from "@caret/schemas/layouts";
 import { QuoteDataSchema, QuoteData } from "@caret/schemas/quotes";
 import { clickSoundConfig } from "../src/ts/constants/sounds";
 import { lintJson } from "./json-lint";
@@ -105,7 +108,7 @@ async function validateLayouts(): Promise<void> {
       "Layout files present but missing in packages/schemas/src/layouts.ts",
   });
 
-  for (let layoutName of LayoutsList) {
+  for (let layoutName of LayoutNameSchema.options) {
     let layoutData = undefined;
     if (!fs.existsSync(`./static/layouts/${layoutName}.json`)) {
       problems.add(
@@ -130,10 +133,12 @@ async function validateLayouts(): Promise<void> {
     problems.addValidation(layoutName, validationResult);
   }
 
-  //no files not defined in LayoutsList
   const additionalLayoutFiles = fs
     .readdirSync("./static/layouts")
-    .filter((it) => !LayoutsList.some((layout) => `${layout}.json` === it));
+    .filter(
+      (it) =>
+        !LayoutNameSchema.options.some((layout) => `${layout}.json` === it),
+    );
   if (additionalLayoutFiles.length !== 0) {
     additionalLayoutFiles.forEach((it) => problems.add("_additional", it));
   }

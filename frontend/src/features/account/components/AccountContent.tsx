@@ -7,7 +7,7 @@ import { SnapshotResult } from "#shared/constants/default-snapshot.ts";
 import { createEffectOn } from "#shared/hooks/effects.ts";
 import { useRef } from "#shared/hooks/useRef.ts";
 import { isAuthenticated } from "#shared/states/core.ts";
-import { hideLoaderBar, showLoaderBar } from "#shared/states/loader-bar.ts";
+import { beginLoaderBar } from "#shared/states/loader-bar.ts";
 import { showErrorNotification } from "#shared/states/notifications.ts";
 import { filters, setFilters } from "#shared/states/result-filters.ts";
 
@@ -140,14 +140,14 @@ export function AccountContent(props: { client: Client }): JSXElement {
               disabled={isExporting()}
               onClick={() => {
                 setIsExporting(true);
-                showLoaderBar();
+                const releaseLoader = beginLoaderBar();
                 void getResultsQueryOnce({ queryState, sorting })
                   .then(
                     (results) =>
                       results !== undefined && downloadResultsCSV(results),
                   )
                   .finally(() => {
-                    hideLoaderBar();
+                    releaseLoader();
                     setIsExporting(false);
                   });
               }}

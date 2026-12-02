@@ -6,12 +6,17 @@ const { getQuotes } = vi.hoisted(() => ({ getQuotes: vi.fn() }));
 vi.mock("../../../../src/features/typing/runtime/quotes-controller", () => ({
   default: { getQuotes, isQuoteFavorite: () => false },
 }));
-vi.mock("../../../../src/ts/components/common/AnimatedModal", () => ({
-  AnimatedModal: (props: ParentProps<{ afterShow?: () => Promise<void> }>) => {
-    onMount(() => void props.afterShow?.());
-    return <div>{props.children}</div>;
-  },
-}));
+vi.mock(
+  "../../../../src/ts/components/common/animated-modal/AnimatedModal",
+  () => ({
+    AnimatedModal: (
+      props: ParentProps<{ afterShow?: () => Promise<void> }>,
+    ) => {
+      onMount(() => void props.afterShow?.());
+      return <div>{props.children}</div>;
+    },
+  }),
+);
 vi.mock("../../../../src/features/typing/modals/QuoteSubmitModal", () => ({
   QuoteSubmitModal: () => null,
 }));

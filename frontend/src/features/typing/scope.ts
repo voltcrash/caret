@@ -120,10 +120,16 @@ export function captureTypingRoute(): { isCurrent: () => boolean } {
 }
 
 /** Result effects cannot cross a restart, recovery attempt, or route mount. */
-export function captureTypingPresentation(): { isCurrent: () => boolean } {
+export function captureTypingPresentation(): {
+  isCurrent: () => boolean;
+  signal: AbortSignal;
+} {
   const route = captureTypingRoute();
   const operation = getTypingLifecycle().capture();
-  return { isCurrent: () => route.isCurrent() && operation.isCurrent() };
+  return {
+    isCurrent: () => route.isCurrent() && operation.isCurrent(),
+    signal: operation.signal,
+  };
 }
 
 /** Save acknowledgements survive presentation retries, but never a new test. */

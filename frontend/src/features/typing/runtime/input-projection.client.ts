@@ -29,11 +29,7 @@ import {
   resetIncorrectShiftsInARow,
   getIncorrectShiftsInARow,
 } from "../input/state";
-import {
-  beginLoaderBar,
-  showLoaderBar,
-  hideLoaderBar,
-} from "#shared/states/loader-bar.ts";
+import { beginLoaderBar } from "#shared/states/loader-bar.ts";
 import {
   showErrorNotification,
   showNoticeNotification,
@@ -49,6 +45,12 @@ export function useEngineInputProjection(): void {
   const owner = getBrowserEngine();
   let automatic: ReturnType<typeof setTimeout> | undefined;
   let activeSource: string | undefined;
+  let releaseAwaitingLoader: (() => void) | undefined;
+  const clearAwaitingLoader = (): void => {
+    releaseAwaitingLoader?.();
+    releaseAwaitingLoader = undefined;
+  };
+  onCleanup(clearAwaitingLoader);
   const [request, setRequest] = createSignal<ContentRequest>();
   createEffect(() => {
     const source = request();
@@ -59,11 +61,16 @@ export function useEngineInputProjection(): void {
     const lease = owner.captureSession();
     const route = captureTypingRoute();
     const releaseLoader =
-      source.kind === "wikipedia" ? beginLoaderBar() : () => undefined;
+      source.kind === "wikipedia"
+        ? beginLoaderBar({ signal: lease.signal })
+        : () => undefined;
     void getContentHost()
       .supplyActive(source)
       .catch((error: unknown) => {
         if (!lease.isCurrent() || !route.isCurrent()) return;
+        if (activeSource === key) {
+          clearAwaitingLoader();
+        }
         if (error instanceof DOMException && error.name === "AbortError") {
           return;
         }
@@ -85,7 +92,6 @@ export function useEngineInputProjection(): void {
         releaseLoader();
         if (activeSource !== key || !route.isCurrent()) return;
         activeSource = undefined;
-        hideLoaderBar();
       });
   });
   onCleanup(
@@ -95,18 +101,35 @@ export function useEngineInputProjection(): void {
           clearTimeout(automatic);
           automatic = undefined;
           activeSource = undefined;
+          clearAwaitingLoader();
           setRequest(undefined);
           setAwaitingNextWord(false);
           return;
         }
         setAwaitingNextWord(update.awaitingContent);
         if (update.awaitingContent) {
-          showLoaderBar();
-        } else if (
-          activeSource === undefined &&
-          update.contentRequest === undefined
-        ) {
-          hideLoaderBar();
+          if (releaseAwaitingLoader === undefined) {
+            const sessionSignal = owner.captureSession().signal;
+            if (!sessionSignal.aborted) {
+              const release = beginLoaderBar({ signal: sessionSignal });
+              const clearIfCurrent = (): void => {
+                if (releaseAwaitingLoader === clearIfCurrent) {
+                  releaseAwaitingLoader = undefined;
+                }
+                sessionSignal.removeEventListener("abort", clearIfCurrent);
+                release();
+              };
+              releaseAwaitingLoader = clearIfCurrent;
+              sessionSignal.addEventListener("abort", clearIfCurrent, {
+                once: true,
+              });
+              if (sessionSignal.aborted) {
+                clearIfCurrent();
+              }
+            }
+          }
+        } else {
+          clearAwaitingLoader();
         }
         setRequest(update.contentRequest);
         if (update.metadata !== undefined) {

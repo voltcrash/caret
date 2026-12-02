@@ -1,7 +1,6 @@
 import { getTypingLifecycle } from "#features/typing/state/test-lifecycle/controller.ts";
 import { isUpdateReserved } from "#app/update-safety.ts";
 import { captureTypingRoute, isTypingRouteActive } from "../../scope";
-import { hideLoaderBar } from "#shared/states/loader-bar.ts";
 import { createAppOwned } from "#app/application.ts";
 import { onCleanup } from "solid-js";
 import * as TestUI from "./ui";
@@ -61,7 +60,6 @@ import { setConfig } from "#shared/config/setters.ts";
 import { getTestSession, resetTestEvents } from "../events/data";
 
 import { resetModifierState } from "../../state/modifiers";
-import { nthElementFromArray } from "#shared/utils/arrays.ts";
 
 import { beginGuestScore } from "../../history/guest-scores.client";
 import { testLogicState } from "./logic-state";
@@ -303,7 +301,6 @@ export async function restart(options = {} as RestartOptions): Promise<void> {
   } catch (error) {
     if (!current()) return;
     TestTimer.clear();
-    hideLoaderBar();
     lifecycle.send({ type: "FAIL", error, token: operation.token });
   }
 }
@@ -410,8 +407,7 @@ export function useTestLogicEvents(): void {
         ) {
           setTimeout(() => {
             highlight(
-              nthElementFromArray(
-                Array.from(TestWords.words.getCurrent()?.text ?? ""),
+              Array.from(TestWords.words.getCurrent()?.text ?? "").at(
                 0,
               ) as string,
             );

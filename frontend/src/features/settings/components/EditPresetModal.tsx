@@ -3,7 +3,7 @@ import { PresetNameSchema, PresetType } from "@caret/schemas/presets";
 import { createForm } from "@tanstack/solid-form";
 import { createSignal, JSXElement, Show } from "solid-js";
 
-import { AnimatedModal } from "#shared/components/common/AnimatedModal.tsx";
+import { AnimatedModal } from "#shared/components/common/animated-modal/AnimatedModal.tsx";
 import { FullOrPartial } from "#shared/components/modals/preset/FullOrPartial.tsx";
 import {
   getActiveSettingGroups,
@@ -15,7 +15,7 @@ import { InputField } from "#shared/components/ui/form/InputField.tsx";
 import { SubmitButton } from "#shared/components/ui/form/SubmitButton.tsx";
 import { fromSchema } from "#shared/components/ui/form/utils.ts";
 import { createEffectOn } from "#shared/hooks/effects.ts";
-import { hideLoaderBar, showLoaderBar } from "#shared/states/loader-bar.ts";
+import { beginLoaderBar } from "#shared/states/loader-bar.ts";
 import { hideModal, isModalOpen } from "#shared/states/modals.ts";
 import {
   showErrorNotification,
@@ -66,7 +66,7 @@ export function EditPresetModal(): JSXElement {
       }
 
       hideModal("EditPresetModal");
-      showLoaderBar();
+      const releaseLoader = beginLoaderBar();
 
       try {
         if (value.updateConfig) {
@@ -92,9 +92,9 @@ export function EditPresetModal(): JSXElement {
         showErrorNotification(
           e instanceof Error ? e.message : "Failed to edit preset",
         );
+      } finally {
+        releaseLoader();
       }
-
-      hideLoaderBar();
     },
   }));
 

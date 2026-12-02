@@ -17,7 +17,10 @@ export async function centerActiveLine(): Promise<void> {
     return;
   }
 
-  const { resolve, promise } = Misc.promiseWithResolvers();
+  let resolve!: () => void;
+  const promise = new Promise<void>((res) => {
+    resolve = res;
+  });
   lineState.centeringActiveLine = promise;
 
   const activeWordEl = getActiveWordElement();

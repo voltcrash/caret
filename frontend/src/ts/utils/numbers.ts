@@ -35,40 +35,14 @@ export function fitLine(
 }
 
 export function findLineByLeastSquares(
-  values_y: number[],
+  valuesY: number[],
 ): [[number, number], [number, number]] | null {
-  let sum_x = 0;
-  let sum_y = 0;
-  let sum_xy = 0;
-  let sum_xx = 0;
-  let count = 0;
-  let x = 0;
-  let y = 0;
-  const values_length = values_y.length;
-
-  if (values_length < 2) {
-    return null;
-  }
-
-  for (let v = 0; v < values_length; v++) {
-    x = v + 1;
-    y = values_y[v] as number;
-    sum_x += x;
-    sum_y += y;
-    sum_xx += x * x;
-    sum_xy += x * y;
-    count++;
-  }
-
-  const m = (count * sum_xy - sum_x * sum_y) / (count * sum_xx - sum_x * sum_x);
-  const b = sum_y / count - (m * sum_x) / count;
-
-  const returnpoint1 = [1, 1 * m + b] as [number, number];
-  const returnpoint2 = [values_length, values_length * m + b] as [
-    number,
-    number,
+  const line = fitLine(valuesY.map((y, index) => ({ x: index + 1, y })));
+  if (line === null) return null;
+  return [
+    [1, line(1)],
+    [valuesY.length, line(valuesY.length)],
   ];
-  return [returnpoint1, returnpoint2];
 }
 
 export function parseIntOptional<T extends string | null | undefined>(

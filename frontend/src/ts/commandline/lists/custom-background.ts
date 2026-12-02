@@ -2,6 +2,7 @@ import { openFilePicker } from "../../components/common/FilePicker";
 import { Command } from "../types";
 import { buildCommandForConfigKey } from "../util";
 import FileStorage from "../../utils/file-storage";
+import { importLocalFile } from "../../utils/local-file-upload";
 import { applyCustomBackground } from "../../controllers/theme-controller";
 import { showNoticeNotification } from "../../states/notifications";
 import { peekConfig } from "../../config/store";
@@ -29,33 +30,17 @@ const customBackgroundCommand: Command = {
           openFilePicker({
             accept: "image/*",
             onFile: async (file, cleanup) => {
-              if (!file) {
-                cleanup();
-                return;
-              }
-
-              // check type
-              if (!/image\/(jpeg|jpg|png|gif|webp)/.exec(file.type)) {
-                showNoticeNotification("Unsupported image format");
-                cleanup();
-                return;
-              }
-
-              const reader = new FileReader();
-              reader.onload = async (readerEvent) => {
-                const dataUrl = readerEvent.target?.result as string;
-                try {
-                  await FileStorage.storeFile("LocalBackgroundFile", dataUrl);
-                  await applyCustomBackground();
-                } catch (e) {
-                  showNoticeNotification(
-                    `Error uploading background: ${(e as Error).message}`,
+              try {
+                if (file) {
+                  await importLocalFile(
+                    "background",
+                    file,
+                    applyCustomBackground,
                   );
                 }
+              } finally {
                 cleanup();
-              };
-              reader.onerror = cleanup;
-              reader.readAsDataURL(file);
+              }
             },
           });
         },

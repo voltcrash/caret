@@ -14,20 +14,23 @@ const mocks = vi.hoisted(() => ({
   hide: vi.fn(),
   setConfig: vi.fn(),
 }));
-vi.mock("../../../../src/ts/components/common/AnimatedModal", () => ({
-  AnimatedModal: (
-    props: ParentProps<{
-      beforeShow: (chained: boolean) => void;
-      afterShow: () => void;
-    }>,
-  ) => {
-    onMount(() => {
-      props.beforeShow(false);
-      props.afterShow();
-    });
-    return <div>{props.children}</div>;
-  },
-}));
+vi.mock(
+  "../../../../src/ts/components/common/animated-modal/AnimatedModal",
+  () => ({
+    AnimatedModal: (
+      props: ParentProps<{
+        beforeShow: (chained: boolean) => void;
+        afterShow: () => void;
+      }>,
+    ) => {
+      onMount(() => {
+        props.beforeShow(false);
+        props.afterShow();
+      });
+      return <div>{props.children}</div>;
+    },
+  }),
+);
 vi.mock("../../../../src/features/typing/modals/CustomGeneratorModal", () => ({
   CustomGeneratorModal: () => null,
 }));

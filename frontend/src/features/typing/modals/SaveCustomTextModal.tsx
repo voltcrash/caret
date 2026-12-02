@@ -2,7 +2,7 @@ import { createForm } from "@tanstack/solid-form";
 import { Accessor, JSXElement } from "solid-js";
 import { z } from "zod";
 
-import { AnimatedModal } from "#shared/components/common/AnimatedModal.tsx";
+import { AnimatedModal } from "#shared/components/common/animated-modal/AnimatedModal.tsx";
 import { Checkbox } from "#shared/components/ui/form/Checkbox.tsx";
 import { InputField } from "#shared/components/ui/form/InputField.tsx";
 import { SubmitButton } from "#shared/components/ui/form/SubmitButton.tsx";

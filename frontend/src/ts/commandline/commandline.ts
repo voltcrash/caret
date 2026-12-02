@@ -8,7 +8,7 @@ import { peekConfig } from "../config/store";
 
 import { showNoticeNotification } from "../states/notifications";
 import { getCommandlineSubgroup } from "../states/core";
-import { showLoaderBar, hideLoaderBar } from "../states/loader-bar";
+import { withLoaderBar } from "../states/loader-bar";
 import { Command, CommandlineSubgroupKey } from "./types";
 
 import { parseIntOptional } from "../utils/numbers";
@@ -73,11 +73,11 @@ export async function prepareCommandline(): Promise<void> {
     if (typeof overrideStringOrGroup === "string") {
       const exists = CommandlineLists.doesListExist(overrideStringOrGroup);
       if (exists) {
-        showLoaderBar();
-        commandlineState.subgroupOverride = await CommandlineLists.getList(
-          overrideStringOrGroup as CommandlineSubgroupKey,
+        commandlineState.subgroupOverride = await withLoaderBar(async () =>
+          CommandlineLists.getList(
+            overrideStringOrGroup as CommandlineSubgroupKey,
+          ),
         );
-        hideLoaderBar();
       } else {
         commandlineState.subgroupOverride = null;
         commandlineState.usingSingleList =

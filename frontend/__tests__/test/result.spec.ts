@@ -97,13 +97,15 @@ vi.mock("canvas-confetti", () => ({ default: vi.fn() }));
 import {
   showCrown,
   showErrorCrownIfNeeded,
-  toggleResultChartLegend,
-  toggleResultWords,
+  update,
+} from "../../src/features/typing/runtime/result/screen";
+import { toggleResultChartLegend } from "../../src/features/typing/runtime/result/chart-visibility";
+import {
   toggleSmoothedBurst,
   toggleUserFakeChartData,
-  update,
-  updateTagsAfterEdit,
-} from "../../src/features/typing/runtime/result/screen";
+} from "../../src/features/typing/runtime/result/chart-data";
+import { toggleResultWords } from "../../src/features/typing/runtime/result/history";
+import { updateTagsAfterEdit } from "../../src/features/typing/runtime/result/tags";
 import {
   resultState,
   type ResultStats,

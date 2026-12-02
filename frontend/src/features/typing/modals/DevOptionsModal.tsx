@@ -6,7 +6,7 @@ import type { FaSolidIcon } from "#shared/types/font-awesome.d.ts";
 
 import { createAppSignal } from "#app/state.ts";
 import { getInputElement } from "#features/typing/input/input-element.ts";
-import { AnimatedModal } from "#shared/components/common/AnimatedModal.tsx";
+import { AnimatedModal } from "#shared/components/common/animated-modal/AnimatedModal.tsx";
 import { Button } from "#shared/components/common/Button.tsx";
 import { addXp } from "#shared/db.ts";
 import { hideModal, showModal } from "#shared/states/modals.ts";
@@ -24,8 +24,8 @@ import {
 import { remoteValidation } from "#shared/utils/remote-validation.ts";
 
 import { operation } from "../../../data/operations";
-import { toggleCaretDebug } from "../components/words/caret-controller";
-import { toggleUserFakeChartData } from "../runtime/result/screen";
+import { toggleCaretDebug } from "../components/words/caret/debug";
+import { toggleUserFakeChartData } from "../runtime/result/chart-data";
 import { disableSlowTimerFail } from "../runtime/test/timer";
 
 const [mediaQueryDebugLevel, setLocalMediaQueryDebugLevel] = createAppSignal(0);

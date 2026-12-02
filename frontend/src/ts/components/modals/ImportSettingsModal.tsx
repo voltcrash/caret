@@ -5,7 +5,7 @@ import { useRef } from "../../hooks/useRef";
 import { hideModalAndClearChain } from "../../states/modals";
 import { cn } from "../../utils/cn";
 import { isObject } from "../../utils/misc";
-import { AnimatedModal } from "../common/AnimatedModal";
+import { AnimatedModal } from "../common/animated-modal/AnimatedModal";
 import { Button } from "../common/Button";
 import { Fa } from "../common/Fa";
 

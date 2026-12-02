@@ -1,11 +1,11 @@
 import { Layout as LayoutSchema } from "@caret/schemas/configs";
+import { LayoutNameSchema } from "@caret/schemas/layouts";
 import { JSXElement } from "solid-js";
 
 import Select from "#shared/components/ui/Select.tsx";
 import { configMetadata } from "#shared/config/metadata.tsx";
 import { setConfig } from "#shared/config/setters.ts";
 import { getConfig } from "#shared/config/store.ts";
-import { LayoutsList } from "#shared/constants/layouts.ts";
 
 import { SearchableSetting } from "../SearchableSetting";
 
@@ -19,7 +19,7 @@ export function Layout(): JSXElement {
       inputs={
         <Select
           label="Layout"
-          options={LayoutsList.map((layout) => ({
+          options={LayoutNameSchema.options.map((layout) => ({
             text: layout.replace(/_/g, " "),
             value: layout,
           }))}

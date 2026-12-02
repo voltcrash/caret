@@ -7,7 +7,7 @@ import { showNoticeNotification } from "../states/notifications";
 import {
   canSetConfigWithCurrentFunboxes,
   canSetFunboxWithConfig,
-} from "./funbox-validation";
+} from "../engine/policy.client";
 import { camelCaseToWords, capitalizeFirstLetter } from "../utils/strings";
 import { configMetadata } from "./metadata";
 import { peekConfig, setConfigStore } from "./store";

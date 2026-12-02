@@ -1,4 +1,5 @@
-import { Theme } from "@caret/web-shared/themes";
+import type { Theme } from "@caret/web-shared/theme-colors";
+
 import { Link } from "@solidjs/meta";
 import { createMemo, JSXElement } from "solid-js";
 
