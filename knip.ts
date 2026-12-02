@@ -6,8 +6,12 @@ import process from "node:process";
 process.env.TURNSTILE_SITE_KEY ??= "1x00000000000000000000AA";
 
 export default {
-  // Installed through the pinned Cargo bootstrap, not a JavaScript dependency.
-  ignoreBinaries: ["wasm-bindgen"],
+  ignoreBinaries: [
+    // Installed through the pinned Cargo bootstrap, not a JavaScript dependency.
+    "wasm-bindgen",
+    // Workflows run frontend's copy via `vp -C frontend exec`; Knip reads it as root.
+    "playwright",
+  ],
   workspaces: {
     ".": {
       entry: [
