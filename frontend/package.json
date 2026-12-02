@@ -130,6 +130,6 @@
     "baseline widely available and > 0.002%"
   ],
   "engines": {
-    "node": ">=26.13.0 <27"
+    "node": ">=26.14.0 <27"
   }
 }
