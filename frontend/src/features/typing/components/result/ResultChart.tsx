@@ -30,7 +30,6 @@ import { getWordIndexesForSecond } from "#shared/engine/analysis.client.ts";
 import { createDebouncedEffectOn } from "#shared/hooks/effects.ts";
 import { getResultVisible } from "#shared/states/test.ts";
 import { getTheme } from "#shared/states/theme.ts";
-import * as Arrays from "#shared/utils/arrays.ts";
 import { cn } from "#shared/utils/cn.ts";
 import { blendTwoHexColors } from "#shared/utils/colors.ts";
 import { applyReducedMotion } from "#shared/utils/misc.ts";
@@ -320,8 +319,7 @@ export function ResultChart(props: {
 
               const unique = [...new Set(wordsToHighlight)];
               const firstHighlightWordIndex = unique[0];
-              const lastHighlightWordIndex =
-                Arrays.lastElementFromArray(unique);
+              const lastHighlightWordIndex = unique.at(-1);
               if (
                 firstHighlightWordIndex === undefined ||
                 lastHighlightWordIndex === undefined

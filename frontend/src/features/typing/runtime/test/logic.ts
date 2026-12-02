@@ -60,7 +60,6 @@ import { setConfig } from "#shared/config/setters.ts";
 import { getTestSession, resetTestEvents } from "../events/data";
 
 import { resetModifierState } from "../../state/modifiers";
-import { nthElementFromArray } from "#shared/utils/arrays.ts";
 
 import { beginGuestScore } from "../../history/guest-scores.client";
 import { testLogicState } from "./logic-state";
@@ -408,8 +407,7 @@ export function useTestLogicEvents(): void {
         ) {
           setTimeout(() => {
             highlight(
-              nthElementFromArray(
-                Array.from(TestWords.words.getCurrent()?.text ?? ""),
+              Array.from(TestWords.words.getCurrent()?.text ?? "").at(
                 0,
               ) as string,
             );

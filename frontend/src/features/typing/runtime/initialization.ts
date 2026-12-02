@@ -53,7 +53,6 @@ import { beginLoaderBar } from "#shared/states/loader-bar.ts";
 import { peekConfig } from "#shared/config/store.ts";
 import { setQuoteLengthAll, setConfig } from "#shared/config/setters.ts";
 
-import { nthElementFromArray } from "#shared/utils/arrays.ts";
 import { hasKoreanCharacters } from "@caret/web-shared/strings";
 
 import { testLogicState } from "./test/logic-state";
@@ -259,10 +258,7 @@ export async function init(
 
   if (peekConfig().keymapMode === "next" && peekConfig().mode !== "zen") {
     highlight(
-      nthElementFromArray(
-        Array.from(TestWords.words.getCurrent()?.text ?? ""),
-        0,
-      ) as string,
+      Array.from(TestWords.words.getCurrent()?.text ?? "").at(0) as string,
     );
   }
 
