@@ -36,13 +36,12 @@ export function useResourceWithPromise<TSource, TData>(
   ): void => {
     if (Object.is(current, trackedSource)) return;
     trackedSource = current;
-    // Solid's createResource does not fetch for undefined/null/false sources.
-    if (
-      status !== "pending" &&
-      current !== undefined &&
-      current !== null &&
-      current !== false
-    ) {
+    // Solid's createResource does not fetch for undefined/null/false sources,
+    // so a resolved promise stays settled while a rejected one must clear
+    // before the batch flushes back to ready or unresolved.
+    const fetches =
+      current !== undefined && current !== null && current !== false;
+    if (status === "rejected" || (status === "resolved" && fetches)) {
       deferred = createDeferred();
       status = "pending";
     }

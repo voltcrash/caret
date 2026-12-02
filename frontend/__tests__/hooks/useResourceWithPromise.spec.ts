@@ -79,9 +79,14 @@ it("tracks initial load, deferred reloads, same-batch source changes, and errors
       await expect(badPromise).rejects.toThrow("failed to fetch resource");
 
       // Disabling a previously loaded resource after an error returns state to ready;
-      // handle.promise must replace the rejected deferred with a resolved one.
-      setKey(undefined);
+      // even when read in the same Solid batch, handle.promise must not return the stale rejection.
+      let disabledPromise!: Promise<void>;
+      batch(() => {
+        setKey(undefined);
+        disabledPromise = handle.promise;
+      });
       expect(resource.state).toBe("ready");
+      await expect(disabledPromise).resolves.toBeUndefined();
       await expect(handle.promise).resolves.toBeUndefined();
     } finally {
       dispose();
