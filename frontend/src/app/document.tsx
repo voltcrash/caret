@@ -7,18 +7,25 @@ import warnings from "../html/warnings.html?raw";
 import { earlyTypingBootstrap } from "./early-typing-bootstrap";
 import { appearanceBootstrap, themeBootstrap } from "./theme-bootstrap";
 
-/** Trusted static fallback source; rendered in the initial response and kept on hydration. */
+/**
+ * Trusted static fallback source; rendered in the initial response and kept on
+ * hydration. Hydration never rewrites `innerHTML`, so the browser bundle omits
+ * the script and fallback sources.
+ */
 export function Document(props: { children: JSX.Element }): JSX.Element {
   const router = useRouter();
-  const bootstrap =
-    themeBootstrap +
-    appearanceBootstrap +
-    (router.state.location.pathname === "/" ? earlyTypingBootstrap : "");
   const nonce = () => router.options.ssr?.nonce;
-  const fallback = () =>
-    warnings
-      .replaceAll("<script>", `<script nonce="${nonce() ?? ""}">`)
-      .replaceAll("<style>", `<style nonce="${nonce() ?? ""}">`);
+  const bootstrap = import.meta.env.SSR
+    ? themeBootstrap +
+      appearanceBootstrap +
+      (router.state.location.pathname === "/" ? earlyTypingBootstrap : "")
+    : "";
+  const fallback = (): string =>
+    import.meta.env.SSR
+      ? warnings
+          .replaceAll("<script>", `<script nonce="${nonce() ?? ""}">`)
+          .replaceAll("<style>", `<style nonce="${nonce() ?? ""}">`)
+      : "";
   return (
     <html lang="en">
       <head>
