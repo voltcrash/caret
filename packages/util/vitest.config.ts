@@ -1,10 +1,1 @@
-import { defineConfig } from "vite-plus";
-
-export default defineConfig({
-  test: {
-    environment: "node",
-    coverage: {
-      include: ["**/*.ts"],
-    },
-  },
-});
+export { packageVitestConfig as default } from "../oxlint-config/config";
