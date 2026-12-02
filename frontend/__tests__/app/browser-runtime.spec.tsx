@@ -114,7 +114,8 @@ it("defers the engine on standalone pages that can navigate into the app", () =>
 it("warms the engine on layoutless standalone pages once preferences settle", async () => {
   const preferences = Promise.withResolvers<undefined>();
   state.load.mockReturnValueOnce(preferences.promise);
-  window.history.replaceState(null, "", "/privacy-policy.html");
+  // Route matching ignores case.
+  window.history.replaceState(null, "", "/Privacy-Policy.html");
   render(() => <BrowserRuntime />);
   expect(state.engineLoad).not.toHaveBeenCalled();
   preferences.resolve(undefined);

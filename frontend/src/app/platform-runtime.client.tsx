@@ -28,7 +28,8 @@ function engineLoadTiming(
   pathname: string,
 ): "eager" | "deferred" | "preferences" | "never" {
   if (pathname === "/engine-proof") return "never";
-  if (standalonePages.has(pathname)) return "preferences";
+  // Route matching ignores case.
+  if (standalonePages.has(pathname.toLowerCase())) return "preferences";
   return pathname === "/" || pathname === "/settings" ? "eager" : "deferred";
 }
 
