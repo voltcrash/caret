@@ -67,7 +67,7 @@
     "@sentry/browser": "11.21.0",
     "@solidjs/meta": "0.29.8",
     "@tanstack/query-db-collection": "1.5.3",
-    "@tanstack/solid-db": "1.0.0-rc.1.6",
+    "@tanstack/solid-db": "1.0.0-rc.1.7",
     "@tanstack/solid-form": "1.33.6",
     "@tanstack/solid-hotkeys": "0.25.3",
     "@tanstack/solid-query": "5.108.4",
