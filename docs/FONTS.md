@@ -132,5 +132,6 @@ inline SVG wrappers; it does not redistribute modified font files. Copyright
 2026 Fonticons, Inc.; source https://fontawesome.com. Original attribution is
 retained in each source SVG, the generated module, rendered icon metadata, and
 `frontend/static/webfont-licenses/FontAwesome.txt`. Brand marks identify their
-respective services and imply no endorsement. Historical font-evidence files
-remain records of the previous webfont build.
+respective services and imply no endorsement. Historical font-evidence JSON
+inventories and summaries remain records of the previous webfont build (PNG
+captures are not committed; regenerate them with the commands above).
