@@ -28,8 +28,14 @@ function engineLoadTiming(
   pathname: string,
 ): "eager" | "deferred" | "preferences" | "never" {
   if (pathname === "/engine-proof") return "never";
-  // Route matching ignores case and trailing slashes.
-  const route = pathname.replace(/\/+$/, "").toLowerCase() || "/";
+  // Route matching decodes the path and ignores case and trailing slashes.
+  let decoded = pathname;
+  try {
+    decoded = decodeURI(pathname);
+  } catch {
+    // A malformed escape cannot match a route; keep the raw path.
+  }
+  const route = decoded.replace(/\/+$/, "").toLowerCase() || "/";
   if (standalonePages.has(route)) return "preferences";
   return route === "/" || route === "/settings" ? "eager" : "deferred";
 }

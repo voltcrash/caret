@@ -115,8 +115,8 @@ it("defers the engine on standalone pages that can navigate into the app", () =>
 it("warms the engine on layoutless standalone pages once preferences settle", async () => {
   const preferences = Promise.withResolvers<undefined>();
   state.load.mockReturnValueOnce(preferences.promise);
-  // Route matching ignores case and trailing slashes.
-  window.history.replaceState(null, "", "/Privacy-Policy.html/");
+  // Route matching decodes the path and ignores case and trailing slashes.
+  window.history.replaceState(null, "", "/Privacy-Policy%2Ehtml/");
   render(() => <BrowserRuntime />);
   expect(state.engineLoad).not.toHaveBeenCalled();
   preferences.resolve(undefined);
