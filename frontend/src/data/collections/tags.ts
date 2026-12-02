@@ -272,7 +272,7 @@ const actions = {
 export async function waitForTagsReady(): Promise<void> {
   const collection = tagsCollection();
   if (collection.status === "error") {
-    await collection.utils.refetch({ throwOnError: true });
+    await collection.reload();
   }
   await collection.stateWhenReady();
 }

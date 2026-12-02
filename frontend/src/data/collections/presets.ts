@@ -170,7 +170,7 @@ const actions = {
 export async function waitForPresetsReady(): Promise<void> {
   const collection = presetsCollection();
   if (collection.status === "error") {
-    await collection.utils.refetch({ throwOnError: true });
+    await collection.reload();
   }
   await collection.stateWhenReady();
 }
