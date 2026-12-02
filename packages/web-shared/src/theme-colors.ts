@@ -1,23 +1,18 @@
-import {
-  ColorHexValueSchema,
-  type CustomThemeColors,
-} from "@caret/schemas/configs";
-import { z } from "zod";
+import type { ColorHexValue, CustomThemeColors } from "@caret/schemas/configs";
 
-export const ThemeSchema = z.object({
-  hasCss: z.boolean().optional(),
-  bg: ColorHexValueSchema,
-  main: ColorHexValueSchema,
-  caret: ColorHexValueSchema,
-  sub: ColorHexValueSchema,
-  subAlt: ColorHexValueSchema,
-  text: ColorHexValueSchema,
-  error: ColorHexValueSchema,
-  errorExtra: ColorHexValueSchema,
-  colorfulError: ColorHexValueSchema,
-  colorfulErrorExtra: ColorHexValueSchema,
-});
-export type Theme = z.infer<typeof ThemeSchema>;
+export type Theme = {
+  hasCss?: boolean;
+  bg: ColorHexValue;
+  main: ColorHexValue;
+  caret: ColorHexValue;
+  sub: ColorHexValue;
+  subAlt: ColorHexValue;
+  text: ColorHexValue;
+  error: ColorHexValue;
+  errorExtra: ColorHexValue;
+  colorfulError: ColorHexValue;
+  colorfulErrorExtra: ColorHexValue;
+};
 export type ColorName = keyof Omit<Theme, "hasCss">;
 
 export const azureTheme: Theme = {
