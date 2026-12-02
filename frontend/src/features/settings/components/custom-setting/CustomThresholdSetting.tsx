@@ -35,12 +35,15 @@ export function CustomThresholdSetting<M extends ThresholdModeKey>(
 ): JSXElement {
   const savedIndicator = useSavedIndicator();
 
+  const makeValues = (): Record<ThresholdValueKey, number> =>
+    ({
+      [props.valueKey]: getConfig[props.valueKey],
+    }) as Record<ThresholdValueKey, number>;
+
   const form = createForm(() => ({
-    defaultValues: {
-      value: getConfig[props.valueKey],
-    },
+    defaultValues: makeValues(),
     onSubmit: ({ value }) => {
-      const next = value.value;
+      const next = value[props.valueKey];
       if (next === getConfig[props.valueKey]) return;
       if (getConfig[props.modeKey] === "off") {
         setConfig(props.modeKey, props.enableMode);
@@ -57,7 +60,7 @@ export function CustomThresholdSetting<M extends ThresholdModeKey>(
     <SearchableSetting
       key={props.settingKey}
       resetKeys={[props.valueKey, props.modeKey]}
-      onReset={() => form.reset({ value: getConfig[props.valueKey] })}
+      onReset={() => form.reset(makeValues())}
       title={title()}
       fa={configMetadata[props.modeKey].fa}
       description={configMetadata[props.modeKey].description}
@@ -71,7 +74,7 @@ export function CustomThresholdSetting<M extends ThresholdModeKey>(
             }}
           >
             <form.Field
-              name="value"
+              name={props.valueKey}
               validators={{
                 onChange: fromSchema(props.schema),
               }}
