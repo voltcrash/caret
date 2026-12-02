@@ -238,6 +238,9 @@ function Mode2(): JSXElement {
   createEffectOn(
     () => getConfig.mode,
     (mode, previousMode) => {
+      // Applying settings can change the mode temporarily within a batch.
+      if (mode === previousMode) return;
+
       const wrapperEl = wrapperElement();
       const el = getElements();
       if (!wrapperEl || !el) return;
