@@ -78,11 +78,12 @@ it("mounts without waiting for preferences and releases integrations before remo
 });
 
 it("loads the engine at once on typing and settings routes", () => {
-  for (const path of ["/", "/settings"]) {
+  // Route matching ignores case and trailing slashes.
+  for (const path of ["/", "/settings", "/Settings/"]) {
     window.history.replaceState(null, "", path);
     render(() => <BrowserRuntime />).unmount();
   }
-  expect(state.engineLoad).toHaveBeenCalledTimes(2);
+  expect(state.engineLoad).toHaveBeenCalledTimes(3);
 });
 
 it("defers the engine on other routes until startup finishes", () => {
@@ -114,8 +115,8 @@ it("defers the engine on standalone pages that can navigate into the app", () =>
 it("warms the engine on layoutless standalone pages once preferences settle", async () => {
   const preferences = Promise.withResolvers<undefined>();
   state.load.mockReturnValueOnce(preferences.promise);
-  // Route matching ignores case.
-  window.history.replaceState(null, "", "/Privacy-Policy.html");
+  // Route matching ignores case and trailing slashes.
+  window.history.replaceState(null, "", "/Privacy-Policy.html/");
   render(() => <BrowserRuntime />);
   expect(state.engineLoad).not.toHaveBeenCalled();
   preferences.resolve(undefined);
