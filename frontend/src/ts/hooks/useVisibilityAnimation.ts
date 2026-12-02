@@ -9,7 +9,7 @@ import {
 import { updateClassNames } from "../utils/cn";
 import { applyReducedMotion } from "../utils/misc";
 
-export type VisibilityAnimationOptions = {
+type VisibilityAnimationOptions = {
   duration?: number;
   delay?: number;
   easing?: string;
