@@ -64,6 +64,8 @@ export function deferSessionInvalidation(user: SessionIdentity): boolean {
 
 async function withOwnedInvalidation<T>(action: () => Promise<T>): Promise<T> {
   const state = sessionServiceState();
+  // A replay must not reach the router of an app mounted after this one.
+  const { signal } = captureApplication();
   state.invalidating++;
   try {
     return await action();
@@ -74,7 +76,9 @@ async function withOwnedInvalidation<T>(action: () => Promise<T>): Promise<T> {
         state.skipped !== undefined && state.skipped !== state.covered;
       state.skipped = undefined;
       state.covered = undefined;
-      if (missed) void invalidateRouter().catch(() => undefined);
+      if (missed && !signal.aborted) {
+        void invalidateRouter().catch(() => undefined);
+      }
     }
   }
 }
