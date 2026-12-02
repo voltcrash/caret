@@ -11,16 +11,21 @@ export function saveNextTypingPreview(
   engineHash: string,
 ): void {
   // Never leave a consumed preview behind if preparation fails or is unsupported.
-  saveTypingPreview(config, 0, key, [], engineHash);
+  const clear = (): void => {
+    saveTypingPreview(config, 0, key, [], engineHash);
+  };
   if (!["time", "words"].includes(config.mode) || config.funbox.length !== 0) {
+    clear();
     return;
   }
   const seed = crypto.getRandomValues(new Uint32Array(1))[0] ?? 0;
-  saveTypingPreview(
-    config,
-    seed,
-    key,
-    content.preview(seed).map(decodeText),
-    engineHash,
-  );
+  let words: string[];
+  try {
+    words = content.preview(seed).map(decodeText);
+  } catch (error) {
+    clear();
+    throw error;
+  }
+  // One cookie write: the replacement overwrites the consumed preview.
+  if (!saveTypingPreview(config, seed, key, words, engineHash)) clear();
 }

@@ -77,3 +77,30 @@ it("keeps the longest whole-word prefix that fits the encoded cookie", () => {
     ).length,
   ).toBeGreaterThan(3800);
 });
+
+it("writes the next preview cookie once", () => {
+  const descriptor = Object.getOwnPropertyDescriptor(
+    Document.prototype,
+    "cookie",
+  );
+  if (descriptor?.set === undefined || descriptor.get === undefined) {
+    throw new Error("cookie accessor unavailable");
+  }
+  const { get, set } = descriptor;
+  const writes: string[] = [];
+  Object.defineProperty(document, "cookie", {
+    configurable: true,
+    get: () => get.call(document) as string,
+    set: (value: string) => {
+      writes.push(value);
+      set.call(document, value);
+    },
+  });
+  try {
+    saveNextTypingPreview(config, content, key, engineHash);
+  } finally {
+    Reflect.deleteProperty(document, "cookie");
+  }
+  expect(writes).toHaveLength(1);
+  expect(readTypingPreview(document.cookie)).toMatchObject({ seed: 7 });
+});
