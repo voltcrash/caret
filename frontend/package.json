@@ -113,7 +113,7 @@
     "caniuse-lite": "1.0.30001829",
     "eslint-plugin-compat": "7.0.2",
     "eslint-plugin-solid": "0.20.1",
-    "miniflare": "5.20261019.2-beta",
+    "miniflare": "5.20261129.0-beta",
     "playwright": "catalog:",
     "seroval": "1.8.3",
     "solid-js": "1.9.20",

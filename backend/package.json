@@ -62,7 +62,7 @@
     "@types/qs": "6.15.1",
     "@vitest/coverage-v8": "catalog:",
     "drizzle-kit": "0.31.11",
-    "miniflare": "5.20261019.2-beta",
+    "miniflare": "5.20261129.0-beta",
     "typescript": "7.0.2",
     "vite-plus": "catalog:",
     "vitest": "catalog:"
