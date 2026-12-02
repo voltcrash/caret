@@ -44,30 +44,23 @@ if (
   }
 }
 
+const harnessBuildArgs = [
+  "build",
+  "--locked",
+  "-p",
+  "caret-tui",
+  "--bin",
+  "caret",
+  "--example",
+  "terminal-harness",
+];
+
 const tasks: Record<string, string[]> = {
   dev: ["run", "--locked", "-p", "caret-tui", "--", ...args],
   build: ["build", "--locked", "--release", "-p", "caret-tui", ...args],
   test: ["test", "--locked", "-p", "caret-tui", ...args],
-  pty: [
-    "build",
-    "--locked",
-    "-p",
-    "caret-tui",
-    "--bin",
-    "caret",
-    "--example",
-    "terminal-harness",
-  ],
-  emulator: [
-    "build",
-    "--locked",
-    "-p",
-    "caret-tui",
-    "--bin",
-    "caret",
-    "--example",
-    "terminal-harness",
-  ],
+  pty: harnessBuildArgs,
+  emulator: harnessBuildArgs,
 };
 if (command === undefined || tasks[command] === undefined) {
   throw new Error(
