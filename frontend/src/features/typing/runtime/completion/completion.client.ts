@@ -71,7 +71,7 @@ export function createCompletion(
 ): {
   build: (lease: { isCurrent: () => boolean }) => Promise<void>;
   present: (
-    lease: { isCurrent: () => boolean },
+    lease: { isCurrent: () => boolean; signal: AbortSignal },
     onReady?: () => void,
   ) => Promise<void>;
   saved: () => Promise<void>;
@@ -343,7 +343,7 @@ export function createCompletion(
   return {
     build,
     present: async (
-      lease: { isCurrent: () => boolean },
+      lease: { isCurrent: () => boolean; signal: AbortSignal },
       onReady?: () => void,
     ): Promise<void> => {
       if (presentation === undefined) throw new Error("Result is not built");
