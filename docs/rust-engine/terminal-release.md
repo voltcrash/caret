@@ -7,7 +7,7 @@ tag. Website production authorization/workflow remains separate.
 `terminal-release.yml` runs when native/core/build inputs change. It does not run
 for unrelated website edits. Pull requests run one Linux x64 job; main pushes,
 tags and manual runs build/test/smoke all four native candidates plus
-corresponding source. Each job uses pinned Rust 1.99.1, the lockfile, vp tasks
+corresponding source. Each job uses pinned Rust 1.100.1, the lockfile, vp tasks
 and a native runner. Core fixtures, Clippy and terminal tests run before release
 compilation. Every native job also tests the debug lifecycle in a real PTY, and
 outside pull requests the extracted release binary too. The Linux x64 job also
