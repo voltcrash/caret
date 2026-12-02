@@ -114,8 +114,10 @@ it("builds its search index only once a search starts", () => {
   ));
   expect(keywords).not.toHaveBeenCalled();
   setSettingsSearch("beta");
-  expect(keywords).toHaveBeenCalled();
+  expect(keywords).toHaveBeenCalledOnce();
   expect(container.firstElementChild?.classList.contains("hidden")).toBe(false);
   setSettingsSearch("zzzz");
   expect(container.firstElementChild?.classList.contains("hidden")).toBe(true);
+  // Editing an active query rescores the existing index.
+  expect(keywords).toHaveBeenCalledOnce();
 });

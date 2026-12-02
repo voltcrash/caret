@@ -13,8 +13,10 @@ import { SettingsSection } from "./sections-state";
 // settings/sections that hide themselves when they don't match
 export const [getSettingsSearch, setSettingsSearch] = createAppSignal("");
 
-export const isSettingsSearchActive = (): boolean =>
-  getSettingsSearch().trim() !== "";
+// Memoized so rows depending on it rerun only when a search starts or ends.
+export const isSettingsSearchActive = createAppMemo(
+  () => getSettingsSearch().trim() !== "",
+);
 
 type Searchable = {
   // Undefined while no search is active.
