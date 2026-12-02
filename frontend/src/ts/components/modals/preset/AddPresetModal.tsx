@@ -13,7 +13,7 @@ import {
   showSuccessNotification,
 } from "../../../states/notifications";
 import { normalizeName } from "../../../utils/strings";
-import { AnimatedModal } from "../../common/AnimatedModal";
+import { AnimatedModal } from "../../common/animated-modal/AnimatedModal";
 import { Checkbox } from "../../ui/form/Checkbox";
 import { InputField } from "../../ui/form/InputField";
 import { SubmitButton } from "../../ui/form/SubmitButton";

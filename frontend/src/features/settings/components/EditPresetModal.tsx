@@ -3,7 +3,7 @@ import { PresetNameSchema, PresetType } from "@caret/schemas/presets";
 import { createForm } from "@tanstack/solid-form";
 import { createSignal, JSXElement, Show } from "solid-js";
 
-import { AnimatedModal } from "#shared/components/common/AnimatedModal.tsx";
+import { AnimatedModal } from "#shared/components/common/animated-modal/AnimatedModal.tsx";
 import { FullOrPartial } from "#shared/components/modals/preset/FullOrPartial.tsx";
 import {
   getActiveSettingGroups,

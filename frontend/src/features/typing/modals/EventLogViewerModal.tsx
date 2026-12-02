@@ -3,7 +3,7 @@ import type { EventLog } from "@caret/typing-engine/text";
 import { JSXElement, Show, createSignal, onCleanup } from "solid-js";
 
 import { getLastEventLog } from "#features/typing/state/event-log.ts";
-import { AnimatedModal } from "#shared/components/common/AnimatedModal.tsx";
+import { AnimatedModal } from "#shared/components/common/animated-modal/AnimatedModal.tsx";
 import { Button } from "#shared/components/common/Button.tsx";
 import { getInspection } from "#shared/engine/analysis.client.ts";
 import { getBrowserAudit } from "#shared/engine/audit.client.ts";

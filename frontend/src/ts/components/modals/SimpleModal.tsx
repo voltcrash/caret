@@ -26,7 +26,7 @@ import {
 } from "../../states/simple-modal";
 import { cn } from "../../utils/cn";
 import { getZodType, unwrapSchema } from "../../utils/zod";
-import { AnimatedModal } from "../common/AnimatedModal";
+import { AnimatedModal } from "../common/animated-modal/AnimatedModal";
 import { TextContent } from "../common/TextContent";
 import { Checkbox } from "../ui/form/Checkbox";
 import { InputField } from "../ui/form/InputField";

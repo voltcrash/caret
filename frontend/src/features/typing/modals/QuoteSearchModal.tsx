@@ -12,7 +12,7 @@ import {
 import { z } from "zod";
 
 import { setSelectedQuoteId } from "#features/typing/state/quote-selection.ts";
-import { AnimatedModal } from "#shared/components/common/AnimatedModal.tsx";
+import { AnimatedModal } from "#shared/components/common/animated-modal/AnimatedModal.tsx";
 import { Button } from "#shared/components/common/Button.tsx";
 import { HighlightedText } from "#shared/components/common/HighlightedText.tsx";
 import { InputField } from "#shared/components/ui/form/InputField.tsx";

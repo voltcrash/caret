@@ -2,7 +2,7 @@ import { QuoteReportReason } from "@caret/schemas/quotes";
 import { createForm } from "@tanstack/solid-form";
 import { JSXElement, createSignal } from "solid-js";
 
-import { AnimatedModal } from "#shared/components/common/AnimatedModal.tsx";
+import { AnimatedModal } from "#shared/components/common/animated-modal/AnimatedModal.tsx";
 import { Separator } from "#shared/components/common/Separator.tsx";
 import { Captcha } from "#shared/components/ui/form/Captcha.tsx";
 import { LabeledField } from "#shared/components/ui/form/LabeledField.tsx";

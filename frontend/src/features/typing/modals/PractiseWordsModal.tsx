@@ -1,6 +1,6 @@
 import { For, JSXElement, ParentProps, createSignal } from "solid-js";
 
-import { AnimatedModal } from "#shared/components/common/AnimatedModal.tsx";
+import { AnimatedModal } from "#shared/components/common/animated-modal/AnimatedModal.tsx";
 import { Button } from "#shared/components/common/Button.tsx";
 import { Fa, FaProps } from "#shared/components/common/Fa.tsx";
 import { hideModalAndClearChain } from "#shared/states/modals.ts";

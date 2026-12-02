@@ -7,7 +7,7 @@ import type { SavedResult } from "#shared/constants/default-snapshot.ts";
 
 import { trackResultSave } from "#app/update-safety.ts";
 import { getAuthenticatedUser } from "#shared/auth-client.ts";
-import { AnimatedModal } from "#shared/components/common/AnimatedModal.tsx";
+import { AnimatedModal } from "#shared/components/common/animated-modal/AnimatedModal.tsx";
 import { Button } from "#shared/components/common/Button.tsx";
 import { Separator } from "#shared/components/common/Separator.tsx";
 import { getConfig } from "#shared/config/store.ts";

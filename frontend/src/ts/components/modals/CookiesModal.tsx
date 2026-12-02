@@ -6,7 +6,7 @@ import { waitForTestIdle } from "#app/test-idle.client.ts";
 import { getAcceptedCookies, setAcceptedCookies } from "../../cookies";
 import { hideModal, isModalOpen } from "../../states/modals";
 import { cn } from "../../utils/cn";
-import { AnimatedModal } from "../common/AnimatedModal";
+import { AnimatedModal } from "../common/animated-modal/AnimatedModal";
 import { Button } from "../common/Button";
 import { FadeSwitch } from "../common/FadeSwitch";
 import { H3 } from "../common/Headers";

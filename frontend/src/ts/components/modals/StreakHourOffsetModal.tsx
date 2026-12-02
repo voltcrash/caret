@@ -11,7 +11,7 @@ import {
   showNoticeNotification,
   showSuccessNotification,
 } from "../../states/notifications";
-import { AnimatedModal } from "../common/AnimatedModal";
+import { AnimatedModal } from "../common/animated-modal/AnimatedModal";
 import { Button } from "../common/Button";
 import { InputField } from "../ui/form/InputField";
 import { SubmitButton } from "../ui/form/SubmitButton";

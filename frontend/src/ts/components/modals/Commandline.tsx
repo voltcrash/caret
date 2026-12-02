@@ -26,7 +26,7 @@ import { isAuthenticated } from "../../states/core";
 import { isModalOpen } from "../../states/modals";
 import { cn } from "../../utils/cn";
 import { isCoarsePointer } from "../../utils/pointer";
-import { AnimatedModal } from "../common/AnimatedModal";
+import { AnimatedModal } from "../common/animated-modal/AnimatedModal";
 import { Fa, type FaProps } from "../common/Fa";
 
 function CommandIcon(props: { command: CommandlineSuggestion }): JSXElement {

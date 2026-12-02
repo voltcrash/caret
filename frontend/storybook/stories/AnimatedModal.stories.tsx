@@ -1,6 +1,6 @@
 import preview from "#.storybook/preview";
 
-import { AnimatedModal } from "../../src/ts/components/common/AnimatedModal";
+import { AnimatedModal } from "../../src/ts/components/common/animated-modal/AnimatedModal";
 import { ModalId, showModal } from "../../src/ts/states/modals";
 
 function ModalTrigger(props: { modalId: ModalId; label: string }) {

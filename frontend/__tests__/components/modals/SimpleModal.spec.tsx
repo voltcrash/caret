@@ -4,9 +4,12 @@ import { cleanup, fireEvent, render, waitFor } from "@solidjs/testing-library";
 import { afterEach, expect, it, vi } from "vite-plus/test";
 import { z } from "zod";
 
-vi.mock("../../../src/ts/components/common/AnimatedModal", () => ({
-  AnimatedModal: (props: ParentProps) => <div>{props.children}</div>,
-}));
+vi.mock(
+  "../../../src/ts/components/common/animated-modal/AnimatedModal",
+  () => ({
+    AnimatedModal: (props: ParentProps) => <div>{props.children}</div>,
+  }),
+);
 vi.mock("../../../src/ts/states/modals", () => ({
   showModal: vi.fn(),
   hideModal: vi.fn(),

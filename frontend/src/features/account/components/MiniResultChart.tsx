@@ -3,7 +3,7 @@ import { get as getTypingSpeedUnit } from "@caret/web-shared/typing-speed-units"
 import { useQuery } from "@tanstack/solid-query";
 import { createMemo, JSXElement } from "solid-js";
 
-import { AnimatedModal } from "#shared/components/common/AnimatedModal.tsx";
+import { AnimatedModal } from "#shared/components/common/animated-modal/AnimatedModal.tsx";
 import AsyncContent from "#shared/components/common/AsyncContent.tsx";
 import { ChartJs } from "#shared/components/common/ChartJs.tsx";
 import { getConfig } from "#shared/config/store.ts";

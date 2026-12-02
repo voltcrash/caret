@@ -6,7 +6,7 @@ import type { FaSolidIcon } from "#shared/types/font-awesome.d.ts";
 
 import { createAppSignal } from "#app/state.ts";
 import { getInputElement } from "#features/typing/input/input-element.ts";
-import { AnimatedModal } from "#shared/components/common/AnimatedModal.tsx";
+import { AnimatedModal } from "#shared/components/common/animated-modal/AnimatedModal.tsx";
 import { Button } from "#shared/components/common/Button.tsx";
 import { addXp } from "#shared/db.ts";
 import { hideModal, showModal } from "#shared/states/modals.ts";

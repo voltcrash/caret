@@ -14,7 +14,7 @@ import {
   vi,
 } from "vite-plus/test";
 
-import { AnimatedModal } from "../../../src/ts/components/common/AnimatedModal";
+import { AnimatedModal } from "../../../src/ts/components/common/animated-modal/AnimatedModal";
 import {
   hideModal,
   hideModalAndClearChain,

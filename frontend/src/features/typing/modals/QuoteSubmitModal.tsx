@@ -3,7 +3,7 @@ import { QuoteTextSchema } from "@caret/schemas/quotes";
 import { createForm } from "@tanstack/solid-form";
 import { JSXElement } from "solid-js";
 
-import { AnimatedModal } from "#shared/components/common/AnimatedModal.tsx";
+import { AnimatedModal } from "#shared/components/common/animated-modal/AnimatedModal.tsx";
 import { Captcha } from "#shared/components/ui/form/Captcha.tsx";
 import { InputField } from "#shared/components/ui/form/InputField.tsx";
 import { LabeledField } from "#shared/components/ui/form/LabeledField.tsx";

@@ -4,7 +4,7 @@ import {
 } from "@caret/schemas/users";
 import { createForm } from "@tanstack/solid-form";
 
-import { AnimatedModal } from "#shared/components/common/AnimatedModal.tsx";
+import { AnimatedModal } from "#shared/components/common/animated-modal/AnimatedModal.tsx";
 import { Captcha } from "#shared/components/ui/form/Captcha.tsx";
 import { LabeledField } from "#shared/components/ui/form/LabeledField.tsx";
 import { SubmitButton } from "#shared/components/ui/form/SubmitButton.tsx";

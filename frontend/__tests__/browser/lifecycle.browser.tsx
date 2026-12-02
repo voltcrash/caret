@@ -6,7 +6,7 @@ import { page, userEvent } from "vite-plus/test/browser";
 import "../../src/app/app.css";
 import { useWordsInputScroll } from "../../src/features/typing/components/hooks/useWordsInputScroll";
 import { centerWordsInputEvent } from "../../src/features/typing/state/words-layout";
-import { AnimatedModal } from "../../src/ts/components/common/AnimatedModal";
+import { AnimatedModal } from "../../src/ts/components/common/animated-modal/AnimatedModal";
 import { useInputListener } from "../../src/ts/hooks/useInputListener";
 import {
   hideModal,
