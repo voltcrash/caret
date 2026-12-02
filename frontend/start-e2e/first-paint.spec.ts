@@ -61,8 +61,10 @@ test("first visit keeps its first painted words when the engine becomes ready", 
       .locator("[data-initial-words] .word")
       .allTextContents();
     expect(initial.length).toBeGreaterThan(20);
+    const initialConfig = page.locator('[data-ui-element="initialTestConfig"]');
+    await expect(initialConfig).toBeVisible();
     await expect(
-      page.locator('[data-ui-element="initialTestConfig"]'),
+      initialConfig.getByRole("button", { name: "Custom test duration" }),
     ).toBeVisible();
     await expect(
       page.locator("[data-initial-words] .word").first(),
@@ -76,6 +78,10 @@ test("first visit keeps its first painted words when the engine becomes ready", 
     });
     pending.resolve(undefined);
     await expect(page.locator("#words .word").first()).toBeVisible();
+    const testConfig = page.locator('[data-ui-element="testConfig"]');
+    await expect(
+      testConfig.getByRole("button", { name: "Custom test duration" }),
+    ).toBeVisible();
     const actualBox = await page.locator("#words .word").first().boundingBox();
     expect(actualBox?.y).toBeCloseTo(initialBox?.y ?? 0, 0);
     expect(actualBox?.height).toBeCloseTo(initialBox?.height ?? 0, 0);
