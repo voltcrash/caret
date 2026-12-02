@@ -122,8 +122,18 @@ export async function validateSubmission(
   }
 
   // Retained queues may retry results saved under legacy hashes; match those
-  // too, before progression. The client hash passed the check above.
-  if (await ResultDAL.hasSubmissionHash(uid, [...storedHashes, resulthash])) {
+  // too, before progression. The client hash passed the check above. Hashes
+  // the duplicate acknowledgement already looked up need no second query.
+  const uncheckedHashes =
+    checkedHashes === undefined
+      ? [...storedHashes, resulthash]
+      : checkedHashes.includes(resulthash)
+        ? []
+        : [resulthash];
+  if (
+    uncheckedHashes.length > 0 &&
+    (await ResultDAL.hasSubmissionHash(uid, uncheckedHashes))
+  ) {
     const status = ResultStatusCodes.DUPLICATE_RESULT;
     throw new ApiError(status.code, "Duplicate result");
   }

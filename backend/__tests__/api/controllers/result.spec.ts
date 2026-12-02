@@ -956,6 +956,30 @@ describe("result controller test", () => {
       //THEN
       expect(resultAddMock).toHaveBeenCalled();
     });
+    it("should not re-query hashes the duplicate acknowledgement checked", async () => {
+      //GIVEN
+      await setResultsConfig({ objectHashCheckEnabled: true });
+      const getBySubmissionHashMock = vi
+        .spyOn(ResultDal, "getBySubmissionHash")
+        .mockResolvedValue(undefined);
+      const { hash: _hash, ...result } = buildCompletedEvent();
+
+      //WHEN
+      await mockApp
+        .post("/results")
+        .set("Authorization", `Bearer ${uid}`)
+        .send({
+          result: { ...result, hash: objectHash(result) },
+          acknowledgeDuplicate: true,
+        })
+        .expect(200);
+
+      //THEN
+      expect(getBySubmissionHashMock).toHaveBeenCalledOnce();
+      expect(hasSubmissionHashMock).not.toHaveBeenCalled();
+      expect(resultAddMock).toHaveBeenCalled();
+      getBySubmissionHashMock.mockRestore();
+    });
     it("should fail with duplicate submission", async () => {
       //GIVEN
       hasSubmissionHashMock.mockResolvedValue(true);
