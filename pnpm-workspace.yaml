@@ -46,7 +46,7 @@ engineStrict: true
 saveExact: true
 savePrefix: ""
 catalog:
-  playwright: 1.65.1
+  playwright: 1.65.2
   vite: npm:@voidzero-dev/vite-plus-core@8.3.8001
   vitest: 5.1.1
   vite-plus: 1.8.0
@@ -59,10 +59,11 @@ peerDependencyRules:
   allowedVersions:
     vite: "*"
     vitest: "*"
+# Deliberate upgrades newer than pnpm's minimum release age; drop once they age out.
 minimumReleaseAgeExclude:
-  # Storybook 11.0.1 and its first stable Solid adapter; drop once past the age gate.
   - storybook-solidjs-vite@11.0.1
   - "@storybook/addon-a11y@11.0.1"
   - "@storybook/addon-docs@11.0.1"
   - storybook@11.0.1
+  - playwright-core@1.65.2
 patchedDependencies:
