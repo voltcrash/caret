@@ -32,10 +32,10 @@ async function dispatchAuthRequest(
     request.headers.get("authorization")?.startsWith("Bearer ") === true &&
     !request.headers.has("cookie");
   // Unrelated cookies (e.g. the typing preview) carry no session to look up.
+  // Better Auth's bearer plugin matches its scheme case-insensitively.
   const hasSessionCredentials =
     typeof getSessionCookie(request.headers, { cookiePrefix: "caret" }) ===
-      "string" ||
-    request.headers.get("authorization")?.startsWith("Bearer ") === true;
+      "string" || /^bearer /i.test(request.headers.get("authorization") ?? "");
   // Use Better Auth's bearer/cookie validation, with no cached identity or refresh.
   // Dashboard JWTs are independently authenticated by the dashboard plugin.
   const session =
