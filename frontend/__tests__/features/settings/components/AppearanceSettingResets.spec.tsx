@@ -270,3 +270,33 @@ it("re-observes preview grids against a page scroller published after mount", as
     vi.unstubAllGlobals();
   }
 });
+
+it("stops observing a preview grid once a local font hides it", async () => {
+  const observers = stubIntersectionObserver();
+  await FileStorage.storeFile(
+    "LocalFontFamilyFile",
+    "data:font/woff2;base64,local",
+  );
+  try {
+    const view = render(() => <FontFamily />);
+    const remove = await view.findByRole("button", {
+      name: "remove local font",
+    });
+    // The grid shown before the local font loaded is released.
+    expect(observers.every((observer) => observer.targets.length === 0)).toBe(
+      true,
+    );
+    fireEvent.click(remove);
+    await waitFor(() =>
+      expect(observers.at(-1)?.targets.length).toBeGreaterThan(0),
+    );
+    expect(
+      observers.at(-1)?.targets.every((target) => target.isConnected),
+    ).toBe(true);
+    expect(
+      observers.slice(0, -1).every((observer) => observer.targets.length === 0),
+    ).toBe(true);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});

@@ -1,5 +1,5 @@
 import { cleanup, render } from "@solidjs/testing-library";
-import { createSignal } from "solid-js";
+import { createSignal, JSXElement, onCleanup } from "solid-js";
 import { afterEach, expect, it } from "vite-plus/test";
 
 import "../../../__harness__/mock-static";
@@ -64,4 +64,44 @@ it("skips slots while disabled and builds them once enabled", () => {
   setDisabled(false);
   expect(counts).toEqual({ inputs: 1, wide: 1 });
   expect(view.container.querySelector("[data-slot=disabled]")).toBeNull();
+});
+
+it("swaps a changed slot and disposes the old one, also across disabling", () => {
+  const disposed: string[] = [];
+  const slot = (name: string): JSXElement => {
+    onCleanup(() => disposed.push(name));
+    return <span data-slot={name}>{name}</span>;
+  };
+  const [wide, setWide] = createSignal<string | undefined>("a");
+  const [disabled, setDisabled] = createSignal(false);
+  const view = render(() => (
+    <Setting
+      title="Slots"
+      fa={{ icon: "fa-cog" }}
+      showDeepLink={false}
+      description=""
+      fullWidthInputs={(() => {
+        const name = wide();
+        return name === undefined ? undefined : slot(name);
+      })()}
+      disabled={disabled()}
+      disabledDescription={<span data-slot="disabled">off</span>}
+    />
+  ));
+  const shown = (): (string | null)[] =>
+    [...view.container.querySelectorAll("[data-slot]")].map((node) =>
+      node.getAttribute("data-slot"),
+    );
+  expect(shown()).toEqual(["a"]);
+  setWide("b");
+  expect(shown()).toEqual(["b"]);
+  expect(disposed).toEqual(["a"]);
+  setDisabled(true);
+  expect(shown()).toEqual(["disabled"]);
+  expect(disposed).toEqual(["a", "b"]);
+  setDisabled(false);
+  expect(shown()).toEqual(["b"]);
+  setWide(undefined);
+  expect(shown()).toEqual([]);
+  expect(disposed).toEqual(["a", "b", "b"]);
 });
