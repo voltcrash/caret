@@ -300,6 +300,7 @@ test("returning guests can compare recent scores for the selected test", async (
   await page.keyboard.type(words.join(" "), { delay: 80 });
   await expect(page.locator("#result .loginTip")).toBeVisible();
   const speed = await page.locator("#result .wpm .bottom").innerText();
+  await expect(page.getByText("Recent guest scores · 10 words")).toBeHidden();
   await page.reload();
   const summary = page.getByText("Recent guest scores · 10 words");
   await summary.focus();
