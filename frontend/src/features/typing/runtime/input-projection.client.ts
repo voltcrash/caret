@@ -45,6 +45,12 @@ export function useEngineInputProjection(): void {
   const owner = getBrowserEngine();
   let automatic: ReturnType<typeof setTimeout> | undefined;
   let activeSource: string | undefined;
+  let releaseAwaitingLoader: (() => void) | undefined;
+  const clearAwaitingLoader = (): void => {
+    releaseAwaitingLoader?.();
+    releaseAwaitingLoader = undefined;
+  };
+  onCleanup(clearAwaitingLoader);
   const [request, setRequest] = createSignal<ContentRequest>();
   createEffect(() => {
     const source = request();
@@ -60,6 +66,9 @@ export function useEngineInputProjection(): void {
       .supplyActive(source)
       .catch((error: unknown) => {
         if (!lease.isCurrent() || !route.isCurrent()) return;
+        if (activeSource === key) {
+          clearAwaitingLoader();
+        }
         if (error instanceof DOMException && error.name === "AbortError") {
           return;
         }
@@ -83,12 +92,6 @@ export function useEngineInputProjection(): void {
         activeSource = undefined;
       });
   });
-  let releaseAwaitingLoader: (() => void) | undefined;
-  const clearAwaitingLoader = (): void => {
-    releaseAwaitingLoader?.();
-    releaseAwaitingLoader = undefined;
-  };
-  onCleanup(clearAwaitingLoader);
   onCleanup(
     session.subscribe((update, command, events) =>
       batch(() => {
