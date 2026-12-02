@@ -18,6 +18,11 @@ import { themeColor } from "../app/site-identity";
 import { AppError } from "../components/app-error";
 import { NotFoundPage } from "../features/not-found/page";
 
+// Pages with the standalone header, which shows Lexend text at every width.
+const standalonePages = new Set<string>([
+  "/oauth-callback.html",
+  "/privacy-policy.html",
+]);
 const socialImage = `${publicEnv.origin}/images/og/caret.png`;
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
@@ -110,7 +115,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           fetchPriority: "low" as const,
           // The app logo shows Lexend text only from the `sm` breakpoint;
           // standalone pages show it at every width.
-          ...(matches.some((match) => match.routeId.endsWith(".html"))
+          ...(matches.some((match) => standalonePages.has(match.routeId))
             ? {}
             : { media: "(min-width: 721px)" }),
         },
