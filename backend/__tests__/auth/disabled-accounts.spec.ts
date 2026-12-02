@@ -88,6 +88,20 @@ function headers(
     : { authorization: `Bearer ${identity.token}` };
 }
 
+it("rejects disabled sessions when a duplicate session cookie is empty", async () => {
+  const identity = await fixture();
+  await setDisabled(identity.userId, true);
+  // Better Auth reads the first duplicate; the precheck must not skip it.
+  const response = await unitApi.request(`${origin}/api/auth/get-session`, {
+    headers: {
+      cookie: `${identity.cookie}; __Secure-caret.session_token=`,
+      origin,
+    },
+  });
+  expect(response.status).toBe(403);
+  expect(await response.json()).toMatchObject({ message: "Account disabled" });
+});
+
 it.each([
   ["cookie", "/update-user"],
   ["bearer", "/update-user"],

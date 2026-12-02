@@ -15,6 +15,7 @@ import { requireApplication } from "../../../src/app/application";
 import { refreshSession, signOut } from "../../../src/ts/auth-client";
 import {
   bindSessionRouterInvalidator,
+  deferSessionInvalidation,
   signOutSession,
 } from "../../../src/ts/session/service.client";
 import { sessionKey } from "../../../src/ts/session/session";
@@ -133,4 +134,63 @@ it("completes a guest-to-user refresh even when the actor switches before query 
   });
   await expect(refreshSession()).resolves.toEqual(user);
   expect(getAuthenticatedUser()).toEqual(user);
+});
+
+it("leaves routes to a session mutation that loads the observed actor", async () => {
+  const invalidate = vi.fn(async () => {
+    // AuthRuntime observes the same change the mutation just wrote.
+    expect(deferSessionInvalidation(getAuthenticatedUser())).toBe(true);
+  });
+  const release = bindSessionRouterInvalidator(invalidate);
+  sessionRequest.mockResolvedValue({ user, signUpEnabled: false });
+  try {
+    await refreshSession();
+    await signOut();
+    await Promise.resolve();
+    expect(invalidate).toHaveBeenCalledTimes(2);
+    expect(deferSessionInvalidation(null)).toBe(false);
+  } finally {
+    release();
+  }
+});
+
+it("replays an invalidation a sign-out skipped before it could reload routes", async () => {
+  const invalidate = vi.fn(async () => undefined);
+  const release = bindSessionRouterInvalidator(invalidate);
+  const request = Promise.withResolvers<unknown>();
+  signOutRequest.mockReturnValue(request.promise);
+  try {
+    const pending = signOut();
+    // A focus refetch sees the revoked session while sign-out is in flight.
+    expect(deferSessionInvalidation(null)).toBe(true);
+    setUserState(null);
+    request.resolve({ data: { success: true }, error: null });
+    await pending.catch(() => undefined);
+    await vi.waitFor(() => expect(invalidate).toHaveBeenCalledOnce());
+  } finally {
+    release();
+  }
+});
+
+it("replays a skipped invalidation when the sign-out's own invalidation fails", async () => {
+  const invalidate = vi
+    .fn<() => Promise<unknown>>()
+    .mockImplementationOnce(async () => {
+      expect(deferSessionInvalidation(null)).toBe(true);
+      throw new Error("loader failed");
+    })
+    .mockResolvedValue(undefined);
+  const release = bindSessionRouterInvalidator(invalidate);
+  try {
+    await signOut().catch(() => undefined);
+    await vi.waitFor(() => expect(invalidate).toHaveBeenCalledTimes(2));
+  } finally {
+    release();
+  }
+});
+
+it("releases invalidation ownership when sign-out fails", async () => {
+  signOutRequest.mockRejectedValue(new Error("offline"));
+  await expect(signOut()).rejects.toThrow("offline");
+  expect(deferSessionInvalidation(null)).toBe(false);
 });

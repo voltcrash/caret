@@ -11,6 +11,7 @@ import {
 import * as TestUI from "./test/ui";
 
 import * as Misc from "#shared/utils/misc.ts";
+import { isDebugLogging } from "#shared/utils/logger.ts";
 import * as JSONData from "#shared/utils/json-data.ts";
 
 import {
@@ -177,24 +178,27 @@ export async function init(
     LazyModeState.setRemember(false);
   }
 
-  if (peekConfig().mode === "custom") {
-    console.debug("Custom text", CustomText.getData());
-  }
+  // The payload deep-copies saved custom text; build it only when logged.
+  if (isDebugLogging()) {
+    if (peekConfig().mode === "custom") {
+      console.debug("Custom text", CustomText.getData());
+    }
 
-  console.debug("Initializing test", {
-    language: {
-      ...language,
-      words: `${language.words.length} words`,
-    },
-    customText: {
-      ...CustomText.getData(),
-      text: `${CustomText.getText().length} words`,
-    },
-    mode: peekConfig().mode,
-    mode2: Misc.getMode2(peekConfig(), null),
-    funbox: peekConfig().funbox,
-    currentQuote: getCurrentQuote(),
-  });
+    console.debug("Initializing test", {
+      language: {
+        ...language,
+        words: `${language.words.length} words`,
+      },
+      customText: {
+        ...CustomText.getData(),
+        text: `${CustomText.getText().length} words`,
+      },
+      mode: peekConfig().mode,
+      mode2: Misc.getMode2(peekConfig(), null),
+      funbox: peekConfig().funbox,
+      currentQuote: getCurrentQuote(),
+    });
+  }
 
   let wordsHaveTab = false;
   let wordsHaveNewline = false;

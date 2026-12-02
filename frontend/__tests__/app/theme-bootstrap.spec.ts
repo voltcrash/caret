@@ -65,6 +65,12 @@ it("applies saved typography without waiting for browser modules", () => {
   expect(style.getPropertyValue("--startup-font-size")).toBe("3rem");
   expect(style.getPropertyValue("--font")).toContain('"Lexend Deca"');
   expect(style.getPropertyValue("--startup-keytips-display")).toBe("flex");
+  // Lexend's shell preload is desktop-only, so a Lexend typing font preloads itself.
+  const preload = document.head.querySelector<HTMLLinkElement>(
+    'link[rel="preload"][href="/webfonts/LexendDeca-Regular.woff2"]',
+  );
+  expect(preload?.media).toBe("");
+  preload?.remove();
 });
 
 it("ignores invalid or CSS-bearing appearance preferences", () => {

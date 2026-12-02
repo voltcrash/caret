@@ -100,3 +100,24 @@ it("highlights matching option labels without changing their accessible names", 
   setSettingsSearch("");
   expect(button.querySelector("mark")).toBeNull();
 });
+
+it("builds its search index only once a search starts", () => {
+  const keywords = vi.fn(() => "alpha beta");
+  const { container } = host.render(() => (
+    <SearchableSetting
+      key="lazyIndex"
+      title="lazy index"
+      description="test"
+      extraSearchKeywords={keywords()}
+      fa={{ icon: "fa-cog" }}
+    />
+  ));
+  expect(keywords).not.toHaveBeenCalled();
+  setSettingsSearch("beta");
+  expect(keywords).toHaveBeenCalledOnce();
+  expect(container.firstElementChild?.classList.contains("hidden")).toBe(false);
+  setSettingsSearch("zzzz");
+  expect(container.firstElementChild?.classList.contains("hidden")).toBe(true);
+  // Editing an active query rescores the existing index.
+  expect(keywords).toHaveBeenCalledOnce();
+});

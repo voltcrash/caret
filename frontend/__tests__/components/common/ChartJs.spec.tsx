@@ -150,3 +150,20 @@ it("ignores a font download finishing after unmount", async () => {
   await ready.promise;
   expect(chart.update).not.toHaveBeenCalled();
 });
+
+it("skips the ready redraw when fonts had already settled", async () => {
+  const fonts = Object.assign(new EventTarget(), {
+    ready: Promise.resolve(undefined),
+    status: "loaded",
+  });
+  Object.defineProperty(document, "fonts", {
+    configurable: true,
+    value: fonts,
+  });
+  const chart = mountChart();
+  await fonts.ready;
+  await Promise.resolve();
+  expect(chart.update).not.toHaveBeenCalled();
+  fonts.dispatchEvent(new Event("loadingdone"));
+  expect(chart.update).toHaveBeenCalledOnce();
+});

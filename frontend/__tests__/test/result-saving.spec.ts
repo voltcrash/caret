@@ -15,7 +15,11 @@ import {
 import { retrySavingResult } from "../../src/features/typing/runtime/result/retry";
 import { resultOutbox } from "../../src/features/typing/history/outbox.client";
 import { requireApplication } from "../../src/app/application";
-import { showConfetti } from "../../src/features/typing/runtime/result/screen";
+import {
+  showConfetti,
+  updateRetrySaving,
+} from "../../src/features/typing/runtime/result/screen";
+import * as Notifications from "../../src/ts/states/notifications";
 import { __testing } from "../../src/ts/config/testing";
 import { getDefaultSnapshot } from "../../src/ts/constants/default-snapshot";
 import * as DB from "../../src/ts/db";
@@ -320,4 +324,67 @@ it("keeps late failures historical after a newer completion", async () => {
   });
   await retrySavingResult();
   expect(resultOutbox().entries()).toEqual([]);
+});
+
+it("uploads while the retry copy persists and settles only after both", async () => {
+  const queue = resultOutbox();
+  const add = queue.add;
+  const stored = Promise.withResolvers<undefined>();
+  vi.spyOn(queue, "add").mockImplementationOnce(async (entry) => {
+    await stored.promise;
+    await add(entry);
+  });
+  const remove = vi.spyOn(queue, "remove");
+  let settled = false;
+  const saving = saveResult(result("time", "15"), false).then((response) => {
+    settled = true;
+    return response;
+  });
+  await vi.waitFor(() => expect(operationCalls).toHaveBeenCalledOnce());
+  await Promise.resolve();
+  expect(settled).toBe(false);
+  expect(remove).not.toHaveBeenCalled();
+  stored.resolve(undefined);
+  await saving;
+  expect(remove).toHaveBeenCalledOnce();
+  expect(queue.entries()).toEqual([]);
+});
+
+it("offers a retry only once the retry copy is durable", async () => {
+  const queue = resultOutbox();
+  const add = queue.add;
+  const stored = Promise.withResolvers<undefined>();
+  vi.spyOn(queue, "add").mockImplementationOnce(async (entry) => {
+    await stored.promise;
+    await add(entry);
+  });
+  mockOperation("results.add", () => fail(503, "Unavailable"));
+  const saving = saveResult(result("time", "15"), false);
+  await vi.waitFor(() => expect(operationCalls).toHaveBeenCalledOnce());
+  await Promise.resolve();
+  expect(updateRetrySaving).not.toHaveBeenCalled();
+  stored.resolve(undefined);
+  await saving;
+  expect(updateRetrySaving).toHaveBeenCalledWith(true);
+});
+
+it("does not warn about storage after the result already saved", async () => {
+  const queue = resultOutbox();
+  const stored = Promise.withResolvers<undefined>();
+  vi.spyOn(queue, "add").mockImplementationOnce(async () => {
+    await stored.promise;
+    throw new Error("quota");
+  });
+  Notifications.clearAllNotifications();
+  const saving = saveResult(result("time", "15"), false);
+  await vi.waitFor(() => expect(operationCalls).toHaveBeenCalledOnce());
+  stored.resolve(undefined);
+  await saving;
+  expect(
+    Notifications.getNotifications().map(
+      (notification) => notification.message,
+    ),
+  ).not.toContain(
+    "Browser storage unavailable: keep this tab open until the result saves.",
+  );
 });

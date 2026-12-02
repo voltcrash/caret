@@ -112,14 +112,19 @@ export function createCompletion(
       words,
       user,
     } = snapshot;
+    // Both modules download together on a cold cache.
+    const tagsModule =
+      user !== null && snapshot.account.isCurrent()
+        ? import("../../../../data/collections/tags")
+        : undefined;
+    // Awaited below; a stale build must not report its rejection as unhandled.
+    void tagsModule?.catch(() => undefined);
     const Result = await import("../result/screen");
     if (!lease.isCurrent()) return;
     once("saveState", Result.resetResultSaveState);
     const tags =
-      user !== null && snapshot.account.isCurrent()
-        ? (await import("../../../../data/collections/tags"))
-            .getActiveTags()
-            .map((tag) => tag._id)
+      tagsModule !== undefined && snapshot.account.isCurrent()
+        ? (await tagsModule).getActiveTags().map((tag) => tag._id)
         : [];
     if (!lease.isCurrent()) return;
     const completedCustomText: CompletedEventCustomText | undefined =

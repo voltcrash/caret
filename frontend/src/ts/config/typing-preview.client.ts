@@ -42,14 +42,17 @@ export function refreshTypingPreviewSettings(config: Config): void {
   );
 }
 
-/** Save an unplayed paragraph so the next document and engine show the same words. */
+/**
+ * Save an unplayed paragraph so the next document and engine show the same
+ * words. False when not even one word fits, leaving the cookie untouched.
+ */
 export function saveTypingPreview(
   config: Config,
   seed: number,
   key: string,
   words: string[],
   engineHash: string,
-): void {
+): boolean {
   // Local/custom text and adaptive/provider content must not be sent in cookies.
   if (
     !["time", "words"].includes(config.mode) ||
@@ -59,7 +62,7 @@ export function saveTypingPreview(
     writePreviewCookie(
       `${initialTypingCookie}=; Path=/; Max-Age=0; SameSite=Lax`,
     );
-    return;
+    return true;
   }
   const preview: InitialTypingSnapshot = {
     version: 2,
@@ -87,11 +90,12 @@ export function saveTypingPreview(
         high = count - 1;
       }
     }
-    if (value === "") return;
+    if (value === "") return false;
   }
   writePreviewCookie(
     `${initialTypingCookie}=${value}; Path=/; Max-Age=31536000; SameSite=Lax${location.protocol === "https:" ? "; Secure" : ""}`,
   );
+  return true;
 }
 
 function writePreviewCookie(value: string): void {

@@ -18,6 +18,7 @@ import {
 } from "../../../../src/ts/controllers/theme-controller";
 import { getFontFace, getFontFamily } from "../../../../src/ts/states/app";
 import { getBackground } from "../../../../src/ts/states/background";
+import { setPageScroller } from "../../../../src/ts/states/page-layout";
 import { getTheme } from "../../../../src/ts/states/theme";
 import { applyFontFamily } from "../../../../src/ts/ui";
 import FileStorage from "../../../../src/ts/utils/file-storage";
@@ -183,3 +184,121 @@ it("does not apply a pending color-picker edit after resetting the theme", async
 
 // Browser module exports are sealed; register spies before imports run.
 vi.mock("../../../../src/ts/config/persistence", { spy: true });
+
+function stubIntersectionObserver(): {
+  callback: IntersectionObserverCallback;
+  root: Element | Document | null | undefined;
+  targets: Element[];
+}[] {
+  const observers: {
+    callback: IntersectionObserverCallback;
+    root: Element | Document | null | undefined;
+    targets: Element[];
+  }[] = [];
+  vi.stubGlobal(
+    "IntersectionObserver",
+    class {
+      targets: Element[] = [];
+      constructor(
+        callback: IntersectionObserverCallback,
+        options?: IntersectionObserverInit,
+      ) {
+        observers.push({
+          callback,
+          root: options?.root,
+          targets: this.targets,
+        });
+      }
+      observe(target: Element): void {
+        this.targets.push(target);
+      }
+      disconnect(): void {
+        this.targets.length = 0;
+      }
+    },
+  );
+  return observers;
+}
+
+it("registers preview font faces only once the preview grid nears the viewport", async () => {
+  const observers = stubIntersectionObserver();
+  const previewStyles = (): HTMLStyleElement[] =>
+    [...document.head.querySelectorAll("style")].filter((style) =>
+      style.textContent?.includes(" Preview"),
+    );
+  try {
+    render(() => <FontFamily />);
+    await waitFor(() =>
+      expect(observers.at(-1)?.targets.length).toBeGreaterThan(0),
+    );
+    expect(previewStyles()).toHaveLength(0);
+    observers
+      .at(-1)
+      ?.callback(
+        [{ isIntersecting: true } as IntersectionObserverEntry],
+        {} as IntersectionObserver,
+      );
+    await waitFor(() => expect(previewStyles()).toHaveLength(1));
+    expect(observers.at(-1)?.targets).toHaveLength(0);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it("re-observes preview grids against a page scroller published after mount", async () => {
+  const observers = stubIntersectionObserver();
+  const scroller = document.createElement("div");
+  try {
+    setPageScroller(undefined);
+    render(() => <FontFamily />);
+    await waitFor(() =>
+      expect(observers.at(-1)?.targets.length).toBeGreaterThan(0),
+    );
+    expect(observers.at(-1)?.root).toBeNull();
+    setPageScroller(scroller);
+    await waitFor(() => expect(observers.at(-1)?.root).toBe(scroller));
+    expect(observers.at(-1)?.targets.length).toBeGreaterThan(0);
+    // Unmounted grids are released rather than re-observed.
+    expect(
+      observers.at(-1)?.targets.every((target) => target.isConnected),
+    ).toBe(true);
+    expect(
+      observers.slice(0, -1).every((observer) => observer.targets.length === 0),
+    ).toBe(true);
+  } finally {
+    setPageScroller(undefined);
+    vi.unstubAllGlobals();
+  }
+});
+
+it("stops observing a preview grid once a local font hides it", async () => {
+  const observers = stubIntersectionObserver();
+  await FileStorage.storeFile(
+    "LocalFontFamilyFile",
+    "data:font/woff2;base64,local",
+  );
+  try {
+    const view = render(() => <FontFamily />);
+    const remove = await view.findByRole("button", {
+      name: "remove local font",
+    });
+    // The grid shown before the local font loaded was observed (observers
+    // are built only for mounted grids), then released.
+    expect(observers.length).toBeGreaterThan(0);
+    expect(observers.every((observer) => observer.targets.length === 0)).toBe(
+      true,
+    );
+    fireEvent.click(remove);
+    await waitFor(() =>
+      expect(observers.at(-1)?.targets.length).toBeGreaterThan(0),
+    );
+    expect(
+      observers.at(-1)?.targets.every((target) => target.isConnected),
+    ).toBe(true);
+    expect(
+      observers.slice(0, -1).every((observer) => observer.targets.length === 0),
+    ).toBe(true);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});

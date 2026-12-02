@@ -18,7 +18,7 @@ import {
   verifyEventLog,
 } from "../../../../backend/src/anticheat";
 import { toWebLog } from "@caret/typing-engine/text";
-import { encodeEventLog } from "../../../src/features/typing/runtime/event-log-transport";
+import { encodeEventLog } from "../../../src/features/typing/runtime/result/event-log-transport";
 
 function completedResult(
   session: BrowserSession,

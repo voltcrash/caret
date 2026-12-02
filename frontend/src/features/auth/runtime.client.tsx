@@ -5,7 +5,10 @@ import { useRouter } from "@tanstack/solid-router";
 import { createEffect, onCleanup, onMount } from "solid-js";
 
 import { getAuthClient } from "../../ts/session/client.client";
-import { bindSessionRouterInvalidator } from "../../ts/session/service.client";
+import {
+  bindSessionRouterInvalidator,
+  deferSessionInvalidation,
+} from "../../ts/session/service.client";
 import { sessionOptions, sessionKey } from "../../ts/session/session";
 import {
   getAuthenticatedUser,
@@ -26,7 +29,8 @@ export function AuthRuntime() {
       (previous?.uid !== user?.uid || previous?.email !== user?.email);
     setUserState(user);
     previous = user;
-    if (changed) void router.invalidate();
+    // Session mutations invalidate routes themselves; avoid a second reload.
+    if (changed && !deferSessionInvalidation(user)) void router.invalidate();
   });
   onMount(() => {
     const releaseInvalidator = bindSessionRouterInvalidator(

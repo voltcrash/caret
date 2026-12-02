@@ -47,6 +47,10 @@ export async function getUser(
 ): Promise<GetUserResponse> {
   const { uid } = context.actor;
 
+  // Leaderboard ranks do not depend on the profile row; read both at once.
+  const allTimeLbsRead = getAllTimeLbs(uid, input.query?.client);
+  // Awaited after the profile; a missing profile reports its own error.
+  void allTimeLbsRead.catch(() => undefined);
   // Social sign-in creates the authentication account before username/captcha
   // onboarding creates its application profile. Preserve the session on 404.
   const userInfo = await UserDAL.getUser(uid, "get user", input.query?.client);
@@ -84,7 +88,7 @@ export async function getUser(
 
   const isPremium = await UserDAL.checkIfUserIsPremium(uid, userInfo);
 
-  const allTimeLbs = await getAllTimeLbs(uid, input.query?.client);
+  const allTimeLbs = await allTimeLbsRead;
   const testActivity = generateCurrentTestActivity(userInfo.testActivity);
   const relevantUserInfo = getRelevantUserInfo(userInfo);
 

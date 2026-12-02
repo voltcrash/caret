@@ -108,7 +108,10 @@ export function ChartJs<T extends ChartType, TData = DefaultDataPoint<T>>(
       });
       props.onChartInit?.(chart);
       // A canvas may first draw with a fallback while its web font downloads.
-      void document.fonts?.ready.then(redraw);
+      // Settled fonts already drew correctly; skip a second full draw.
+      if (document.fonts !== undefined && document.fonts.status !== "loaded") {
+        void document.fonts.ready.then(redraw);
+      }
     };
     initialize();
     if (chart === undefined) {

@@ -1,7 +1,15 @@
 import { ConfigSchema } from "@caret/schemas/configs";
 import { FontNameSchema } from "@caret/schemas/fonts";
 import { MetaProvider, Style } from "@solidjs/meta";
-import { createResource, For, JSXElement, Show } from "solid-js";
+import {
+  createEffect,
+  createResource,
+  createSignal,
+  For,
+  JSXElement,
+  onCleanup,
+  Show,
+} from "solid-js";
 import { z } from "zod";
 
 import { Button } from "#shared/components/common/Button.tsx";
@@ -15,6 +23,7 @@ import { setConfig } from "#shared/config/setters.ts";
 import { getConfig } from "#shared/config/store.ts";
 import { Fonts } from "#shared/constants/fonts.ts";
 import { showNoticeNotification } from "#shared/states/notifications.ts";
+import { getPageScroller } from "#shared/states/page-layout.ts";
 import { showSimpleModal } from "#shared/states/simple-modal.ts";
 import { applyFontFamily } from "#shared/ui.ts";
 import FileStorage from "#shared/utils/file-storage.ts";
@@ -43,6 +52,42 @@ export function FontFamily(): JSXElement {
     await refetch();
   };
 
+  // Each preview face downloads its font once rendered text uses it; register
+  // them only as the preview grid approaches the viewport.
+  const [previewsNear, setPreviewsNear] = createSignal(false);
+  // The grid remounts when a local font is removed; observe each instance.
+  const grids = new Set<HTMLDivElement>();
+  const [gridsVersion, bumpGrids] = createSignal(0);
+  const observePreviewGrid = (grid: HTMLDivElement): void => {
+    grids.add(grid);
+    bumpGrids((version) => version + 1);
+    // Runs under the grid's owning branch: release it when it unmounts.
+    onCleanup(() => {
+      grids.delete(grid);
+      bumpGrids((version) => version + 1);
+    });
+  };
+  createEffect(() => {
+    gridsVersion();
+    if (previewsNear() || grids.size === 0) return;
+    if (typeof IntersectionObserver !== "function") {
+      setPreviewsNear(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setPreviewsNear(true);
+        }
+      },
+      // The page scroller clips the grid; margins apply to the root.
+      // Re-runs (new observer) when the scroller publishes later.
+      { root: getPageScroller() ?? null, rootMargin: "400px" },
+    );
+    for (const grid of grids) observer.observe(grid);
+    onCleanup(() => observer.disconnect());
+  });
+
   const fontOptions = getOptions(ConfigSchema.shape.fontFamily);
   const isCustomFont = () =>
     fontOptions !== undefined && !fontOptions.includes(getConfig.fontFamily);
@@ -58,9 +103,11 @@ export function FontFamily(): JSXElement {
 
   return (
     <>
-      <MetaProvider>
-        <Style>{previewFontFaces}</Style>
-      </MetaProvider>
+      <Show when={previewsNear()}>
+        <MetaProvider>
+          <Style>{previewFontFaces}</Style>
+        </MetaProvider>
+      </Show>
       <SearchableSetting
         key="fontFamily"
         hasCustomChanges={hasLocalFont() === true}
@@ -147,7 +194,10 @@ export function FontFamily(): JSXElement {
         }
         fullWidthInputs={
           <Show when={!hasLocalFont()}>
-            <div class="grid grid-cols-2 gap-2 sm:grid-cols-[repeat(auto-fit,minmax(13.5rem,1fr))]">
+            <div
+              ref={observePreviewGrid}
+              class="grid grid-cols-2 gap-2 sm:grid-cols-[repeat(auto-fit,minmax(13.5rem,1fr))]"
+            >
               <For each={getOptions(ConfigSchema.shape.fontFamily)?.sort()}>
                 {(option) => {
                   const optionsMeta = configMetadata.fontFamily.optionsMetadata;

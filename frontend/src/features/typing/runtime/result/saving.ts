@@ -21,7 +21,7 @@ import { getRetrySavingState, isPermanentFailure } from "./retry";
 
 import { CompletedEvent } from "@caret/schemas/results";
 import type { WebLog } from "@caret/typing-engine/text";
-import { encodeEventLog } from "../event-log-transport";
+import { encodeEventLog } from "./event-log-transport";
 
 import { SavedResult } from "#shared/constants/default-snapshot.ts";
 
@@ -35,22 +35,35 @@ export async function saveResult(
   eventLog?: WebLog,
   queuedHash?: string,
 ): Promise<null | OperationResult<OperationResponse<"results.add">>> {
+  // The retry copy persists while the upload runs; the save settles only after
+  // both, so outbox draining and acknowledgement never overtake the enqueue.
+  const retryCopy: RetryCopy = {
+    persisted: Promise.resolve(),
+    settled: false,
+  };
   return await trackResultSave(
-    trackAccountWork(
-      async () =>
-        await saveResultInternal(
+    trackAccountWork(async () => {
+      try {
+        return await saveResultInternal(
           completedEvent,
           isRetrying,
+          retryCopy,
           eventLog,
           queuedHash,
-        ),
-    ),
+        );
+      } finally {
+        await retryCopy.persisted;
+      }
+    }),
   );
 }
+
+type RetryCopy = { persisted: Promise<void>; settled: boolean };
 
 async function saveResultInternal(
   completedEvent: CompletedEvent,
   isRetrying: boolean,
+  retryCopy: RetryCopy,
   eventLog?: WebLog,
   queuedHash?: string,
 ): Promise<null | OperationResult<OperationResponse<"results.add">>> {
@@ -84,22 +97,23 @@ async function saveResultInternal(
   delete unhashed.hash;
   result.hash = await hashResult(result);
   const pendingHash = queuedHash ?? result.hash;
-  // Compress while IndexedDB persists the retry copy. Both finish before sending.
+  // Compress and upload while IndexedDB persists the retry copy.
   const encoding =
     eventLog === undefined ? undefined : encodeEventLog(eventLog, result);
   if (!isRetrying) {
-    try {
-      await queue.add({
+    retryCopy.persisted = queue
+      .add({
         result,
         ...(eventLog === undefined ? {} : { eventLog }),
+      })
+      .catch(() => {
+        // A settled result needs no tab kept open.
+        if (account.isCurrent() && !retryCopy.settled) {
+          showNoticeNotification(
+            "Browser storage unavailable: keep this tab open until the result saves.",
+          );
+        }
       });
-    } catch {
-      if (account.isCurrent()) {
-        showNoticeNotification(
-          "Browser storage unavailable: keep this tab open until the result saves.",
-        );
-      }
-    }
     if (!account.isCurrent()) return null;
     // A newer completion owns the live retry slot; earlier work remains in
     // the durable queue and follows historical/offline submission rules.
@@ -124,6 +138,11 @@ async function saveResultInternal(
     if (!account.isCurrent()) return null;
     throw error;
   }
+  // Saved or rejected for good: no retry copy is needed.
+  retryCopy.settled = response.ok || isPermanentFailure(response.status);
+  // Retry and acknowledgement act on the queue entry; publish the outcome
+  // only once the retry copy is durable.
+  await retryCopy.persisted;
   const Result = await import("./screen");
   if (!account.isCurrent()) return response;
 

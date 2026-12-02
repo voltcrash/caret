@@ -16,6 +16,8 @@ const Content = lazy(
     default: (await import("./view.client")).LeaderboardContent,
   })),
 );
+// Warm the interactive board with the route chunk instead of after navigation.
+if (!import.meta.env.SSR) void Content.preload();
 
 function heading(selection: Selection): string {
   if (selection.type === "weekly") {

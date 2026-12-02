@@ -15,6 +15,7 @@ import { AppProviders } from "../app/providers";
 import { publicEnv } from "../app/public-env";
 import { homeDescription } from "../app/seo";
 import { themeColor } from "../app/site-identity";
+import { standalonePages } from "../app/standalone-pages";
 import { AppError } from "../components/app-error";
 import { NotFoundPage } from "../features/not-found/page";
 
@@ -108,6 +109,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           type: "font/woff2",
           crossorigin: "anonymous" as const,
           fetchPriority: "low" as const,
+          // The app logo shows Lexend text only from the `sm` breakpoint;
+          // the standalone header shows it at every width.
+          ...(matches.some((match) => standalonePages.has(match.routeId))
+            ? {}
+            : { media: "(min-width: 721px)" }),
         },
       ],
     }),
