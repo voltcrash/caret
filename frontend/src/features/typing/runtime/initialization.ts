@@ -76,7 +76,7 @@ export async function init(
 
   const languageRequest = tryCatch(JSONData.getLanguage(peekConfig().language));
   let languageResult: Awaited<typeof languageRequest>;
-  const releaseLoader = beginLoaderBar();
+  const releaseLoader = beginLoaderBar({ signal: lease.signal });
   try {
     try {
       await getBrowserEngine().load();
