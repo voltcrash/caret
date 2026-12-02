@@ -9,7 +9,7 @@ import { SnapshotResult } from "#shared/constants/default-snapshot.ts";
 import { getQueryClient } from "../../queries";
 import { isAuthenticated } from "#shared/states/core.ts";
 import { getLastResult, setLastResult } from "#shared/states/snapshot.ts";
-import { getTagsOnce } from "../tags";
+import { getTagsOnce, recoverTags } from "../tags";
 import { applyIdWorkaround, recoverCollection } from "../utils/misc";
 import { defineCollection } from "../utils/scope";
 
@@ -80,7 +80,11 @@ export function isResultsReady(): boolean {
 export async function waitForResultsReady(): Promise<void> {
   const lease = captureAccount();
   const collection = resultsCollection();
+  // History loads tags first, so a tags failure fails history too.
+  if (collection.status === "error") await recoverTags();
   await recoverCollection(collection);
+  // A switched account disposed this collection; waiting would restart it.
+  lease.assertCurrent();
   await collection.stateWhenReady();
   lease.assertCurrent();
   // Hydrated queries can become ready without executing their query function.

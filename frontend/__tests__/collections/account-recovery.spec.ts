@@ -58,3 +58,13 @@ it("retries failed history instead of waiting on the old error", async () => {
   await waitForResultsReady();
   expect(getResults()).toEqual([]);
 });
+
+it("recovers history whose tags lookup failed", async () => {
+  mockOperation("users.get", () => fail(500, "Server unavailable"));
+  mockOperation("results.get", () => ok([]));
+  await expect(waitForResultsReady()).rejects.toThrow("Server unavailable");
+
+  mockOperation("users.get", () => ok({ tags: [] }));
+  await waitForResultsReady();
+  expect(getResults()).toEqual([]);
+});

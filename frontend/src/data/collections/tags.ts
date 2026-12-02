@@ -1,4 +1,5 @@
 import { operation } from "../operations";
+import { captureAccount } from "#app/account-scope.ts";
 import { UserTag } from "@caret/schemas/users";
 import { queryCollectionOptions } from "@tanstack/query-db-collection";
 import {
@@ -274,9 +275,16 @@ const actions = {
 
 // --- Public API ---
 
+export async function recoverTags(): Promise<void> {
+  await recoverCollection(tagsCollection());
+}
+
 export async function waitForTagsReady(): Promise<void> {
+  const lease = captureAccount();
   const collection = tagsCollection();
   await recoverCollection(collection);
+  // A switched account disposed this collection; waiting would restart it.
+  lease.assertCurrent();
   await collection.stateWhenReady();
 }
 

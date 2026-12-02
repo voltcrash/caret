@@ -1,4 +1,5 @@
 import { operation } from "../operations";
+import { captureAccount } from "#app/account-scope.ts";
 import { Preset } from "@caret/schemas/presets";
 import { queryCollectionOptions } from "@tanstack/query-db-collection";
 import {
@@ -168,8 +169,11 @@ const actions = {
 
 // --- Public API ---
 export async function waitForPresetsReady(): Promise<void> {
+  const lease = captureAccount();
   const collection = presetsCollection();
   await recoverCollection(collection);
+  // A switched account disposed this collection; waiting would restart it.
+  lease.assertCurrent();
   await collection.stateWhenReady();
 }
 
