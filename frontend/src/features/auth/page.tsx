@@ -12,6 +12,8 @@ const Panel = lazy(
     default: (await import("./panel.client")).AuthPanel,
   })),
 );
+// Warm the panel with the route chunk while the loader reads the session.
+if (!import.meta.env.SSR) void Panel.preload();
 export function AuthPage(props: { session: SessionState; redirect?: string }) {
   return (
     <div class="flex h-full items-center justify-center py-8">
