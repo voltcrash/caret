@@ -18,8 +18,6 @@ vi.mock("../../../src/ts/states/notifications", () => ({
 }));
 vi.mock("../../../src/ts/states/loader-bar", () => ({
   beginLoaderBar: () => () => undefined,
-  hideLoaderBar: vi.fn(),
-  showLoaderBar: vi.fn(),
 }));
 
 import {

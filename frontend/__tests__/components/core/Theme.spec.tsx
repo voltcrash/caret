@@ -37,8 +37,7 @@ describe("Theme component", () => {
   const [themeSignal, setThemeSignal] =
     createSignal<ReturnType<typeof ThemeSignal.getTheme>>(darkTheme);
   const themeSignalMock = vi.spyOn(ThemeSignal, "getTheme");
-  const loaderShowMock = vi.spyOn(Loader, "showLoaderBar");
-  const loaderHideMock = vi.spyOn(Loader, "hideLoaderBar");
+  const loaderBeginMock = vi.spyOn(Loader, "beginLoaderBar");
 
   afterEach(() => {
     cleanup();
@@ -47,8 +46,7 @@ describe("Theme component", () => {
   beforeEach(() => {
     vi.useFakeTimers();
     vi.clearAllMocks();
-    loaderShowMock.mockClear();
-    loaderHideMock.mockClear();
+    loaderBeginMock.mockClear();
     themeSignalMock.mockImplementation(() => themeSignal());
     setThemeSignal({ ...darkTheme });
   });
@@ -85,8 +83,7 @@ describe("Theme component", () => {
       expect(css.textContent).toContain("@keyframes phantom-glow");
     });
     expect(document.querySelector("link#currentTheme")).toBeNull();
-    expect(loaderShowMock).not.toHaveBeenCalled();
-    expect(loaderHideMock).not.toHaveBeenCalled();
+    expect(loaderBeginMock).not.toHaveBeenCalled();
   });
 
   it.each(["serika", "custom"] as const)(

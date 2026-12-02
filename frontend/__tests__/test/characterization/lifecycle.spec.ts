@@ -287,8 +287,6 @@ vi.mock("../../../src/features/typing/state/quote-rate", () => ({
 }));
 vi.mock("../../../src/ts/states/loader-bar", () => ({
   beginLoaderBar: () => () => undefined,
-  showLoaderBar: vi.fn(),
-  hideLoaderBar: vi.fn(),
 }));
 vi.mock("../../../src/features/typing/state/modifiers", () => ({
   resetModifierState: vi.fn(),

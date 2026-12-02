@@ -39,8 +39,6 @@ vi.mock("../../src/features/typing/state/result", () => ({
 vi.mock("../../src/ts/states/core", () => ({ setIsScreenshotting: vi.fn() }));
 vi.mock("../../src/ts/states/loader-bar", () => ({
   beginLoaderBar: () => () => undefined,
-  showLoaderBar: vi.fn(),
-  hideLoaderBar: vi.fn(),
 }));
 vi.mock("../../src/ts/states/theme", () => ({
   getTheme: () => ({ bg: "#000000" }),

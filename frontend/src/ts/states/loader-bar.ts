@@ -1,4 +1,3 @@
-import { createAppSignalWithSetters } from "../hooks/createSignalWithSetters";
 import { createAppSignal } from "../../app/state";
 import { captureApplication } from "../../app/application";
 
@@ -7,20 +6,11 @@ type LoaderSignal = null | {
   instant?: boolean;
 };
 
-const [legacyLoader, { showLoaderBar, hideLoaderBar }] =
-  createAppSignalWithSetters<LoaderSignal>(null)({
-    showLoaderBar: (set, instant: boolean = false) =>
-      set({ visible: true, instant }),
-    hideLoaderBar: (set) => set({ visible: false }),
-  });
-export { showLoaderBar, hideLoaderBar };
 const [pending, setPending] = createAppSignal(0);
 const [instantPending, setInstantPending] = createAppSignal(0);
 
 export const getLoaderBarSignal = (): LoaderSignal =>
-  pending() > 0
-    ? { visible: true, instant: instantPending() > 0 }
-    : legacyLoader();
+  pending() > 0 ? { visible: true, instant: instantPending() > 0 } : null;
 
 export function beginLoaderBar(options?: { instant?: boolean }): () => void {
   const lease = captureApplication();

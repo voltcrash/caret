@@ -35,8 +35,7 @@ vi.mock("../../../../../src/ts/states/notifications", () => ({
 }));
 vi.mock("../../../../../src/ts/states/loader-bar", () => ({
   beginLoaderBar: () => () => undefined,
-  showLoaderBar: vi.fn(),
-  hideLoaderBar: vi.fn(),
+  withLoaderBar: async <T,>(task: () => Promise<T>): Promise<T> => await task(),
 }));
 vi.mock("../../../../../src/ts/states/test", () => ({
   getCurrentQuote: () => mocks.currentQuote,
