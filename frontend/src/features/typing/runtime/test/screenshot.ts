@@ -41,11 +41,15 @@ const captureState = createTypingOwned(() => ({
  * Returns the generated canvas element or null on failure.
  * Handles its own loader and basic error notifications for canvas generation.
  */
-async function renderCanvas(): Promise<HTMLCanvasElement | null> {
-  const lease = captureTypingPresentation();
+async function renderCanvas(
+  lease: ReturnType<typeof captureTypingPresentation>,
+): Promise<HTMLCanvasElement | null> {
   const { domToCanvas } = await import("modern-screenshot");
   if (!lease.isCurrent()) return null;
-  const releaseInstant = beginLoaderBar({ instant: true });
+  const releaseInstant = beginLoaderBar({
+    instant: true,
+    signal: lease.signal,
+  });
   try {
     if (resultState.replay.visible) {
       Replay.pauseReplay();
@@ -193,8 +197,9 @@ async function generateCanvas(): Promise<HTMLCanvasElement | null> {
   const state = captureState();
   if (state.pending !== undefined) return await state.pending;
   const route = captureTypingRoute();
-  const releaseLoader = beginLoaderBar();
-  const pending = renderCanvas()
+  const presentation = captureTypingPresentation();
+  const releaseLoader = beginLoaderBar({ signal: presentation.signal });
+  const pending = renderCanvas(presentation)
     .catch((error: unknown) => {
       if (route.isCurrent()) {
         showErrorNotification("Error creating screenshot", { error });
