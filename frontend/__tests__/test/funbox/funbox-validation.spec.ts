@@ -1,7 +1,7 @@
 import "../../__harness__/native-engine";
 import { evaluatePolicy } from "@caret/typing-engine/browser.client";
 import { describe, it, expect, vi } from "vite-plus/test";
-import { canSetConfigWithCurrentFunboxes } from "../../../src/ts/config/funbox-validation";
+import { canSetConfigWithCurrentFunboxes } from "../../../src/ts/engine/policy.client";
 
 import { FunboxName } from "@caret/schemas/configs";
 describe("funbox-validation", () => {
