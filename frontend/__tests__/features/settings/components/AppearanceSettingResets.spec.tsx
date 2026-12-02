@@ -258,6 +258,10 @@ it("re-observes preview grids against a page scroller published after mount", as
     setPageScroller(scroller);
     await waitFor(() => expect(observers.at(-1)?.root).toBe(scroller));
     expect(observers.at(-1)?.targets.length).toBeGreaterThan(0);
+    // Unmounted grids are released rather than re-observed.
+    expect(
+      observers.at(-1)?.targets.every((target) => target.isConnected),
+    ).toBe(true);
     expect(
       observers.slice(0, -1).every((observer) => observer.targets.length === 0),
     ).toBe(true);

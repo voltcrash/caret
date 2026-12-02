@@ -61,6 +61,11 @@ export function FontFamily(): JSXElement {
   const observePreviewGrid = (grid: HTMLDivElement): void => {
     grids.add(grid);
     bumpGrids((version) => version + 1);
+    // Runs under the grid's owning branch: release it when it unmounts.
+    onCleanup(() => {
+      grids.delete(grid);
+      bumpGrids((version) => version + 1);
+    });
   };
   createEffect(() => {
     gridsVersion();
