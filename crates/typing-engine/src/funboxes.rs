@@ -24,7 +24,7 @@ impl Metadata {
 pub fn all() -> &'static [Metadata] {
     static METADATA: OnceLock<Vec<Metadata>> = OnceLock::new();
     METADATA.get_or_init(|| {
-        serde_json::from_str(include_str!("../data/funboxes.json"))
+        serde_json::from_str(include_str!(concat!(env!("OUT_DIR"), "/funboxes.json")))
             .expect("Checked immutable funbox metadata")
     })
 }
