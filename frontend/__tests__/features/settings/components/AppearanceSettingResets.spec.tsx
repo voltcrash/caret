@@ -282,7 +282,9 @@ it("stops observing a preview grid once a local font hides it", async () => {
     const remove = await view.findByRole("button", {
       name: "remove local font",
     });
-    // The grid shown before the local font loaded is released.
+    // The grid shown before the local font loaded was observed (observers
+    // are built only for mounted grids), then released.
+    expect(observers.length).toBeGreaterThan(0);
     expect(observers.every((observer) => observer.targets.length === 0)).toBe(
       true,
     );
