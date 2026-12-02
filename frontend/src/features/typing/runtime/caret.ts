@@ -6,7 +6,7 @@ import {
   isLanguageRightToLeft,
 } from "#features/typing/state/direction.ts";
 import { getActiveWordIndex } from "#features/typing/state/active-word.ts";
-import { CaretController } from "../components/words/caret-controller";
+import { CaretController } from "../components/words/caret/controller";
 import * as CompositionState from "#shared/states/composition.ts";
 import { getCaretElement } from "#features/typing/state/test-dom.ts";
 

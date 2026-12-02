@@ -8,7 +8,7 @@ import * as DB from "#shared/db.ts";
 import * as Misc from "#shared/utils/misc.ts";
 import { configEvent } from "#shared/events/config.ts";
 import { getActiveFunboxes } from "./funbox/list";
-import { CaretController } from "../components/words/caret-controller";
+import { CaretController } from "../components/words/caret/controller";
 import {
   areTestElementsMounted,
   getPaceCaretElement,

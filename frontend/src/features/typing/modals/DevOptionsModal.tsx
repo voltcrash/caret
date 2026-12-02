@@ -24,7 +24,7 @@ import {
 import { remoteValidation } from "#shared/utils/remote-validation.ts";
 
 import { operation } from "../../../data/operations";
-import { toggleCaretDebug } from "../components/words/caret-controller";
+import { toggleCaretDebug } from "../components/words/caret/debug";
 import { toggleUserFakeChartData } from "../runtime/result/screen";
 import { disableSlowTimerFail } from "../runtime/test/timer";
 

@@ -1,7 +1,7 @@
 import { cleanup, render } from "@solidjs/testing-library";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
-import type { CaretController } from "../../../../../src/features/typing/components/words/caret-controller";
+import type { CaretController } from "../../../../../src/features/typing/components/words/caret/controller";
 
 const bindings = vi.hoisted(() => ({
   main: undefined as CaretController | undefined,
