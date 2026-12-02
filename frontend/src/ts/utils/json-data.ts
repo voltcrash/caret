@@ -8,16 +8,10 @@ import {
   memoizeAsync,
 } from "@caret/web-shared/languages";
 
-//pin implementation
+// Pin browser globals against runtime tampering.
 const fetch = window.fetch;
 const cryptoSubtle = window.crypto.subtle;
 
-/**
- * Fetches JSON data from the specified URL using the fetch API.
- * @param url - The URL to fetch the JSON data from.
- * @returns A promise that resolves to the parsed JSON data.
- * @throws {Error} If the URL is not provided or if the fetch request fails.
- */
 async function fetchJson<T>(url: string): Promise<T> {
   try {
     if (!url) throw new Error("No URL");
@@ -36,21 +30,10 @@ async function fetchJson<T>(url: string): Promise<T> {
   }
 }
 
-/**
- * Memoizes the fetchJson function to cache the results of fetch requests.
- * @param url - The URL used to fetch JSON data.
- * @returns A promise that resolves to the cached JSON data.
- */
 export const cachedFetchJson = memoizeAsync(fetchJson, undefined, {
   maxEntries: 16,
 });
 
-/**
- * Fetches a layout by name from the server.
- * @param layoutName The name of the layout to fetch.
- * @returns A promise that resolves to the layout object.
- * @throws {Error} If the layout list or layout doesn't exist.
- */
 export async function getLayout(layoutName: string): Promise<LayoutObject> {
   return await cachedFetchJson<LayoutObject>(`/layouts/${layoutName}.json`);
 }
@@ -93,21 +76,11 @@ const languageLoader = createLanguageLoader({
   },
 });
 
-/**
- * Fetches the language object for a given language from the server.
- * @param lang The language code.
- * @returns A promise that resolves to the language object.
- */
 export const getLanguage = languageLoader.getLanguage;
 
 export const checkIfLanguageSupportsZipf =
   languageLoader.checkIfLanguageSupportsZipf;
 
-/**
- * Fetches the current language object.
- * @param languageName The name of the language.
- * @returns A promise that resolves to the current language object.
- */
 export async function getCurrentLanguage(
   languageName: Language,
 ): Promise<LanguageObject> {
