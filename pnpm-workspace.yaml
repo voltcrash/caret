@@ -5,8 +5,6 @@ packages:
   - frontend/storybook
 
 allowBuilds:
-  "@parcel/watcher": true
-  "@sentry/cli": true
   esbuild: true
   workerd: true
 
