@@ -15,6 +15,7 @@ import { requireApplication } from "../../../src/app/application";
 import { refreshSession, signOut } from "../../../src/ts/auth-client";
 import {
   bindSessionRouterInvalidator,
+  isSessionInvalidationPending,
   signOutSession,
 } from "../../../src/ts/session/service.client";
 import { sessionKey } from "../../../src/ts/session/session";
@@ -133,4 +134,27 @@ it("completes a guest-to-user refresh even when the actor switches before query 
   });
   await expect(refreshSession()).resolves.toEqual(user);
   expect(getAuthenticatedUser()).toEqual(user);
+});
+
+it("owns route invalidation while a session mutation settles", async () => {
+  const pendingDuringInvalidate: boolean[] = [];
+  const release = bindSessionRouterInvalidator(async () => {
+    pendingDuringInvalidate.push(isSessionInvalidationPending());
+  });
+  sessionRequest.mockResolvedValue({ user, signUpEnabled: false });
+  try {
+    expect(isSessionInvalidationPending()).toBe(false);
+    await refreshSession();
+    await signOut();
+    expect(pendingDuringInvalidate).toEqual([true, true]);
+    expect(isSessionInvalidationPending()).toBe(false);
+  } finally {
+    release();
+  }
+});
+
+it("releases invalidation ownership when sign-out fails", async () => {
+  signOutRequest.mockRejectedValue(new Error("offline"));
+  await expect(signOut()).rejects.toThrow("offline");
+  expect(isSessionInvalidationPending()).toBe(false);
 });

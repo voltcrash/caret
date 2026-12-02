@@ -15,7 +15,8 @@ import { setUserState } from "./state.client";
 
 const sessionServiceState = createAppOwned(() => {
   // `revision` lets a forced sign-out or unmount invalidate an in-flight refresh.
-  const state = { busy: false, revision: 0, available: false };
+  // `invalidating` counts session mutations that will invalidate routes themselves.
+  const state = { busy: false, revision: 0, available: false, invalidating: 0 };
   onCleanup(() => {
     state.revision++;
   });
@@ -30,6 +31,21 @@ async function invalidateRouter(
 ): Promise<void> {
   const invalidate = override ?? routerInvalidator.get();
   if (invalidate !== undefined) await invalidate();
+}
+
+/** True while a session mutation owns the next route invalidation. */
+export function isSessionInvalidationPending(): boolean {
+  return sessionServiceState().invalidating > 0;
+}
+
+async function withOwnedInvalidation<T>(action: () => Promise<T>): Promise<T> {
+  const state = sessionServiceState();
+  state.invalidating++;
+  try {
+    return await action();
+  } finally {
+    state.invalidating--;
+  }
 }
 
 export function isSessionAuthAvailable(): boolean {
@@ -65,6 +81,14 @@ export type SessionActionOptions = {
 export async function refreshSessionUnlocked(
   options: SessionActionOptions = {},
 ): Promise<UiSession | null> {
+  return await withOwnedInvalidation(
+    async () => await refreshSessionOwned(options),
+  );
+}
+
+async function refreshSessionOwned(
+  options: SessionActionOptions,
+): Promise<UiSession | null> {
   const state = sessionServiceState();
   const revision = ++state.revision;
   // A session refresh may legitimately change the active actor (e.g. guest -> signed-in)
@@ -88,6 +112,12 @@ export async function refreshSessionUnlocked(
 
 async function signOutSessionUnlocked(
   options: SessionActionOptions = {},
+): Promise<void> {
+  await withOwnedInvalidation(async () => await signOutSessionOwned(options));
+}
+
+async function signOutSessionOwned(
+  options: SessionActionOptions,
 ): Promise<void> {
   const state = sessionServiceState();
   state.revision++;
