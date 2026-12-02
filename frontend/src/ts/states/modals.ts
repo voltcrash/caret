@@ -67,13 +67,11 @@ export function showModal(id: ModalId): void {
   const currentlyOpenModal = getCurrentlyOpenModal();
 
   if (currentlyOpenModal !== null && currentlyOpenModal !== id) {
-    // A different modal is open, chain them
     setModalState((state) => ({
       modalStack: [...state.modalStack, currentlyOpenModal],
       closing: { id: currentlyOpenModal, next: id },
     }));
 
-    // Hide current modal with chained flag - the new modal will show after hide completes
     setModalState("openModals", currentlyOpenModal, {
       visible: false,
       chained: true,
@@ -82,27 +80,22 @@ export function showModal(id: ModalId): void {
       completeModalHide(currentlyOpenModal);
     }
   } else {
-    // No modal open, show immediately
     setModalState("openModals", id, { visible: true, chained: false });
   }
 }
 export function hideModal(id: ModalId): void {
   if (modalState.closing !== null || !isModalOpen(id)) return;
-  // Check if this modal was part of a chain (user dismissed, go back)
   const stackCopy = [...modalState.modalStack];
   const previousModal = stackCopy.pop();
 
   setModalState("closing", { id, next: previousModal ?? null });
   if (previousModal !== undefined) {
-    // Queue the previous modal to show after hide animation completes
     setModalState({
       modalStack: stackCopy,
     });
 
-    // Mark current modal as hiding with chained flag
     setModalState("openModals", id, { visible: false, chained: true });
   } else {
-    // No chain, just hide normally
     setModalState("openModals", id, { visible: false, chained: false });
   }
   if (!modalHosts().has(id)) completeModalHide(id);
@@ -119,7 +112,6 @@ export function completeModalHide(id: ModalId): void {
 }
 
 export function hideModalAndClearChain(id: ModalId): void {
-  // Clear the entire chain
   setModalState({
     modalStack: [],
     closing: modalState.closing && { id: modalState.closing.id, next: null },
