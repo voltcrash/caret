@@ -1,31 +1,16 @@
-//pin implementations
+// Pin Math globals against runtime tampering.
 const random = Math.random;
 const ceil = Math.ceil;
 const floor = Math.floor;
 
-/**
- * Rounds a number to one decimal places.
- * @param num The number to round.
- * @returns The input number rounded to one decimal places.
- */
 export function roundTo1(num: number): number {
   return Math.round((num + Number.EPSILON) * 10) / 10;
 }
 
-/**
- * Rounds a number to two decimal places.
- * @param num The number to round.
- * @returns The input number rounded to two decimal places.
- */
 export function roundTo2(num: number): number {
   return Math.round((num + Number.EPSILON) * 100) / 100;
 }
 
-/**
- * Calculates the mean (average) of an array of numbers.
- * @param array An array of numbers.
- * @returns The mean of the input array.
- */
 export function mean(array: number[]): number {
   try {
     return (
@@ -36,11 +21,6 @@ export function mean(array: number[]): number {
   }
 }
 
-/**
- * Calculates the standard deviation of an array of numbers.
- * @param array An array of numbers.
- * @returns The standard deviation of the input array.
- */
 export function stdDev(array: number[]): number {
   try {
     const n = array.length;
@@ -53,40 +33,20 @@ export function stdDev(array: number[]): number {
   }
 }
 
-/**
- * Calculates consistency by mapping COV from [0, +infinity) to [100, 0).
- * The mapping function is a version of the sigmoid function tanh(x) that is closer to the identity function tanh(arctanh(x)) in [0, 1).
- * @param cov The coefficient of variation of an array of numbers (standard deviation / mean).
- * @returns Consistency
- */
+/** Maps coefficient of variation from [0, +infinity) to consistency in [100, 0). */
 export function kogasa(cov: number): number {
   return (
     100 * (1 - Math.tanh(cov + Math.pow(cov, 3) / 3 + Math.pow(cov, 5) / 5))
   );
 }
 
-/**
- * Gets an integer between min and max, both are inclusive.
- * @param min
- * @param max
- * @returns Random integer betwen min and max.
- */
+/** Inclusive random integer in [min, max]. */
 export function randomIntFromRange(min: number, max: number): number {
   const minNorm = ceil(min);
   const maxNorm = floor(max);
   return floor(random() * (maxNorm - minNorm + 1) + minNorm);
 }
 
-/**
- * Maps a value from one range to another.
- * @param value The value to map.
- * @param inMin Input range minimum.
- * @param inMax Input range maximum.
- * @param outMin Output range minimum.
- * @param outMax Output range maximum.
- * @param clamp If true, the result is clamped to the output range. Default true.
- * @returns The mapped value.
- */
 export function mapRange(
   value: number,
   inMin: number,
@@ -113,11 +73,6 @@ export function mapRange(
   return result;
 }
 
-/**
- * Checks if a value is a safe number. Safe numbers are finite and not NaN.
- * @param value The value to check.
- * @returns True if the value is a safe number, false otherwise.
- */
 export function isSafeNumber(value: unknown): value is number {
   if (typeof value === "number") {
     return !isNaN(value) && isFinite(value);
@@ -125,11 +80,6 @@ export function isSafeNumber(value: unknown): value is number {
   return false;
 }
 
-/**
- * Converts a number to a safe number or undefined. NaN, Infinity, and -Infinity are converted to undefined.
- * @param value The value to convert.
- * @returns The input number if it is safe, undefined otherwise.
- */
 export function safeNumber(
   value: number | undefined | null,
 ): number | undefined {
