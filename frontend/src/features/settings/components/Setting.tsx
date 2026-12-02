@@ -1,4 +1,5 @@
 import {
+  createMemo,
   JSXElement,
   ParentProps,
   Show,
@@ -111,34 +112,65 @@ export function Setting(props: SettingProps): JSXElement {
         when={props.disabled === undefined || !props.disabled}
         fallback=<div>{props.disabledDescription}</div>
       >
-        <div
-          class={cn(
-            "grid grid-cols-1 gap-2",
-            breakpoints() === "normal" &&
-              "md:grid-cols-[1fr_1fr] md:gap-x-8 lg:grid-cols-[1.5fr_1fr] xl:grid-cols-[2fr_1fr]",
-
-            breakpoints() === "narrow" &&
-              "md:gap-x-8 lg:grid lg:grid-cols-2 xl:grid-cols-[2fr_1fr]",
-
-            props.inputs === undefined &&
-              breakpoints() === "normal" &&
-              "grid-cols-1 md:grid-cols-1 lg:grid-cols-1 xl:grid-cols-1",
-          )}
+        <SettingBody
+          breakpoints={breakpoints()}
+          description={props.description}
+          inputs={props.inputs}
+          fullWidthInputs={props.fullWidthInputs}
         >
-          <Show when={props.description !== ""}>
-            <div>{props.description}</div>
-          </Show>
-          <Show when={props.inputs !== undefined}>
-            <div>{props.inputs}</div>
-          </Show>
-          <Show when={props.children}>
-            <div>{props.children}</div>
-          </Show>
-        </div>
-
-        <Show when={props.fullWidthInputs}>{props.fullWidthInputs}</Show>
+          {props.children}
+        </SettingBody>
       </Show>
     </div>
+  );
+}
+
+// Each read of a JSX prop builds it again; read each slot once so wide
+// option grids (themes, fonts, funboxes) render a single time. Mounted only
+// while enabled, so disabled settings still skip their inputs.
+function SettingBody(
+  props: ParentProps<{
+    breakpoints: "none" | "normal" | "narrow";
+    description: string | JSXElement;
+    inputs?: JSXElement;
+    fullWidthInputs?: JSXElement;
+  }>,
+): JSXElement {
+  // Memoize the raw values (not resolved nodes) so the checks below match
+  // what each prop was given.
+  const description = createMemo(() => props.description);
+  const inputs = createMemo(() => props.inputs);
+  const body = createMemo(() => props.children);
+  const fullWidthInputs = createMemo(() => props.fullWidthInputs);
+  return (
+    <>
+      <div
+        class={cn(
+          "grid grid-cols-1 gap-2",
+          props.breakpoints === "normal" &&
+            "md:grid-cols-[1fr_1fr] md:gap-x-8 lg:grid-cols-[1.5fr_1fr] xl:grid-cols-[2fr_1fr]",
+
+          props.breakpoints === "narrow" &&
+            "md:gap-x-8 lg:grid lg:grid-cols-2 xl:grid-cols-[2fr_1fr]",
+
+          inputs() === undefined &&
+            props.breakpoints === "normal" &&
+            "grid-cols-1 md:grid-cols-1 lg:grid-cols-1 xl:grid-cols-1",
+        )}
+      >
+        <Show when={description() !== ""}>
+          <div>{description()}</div>
+        </Show>
+        <Show when={inputs() !== undefined}>
+          <div>{inputs()}</div>
+        </Show>
+        <Show when={body()}>
+          <div>{body()}</div>
+        </Show>
+      </div>
+
+      <Show when={fullWidthInputs()}>{fullWidthInputs()}</Show>
+    </>
   );
 }
 
