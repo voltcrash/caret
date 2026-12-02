@@ -46,6 +46,7 @@ export function useVisibilityAnimation(options: {
         from: string;
         duration: number;
         delay: number;
+        elapsedOffset: number;
         easing: string;
         onComplete?: () => void;
       }
@@ -80,6 +81,7 @@ export function useVisibilityAnimation(options: {
     delay: number,
     easing: string,
     onComplete?: () => void,
+    elapsedOffset = 0,
   ): void => {
     el.style.opacity = "1";
     if (duration <= 0 && delay <= 0) {
@@ -96,7 +98,15 @@ export function useVisibilityAnimation(options: {
       },
     );
     activeAnimation = current;
-    activeShow = { el, from, duration, delay, easing, onComplete };
+    activeShow = {
+      el,
+      from,
+      duration,
+      delay,
+      elapsedOffset,
+      easing,
+      onComplete,
+    };
     void current.finished.then(
       () => {
         if (activeAnimation !== current) return;
@@ -182,11 +192,12 @@ export function useVisibilityAnimation(options: {
     if (pending === undefined || current === undefined || pending.delay <= 0) {
       return;
     }
-    const elapsed =
+    const currentElapsed =
       typeof current.currentTime === "number" ? current.currentTime : 0;
-    if (elapsed >= pending.delay) return;
-    const remainingDelay = Math.max(0, nextDelay - elapsed);
-    if (remainingDelay >= pending.delay - elapsed) return;
+    if (currentElapsed >= pending.delay) return;
+    const totalElapsed = pending.elapsedOffset + currentElapsed;
+    const remainingDelay = Math.max(0, nextDelay - totalElapsed);
+    if (remainingDelay >= pending.delay - currentElapsed) return;
 
     activeAnimation = undefined;
     activeShow = undefined;
@@ -198,6 +209,7 @@ export function useVisibilityAnimation(options: {
       remainingDelay,
       pending.easing,
       pending.onComplete,
+      totalElapsed,
     );
   });
 }

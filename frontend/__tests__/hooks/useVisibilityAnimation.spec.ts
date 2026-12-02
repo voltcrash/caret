@@ -115,4 +115,45 @@ describe("useVisibilityAnimation", () => {
     dispose();
     element.remove();
   });
+
+  it("ignores late delay reductions and preserves elapsed time across successive reductions", () => {
+    const element = document.createElement("div");
+    document.body.append(element);
+    const animateSpy = vi.spyOn(element, "animate");
+    const [visible, setVisible] = createSignal(false);
+    const [delay, setDelay] = createSignal(200);
+
+    const dispose = createRoot((dispose) => {
+      useVisibilityAnimation({
+        element: () => element,
+        isVisible: visible,
+        showAnimationOptions: () => ({ delay: delay() }),
+      });
+      return dispose;
+    });
+
+    // Successive delay reductions measure from original show start (30 + 20 = 50ms elapsed).
+    setVisible(true);
+    const first = element.getAnimations()[0];
+    expect(first?.effect?.getTiming().delay).toBe(200);
+    if (first) first.currentTime = 30;
+
+    setDelay(100);
+    const second = element.getAnimations()[0];
+    expect(second?.effect?.getTiming().delay).toBe(70);
+    if (second) second.currentTime = 20;
+
+    setDelay(60);
+    const third = element.getAnimations()[0];
+    expect(third?.effect?.getTiming().delay).toBe(10);
+
+    // Once past the delay phase, reducing delay further does not restart the animation.
+    const callsBeforeLateReduction = animateSpy.mock.calls.length;
+    if (third) third.currentTime = 15;
+    setDelay(0);
+    expect(animateSpy).toHaveBeenCalledTimes(callsBeforeLateReduction);
+
+    dispose();
+    element.remove();
+  });
 });
