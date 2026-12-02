@@ -1,3 +1,4 @@
+import { convertCustomColorsToTheme } from "@caret/web-shared/theme-colors";
 import { JSXElement, onCleanup, Show } from "solid-js";
 
 import { Button } from "#shared/components/common/Button.tsx";
@@ -5,10 +6,7 @@ import { FadeSwitch } from "#shared/components/common/FadeSwitch.tsx";
 import { configMetadata } from "#shared/config/metadata.tsx";
 import { setConfig } from "#shared/config/setters.ts";
 import { getConfig } from "#shared/config/store.ts";
-import {
-  clearPreview,
-  convertCustomColorsToTheme,
-} from "#shared/controllers/theme-controller.ts";
+import { clearPreview } from "#shared/controllers/theme-controller.ts";
 import { createEffectOn } from "#shared/hooks/effects.ts";
 import { setTheme } from "#shared/states/theme.ts";
 

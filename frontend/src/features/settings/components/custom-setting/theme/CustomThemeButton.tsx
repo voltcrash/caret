@@ -1,9 +1,9 @@
 import { CustomTheme } from "@caret/schemas/users";
+import { convertCustomColorsToTheme } from "@caret/web-shared/theme-colors";
 import { JSXElement } from "solid-js";
 
 import { Button } from "#shared/components/common/Button.tsx";
 import { setConfig } from "#shared/config/setters.ts";
-import { convertCustomColorsToTheme } from "#shared/controllers/theme-controller.ts";
 import { cn } from "#shared/utils/cn.ts";
 import { replaceUnderscoresWithSpaces } from "#shared/utils/strings.ts";
 

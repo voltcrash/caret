@@ -3,7 +3,7 @@ import { untrack } from "solid-js";
 import { z } from "zod";
 
 import { getConfig } from "#shared/config/store.ts";
-import { convertThemeToCustomColors } from "#shared/controllers/theme-controller.ts";
+import { convertThemeToCustomColors } from "@caret/web-shared/theme-colors";
 import {
   showErrorNotification,
   showNoticeNotification,
