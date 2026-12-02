@@ -33,6 +33,7 @@ export async function finish(difficultyFailed = false): Promise<void> {
     const operation = lifecycle.capture();
     const lease = {
       isCurrent: () => operation.isCurrent() && route.isCurrent(),
+      signal: operation.signal,
     };
     try {
       if (lifecycle.state().phase === "completing.stopping") {
