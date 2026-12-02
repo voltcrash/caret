@@ -2,7 +2,7 @@ import { createHotkeyRecorder, HotkeyChord } from "@tanstack/solid-hotkeys";
 import { createSignal, For, JSXElement, Show } from "solid-js";
 
 import { Button } from "#shared/components/common/Button.tsx";
-import { formatHotkey } from "#shared/components/common/Kbd.tsx";
+import { createFormatHotkey } from "#shared/components/common/Kbd.tsx";
 import { configMetadata } from "#shared/config/metadata.tsx";
 import { setConfig } from "#shared/config/setters.ts";
 import { getConfig } from "#shared/config/store.ts";
@@ -20,6 +20,7 @@ const PRESETS: HotkeyChord[] = [
 ];
 
 export function CommandPaletteShortcut(): JSXElement {
+  const formatHotkey = createFormatHotkey();
   const [error, setError] = createSignal<string>();
 
   const isCustom = (): boolean =>

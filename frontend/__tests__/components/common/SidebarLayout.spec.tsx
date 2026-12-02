@@ -1,6 +1,9 @@
 import { cleanup, render, screen } from "@solidjs/testing-library";
-import { detectPlatform, formatForDisplay } from "@tanstack/solid-hotkeys";
-import { createSignal } from "solid-js";
+import {
+  createFormatForDisplay,
+  detectPlatform,
+} from "@tanstack/solid-hotkeys";
+import { createRoot, createSignal } from "solid-js";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 const { state } = vi.hoisted(() => ({ state: { popup: false } }));
@@ -18,6 +21,8 @@ vi.stubGlobal(
 );
 
 import { SidebarLayout } from "../../../src/ts/components/common/SidebarLayout";
+
+const formatForDisplay = createRoot(() => createFormatForDisplay());
 
 afterEach(() => {
   cleanup();

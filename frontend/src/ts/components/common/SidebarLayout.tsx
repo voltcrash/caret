@@ -1,6 +1,6 @@
 import {
+  createFormatForDisplay,
   createHotkeyHint,
-  formatForDisplay,
   HotkeyChord,
 } from "@tanstack/solid-hotkeys";
 import {
@@ -42,6 +42,7 @@ export function SidebarLayout<T extends string>(props: {
   hotkeys?: boolean;
   children: JSXElement;
 }): JSXElement {
+  const formatForDisplay = createFormatForDisplay();
   const [contentRef, content] = useRef<HTMLDivElement>();
   const [navRef, nav] = useRef<HTMLElement>();
 
