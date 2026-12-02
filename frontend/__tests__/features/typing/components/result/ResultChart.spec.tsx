@@ -33,9 +33,12 @@ const mocks = vi.hoisted(() => ({
   },
 }));
 
-vi.mock("../../../../../src/features/typing/runtime/result/screen", () => ({
-  toggleResultChartLegend: mocks.toggleResultChartLegend,
-}));
+vi.mock(
+  "../../../../../src/features/typing/runtime/result/chart-visibility",
+  () => ({
+    toggleResultChartLegend: mocks.toggleResultChartLegend,
+  }),
+);
 vi.mock("../../../../../src/ts/engine/analysis.client", () => ({
   getWordIndexesForSecond: mocks.getWordIndexesForSecond,
 }));

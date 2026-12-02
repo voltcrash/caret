@@ -25,7 +25,7 @@ import { remoteValidation } from "#shared/utils/remote-validation.ts";
 
 import { operation } from "../../../data/operations";
 import { toggleCaretDebug } from "../components/words/caret/debug";
-import { toggleUserFakeChartData } from "../runtime/result/screen";
+import { toggleUserFakeChartData } from "../runtime/result/chart-data";
 import { disableSlowTimerFail } from "../runtime/test/timer";
 
 const [mediaQueryDebugLevel, setLocalMediaQueryDebugLevel] = createAppSignal(0);

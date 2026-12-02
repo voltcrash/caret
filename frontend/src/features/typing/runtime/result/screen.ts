@@ -1,12 +1,10 @@
 import { captureTypingPresentation } from "../../scope";
 import { resultFadeMs } from "../completion/transition";
 import { updateTags } from "./tags";
-export { updateSavedResultId, updateTagsAfterEdit } from "./tags";
+export { updateSavedResultId } from "./tags";
 import { updateResultChartDataVisibility } from "./chart-visibility";
-export { toggleResultChartLegend } from "./chart-visibility";
 import { updateChartPBLine } from "./chart-pb";
 import { updateChartData } from "./chart-data";
-export { toggleSmoothedBurst, toggleUserFakeChartData } from "./chart-data";
 
 import {
   updateMinMaxChartValues,
@@ -14,9 +12,7 @@ import {
 } from "./chart-bounds";
 
 import { updateRateQuote, updateQuoteFavorite } from "./quotes";
-export { updateQuoteRating } from "./quotes";
 import { toggleResultWords } from "./history";
-export { toggleResultWords } from "./history";
 import { updateCrown, hideCrown } from "./crown";
 export { showCrown, showErrorCrownIfNeeded } from "./crown";
 import { showConfetti } from "./confetti";

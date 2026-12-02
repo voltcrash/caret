@@ -14,7 +14,7 @@ import { createErrorMessage } from "#shared/utils/error.ts";
 
 import { updateTags } from "../../../data/collections/results";
 import { useTagsLiveQuery } from "../../../data/collections/tags";
-import { updateTagsAfterEdit } from "../runtime/result/screen";
+import { updateTagsAfterEdit } from "../runtime/result/tags";
 
 export function EditResultTagsModal() {
   const [selectedTagIds, setSelectedTagIds] = createSignal<Set<string>>(

@@ -16,7 +16,7 @@ import {
 import { cn } from "#shared/utils/cn.ts";
 
 import { operation } from "../../../data/operations";
-import { updateQuoteRating } from "../runtime/result/screen";
+import { updateQuoteRating } from "../runtime/result/quotes";
 import {
   selectedQuote,
   quoteStats,

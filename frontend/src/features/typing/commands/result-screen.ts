@@ -1,5 +1,5 @@
 import * as TestLogic from "../runtime/test/logic";
-import { toggleResultWords } from "../runtime/result/screen";
+import { toggleResultWords } from "../runtime/result/history";
 import { showModal } from "#shared/states/modals.ts";
 import {
   showErrorNotification,

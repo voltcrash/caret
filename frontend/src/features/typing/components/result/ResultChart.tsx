@@ -34,7 +34,7 @@ import { cn } from "#shared/utils/cn.ts";
 import { blendTwoHexColors } from "#shared/utils/colors.ts";
 import { applyReducedMotion } from "#shared/utils/misc.ts";
 
-import { toggleResultChartLegend } from "../../runtime/result/screen";
+import { toggleResultChartLegend } from "../../runtime/result/chart-visibility";
 import { resultState, type ResultChartLegendId } from "../../state/result";
 
 type ResultChartType = Chart<"line" | "scatter", number[]>;

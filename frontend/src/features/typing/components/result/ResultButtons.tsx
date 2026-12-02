@@ -27,7 +27,7 @@ import { isCoarsePointer } from "#shared/utils/pointer.ts";
 
 import * as PractiseWords from "../../runtime/content/practise-words";
 import { toggleReplayDisplay } from "../../runtime/replay";
-import { toggleResultWords } from "../../runtime/result/screen";
+import { toggleResultWords } from "../../runtime/result/history";
 import * as TestLogic from "../../runtime/test/logic";
 import * as TestScreenshot from "../../runtime/test/screenshot";
 import { isTypingRouteActive } from "../../scope";

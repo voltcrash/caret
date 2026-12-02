@@ -37,8 +37,9 @@ export function TypingRuntime(): null {
         glarsesMode,
         enableTimerDebug: TestTimer.enableTimerDebug,
         toggleSmoothedBurst: async () => {
-          const Result = await import("./runtime/result/screen");
-          Result.toggleSmoothedBurst();
+          const { toggleSmoothedBurst } =
+            await import("./runtime/result/chart-data");
+          toggleSmoothedBurst();
         },
         lastEventLog: getLastEventLog,
         ...(import.meta.env.CARET_ENGINE_PROOF
