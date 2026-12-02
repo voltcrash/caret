@@ -101,59 +101,62 @@ test("first visit keeps its first painted words when the engine becomes ready", 
   }
 });
 
-test.describe("signed-in visit", () => {
-  test.use({
-    authenticated: true,
-    startSession: "browser-typing",
-    config: { mode: "time", time: 15 },
-  });
-
-  test("keeps duration controls visible when account settings retain Time mode", async ({
-    page,
-  }) => {
-    const remote = Promise.withResolvers<undefined>();
-    await page.route(`**${rpcPath("configsGet")}*`, async (route) => {
-      await remote.promise;
-      await fulfillOperation(route, { mode: "time", time: 60 });
+for (const reducedMotion of ["no-preference", "reduce"] as const) {
+  test.describe(`signed-in visit (${reducedMotion})`, () => {
+    test.use({
+      authenticated: true,
+      startSession: "browser-typing",
+      config: { mode: "time", time: 15 },
+      reducedMotion,
     });
-    try {
-      await page.goto("/");
-      const config = page.locator('[data-ui-element="testConfig"]');
-      const duration = config.getByRole("button", {
-        name: "Custom test duration",
-      });
-      await expect(duration).toBeVisible();
 
-      remote.resolve(undefined);
-      await expect
-        .poll(
-          async () =>
-            await page.evaluate(() => {
-              const saved = JSON.parse(
-                localStorage.getItem("config") ?? "{}",
-              ) as {
-                time?: number;
-              };
-              return saved.time;
-            }),
-        )
-        .toBe(60);
-      await config.evaluate(async (element) => {
-        await Promise.allSettled(
-          element
-            .getAnimations({ subtree: true })
-            .map(async (animation) => await animation.finished),
-        );
+    test("keeps duration controls visible when account settings retain Time mode", async ({
+      page,
+    }) => {
+      const remote = Promise.withResolvers<undefined>();
+      await page.route(`**${rpcPath("configsGet")}*`, async (route) => {
+        await remote.promise;
+        await fulfillOperation(route, { mode: "time", time: 60 });
       });
-      await expect(duration).toBeVisible();
-      await expect(
-        config.getByRole("button", { name: "60", exact: true }),
-      ).toBeEnabled();
-    } finally {
-      remote.resolve(undefined);
-    }
+      try {
+        await page.goto("/");
+        const config = page.locator('[data-ui-element="testConfig"]');
+        const duration = config.getByRole("button", {
+          name: "Custom test duration",
+        });
+        await expect(duration).toBeVisible();
+
+        remote.resolve(undefined);
+        await expect
+          .poll(
+            async () =>
+              await page.evaluate(() => {
+                const saved = JSON.parse(
+                  localStorage.getItem("config") ?? "{}",
+                ) as {
+                  time?: number;
+                };
+                return saved.time;
+              }),
+          )
+          .toBe(60);
+        await config.evaluate(async (element) => {
+          await Promise.allSettled(
+            element
+              .getAnimations({ subtree: true })
+              .map(async (animation) => await animation.finished),
+          );
+        });
+        await expect(duration).toBeVisible();
+        await expect(
+          config.getByRole("button", { name: "60", exact: true }),
+        ).toBeEnabled();
+      } finally {
+        remote.resolve(undefined);
+      }
+    });
   });
-});
+}
 
 test.describe("returning visit", () => {
   test.use({
