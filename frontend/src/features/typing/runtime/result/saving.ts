@@ -35,22 +35,32 @@ export async function saveResult(
   eventLog?: WebLog,
   queuedHash?: string,
 ): Promise<null | OperationResult<OperationResponse<"results.add">>> {
+  // The retry copy persists while the upload runs; the save settles only after
+  // both, so outbox draining and acknowledgement never overtake the enqueue.
+  const retryCopy: RetryCopy = { persisted: Promise.resolve() };
   return await trackResultSave(
-    trackAccountWork(
-      async () =>
-        await saveResultInternal(
+    trackAccountWork(async () => {
+      try {
+        return await saveResultInternal(
           completedEvent,
           isRetrying,
+          retryCopy,
           eventLog,
           queuedHash,
-        ),
-    ),
+        );
+      } finally {
+        await retryCopy.persisted;
+      }
+    }),
   );
 }
+
+type RetryCopy = { persisted: Promise<void> };
 
 async function saveResultInternal(
   completedEvent: CompletedEvent,
   isRetrying: boolean,
+  retryCopy: RetryCopy,
   eventLog?: WebLog,
   queuedHash?: string,
 ): Promise<null | OperationResult<OperationResponse<"results.add">>> {
@@ -84,22 +94,22 @@ async function saveResultInternal(
   delete unhashed.hash;
   result.hash = await hashResult(result);
   const pendingHash = queuedHash ?? result.hash;
-  // Compress while IndexedDB persists the retry copy. Both finish before sending.
+  // Compress and upload while IndexedDB persists the retry copy.
   const encoding =
     eventLog === undefined ? undefined : encodeEventLog(eventLog, result);
   if (!isRetrying) {
-    try {
-      await queue.add({
+    retryCopy.persisted = queue
+      .add({
         result,
         ...(eventLog === undefined ? {} : { eventLog }),
+      })
+      .catch(() => {
+        if (account.isCurrent()) {
+          showNoticeNotification(
+            "Browser storage unavailable: keep this tab open until the result saves.",
+          );
+        }
       });
-    } catch {
-      if (account.isCurrent()) {
-        showNoticeNotification(
-          "Browser storage unavailable: keep this tab open until the result saves.",
-        );
-      }
-    }
     if (!account.isCurrent()) return null;
     // A newer completion owns the live retry slot; earlier work remains in
     // the durable queue and follows historical/offline submission rules.
@@ -129,6 +139,7 @@ async function saveResultInternal(
 
   if (!response.ok) {
     if (isPermanentFailure(response.status)) {
+      await retryCopy.persisted;
       await queue.remove(pendingHash).catch(() => undefined);
       if (!account.isCurrent()) return response;
       if (state.completedEvent?.hash === pendingHash) {
@@ -160,6 +171,7 @@ async function saveResultInternal(
   }
 
   const data = response.data;
+  await retryCopy.persisted;
   await queue.remove(pendingHash).catch(() => undefined);
   if (!account.isCurrent()) return response;
   if (state.completedEvent?.hash === pendingHash) {

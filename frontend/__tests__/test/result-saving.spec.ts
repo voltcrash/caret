@@ -321,3 +321,27 @@ it("keeps late failures historical after a newer completion", async () => {
   await retrySavingResult();
   expect(resultOutbox().entries()).toEqual([]);
 });
+
+it("uploads while the retry copy persists and settles only after both", async () => {
+  const queue = resultOutbox();
+  const add = queue.add;
+  const stored = Promise.withResolvers<undefined>();
+  vi.spyOn(queue, "add").mockImplementationOnce(async (entry) => {
+    await stored.promise;
+    await add(entry);
+  });
+  const remove = vi.spyOn(queue, "remove");
+  let settled = false;
+  const saving = saveResult(result("time", "15"), false).then((response) => {
+    settled = true;
+    return response;
+  });
+  await vi.waitFor(() => expect(operationCalls).toHaveBeenCalledOnce());
+  await Promise.resolve();
+  expect(settled).toBe(false);
+  expect(remove).not.toHaveBeenCalled();
+  stored.resolve(undefined);
+  await saving;
+  expect(remove).toHaveBeenCalledOnce();
+  expect(queue.entries()).toEqual([]);
+});
