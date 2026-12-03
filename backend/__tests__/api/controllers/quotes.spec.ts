@@ -58,7 +58,6 @@ describe("QuotesController", () => {
       getQuotesMock.mockResolvedValue([]);
     });
     it("should return quotes", async () => {
-      //GIVEN
       const quoteOne: DBNewQuote = {
         _id: newId(),
         text: "test",
@@ -79,13 +78,11 @@ describe("QuotesController", () => {
       };
       getQuotesMock.mockResolvedValue([quoteOne, quoteTwo]);
 
-      //WHEN
       const { body } = await mockApp
         .get("/quotes")
         .set("Authorization", `Bearer ${uid}`)
         .expect(200);
 
-      //THEN
       expect(body.message).toEqual("Quote submissions retrieved");
       expect(body.data).toEqual([
         { ...quoteOne, _id: quoteOne._id },
@@ -98,49 +95,39 @@ describe("QuotesController", () => {
       expect(getQuotesMock).toHaveBeenCalledWith("all");
     });
     it("should return quotes with quoteMod", async () => {
-      //GIVEN
       getPartialUserMock
         .mockClear()
         .mockResolvedValue({ quoteMod: "english" } as any);
 
-      //WHEN
       await mockApp
         .get("/quotes")
         .set("Authorization", `Bearer ${uid}`)
         .expect(200);
 
-      //THEN
-
       expect(getQuotesMock).toHaveBeenCalledWith("english");
     });
     it("should fail with quoteMod false", async () => {
-      //GIVEN
       getPartialUserMock
         .mockClear()
         .mockResolvedValue({ quoteMod: false } as any);
 
-      //WHEN
       const { body } = await mockApp
         .get("/quotes")
         .set("Authorization", `Bearer ${uid}`)
         .expect(403);
 
-      //THEN
       expect(body.message).toEqual("You don't have permission to do this.");
 
       expect(getQuotesMock).not.toHaveBeenCalled();
     });
     it("should fail with quoteMod empty", async () => {
-      //GIVEN
       getPartialUserMock.mockClear().mockResolvedValue({ quoteMod: "" } as any);
 
-      //WHEN
       const { body } = await mockApp
         .get("/quotes")
         .set("Authorization", `Bearer ${uid}`)
         .expect(403);
 
-      //THEN
       expect(body.message).toEqual("You don't have permission to do this.");
 
       expect(getQuotesMock).not.toHaveBeenCalled();
@@ -151,9 +138,6 @@ describe("QuotesController", () => {
   });
   describe("isSubmissionsEnabled", () => {
     it("should return for quotes enabled without authentication", async () => {
-      //GIVEN
-
-      //WHEN
       const { body } = await mockApp
         .get("/quotes/isSubmissionEnabled")
         .expect(200);
@@ -164,10 +148,8 @@ describe("QuotesController", () => {
       });
     });
     it("should return for quotes disabled without authentication", async () => {
-      //GIVEN
       await enableQuotes(false);
 
-      //WHEN
       const { body } = await mockApp
         .get("/quotes/isSubmissionEnabled")
         .expect(200);
@@ -191,7 +173,6 @@ describe("QuotesController", () => {
     });
 
     it("should add quote", async () => {
-      //GIVEN
       const newQuote = {
         text: new Array(60).fill("a").join(""),
         source: "Bob",
@@ -199,14 +180,12 @@ describe("QuotesController", () => {
         captcha: "captcha",
       };
 
-      //WHEN
       const { body } = await mockApp
         .post("/quotes")
         .set("Authorization", `Bearer ${uid}`)
         .send(newQuote)
         .expect(200);
 
-      //THEN
       expect(body).toEqual({
         message: "Quote submission added",
         data: null,
@@ -245,22 +224,18 @@ describe("QuotesController", () => {
       await mockApp.post("/quotes").expect(401);
     });
     it("should fail if feature is disabled", async () => {
-      //GIVEN
       await enableQuotes(false);
 
-      //WHEN
       const { body } = await mockApp
         .post("/quotes")
         .set("Authorization", `Bearer ${uid}`)
         .expect(503);
 
-      //THEN
       expect(body.message).toEqual(
         "Quote submission is disabled temporarily. The queue is quite long and we need some time to catch up.",
       );
     });
     it("should fail without mandatory properties", async () => {
-      //WHEN
       const { body } = await mockApp
         .post("/quotes")
         .set("Authorization", `Bearer ${uid}`)
@@ -277,7 +252,6 @@ describe("QuotesController", () => {
       });
     });
     it("should fail with unknown properties", async () => {
-      //WHEN
       const { body } = await mockApp
         .post("/quotes")
         .send({
@@ -290,17 +264,14 @@ describe("QuotesController", () => {
         .set("Authorization", `Bearer ${uid}`)
         .expect(422);
 
-      //THEN
       expect(body).toEqual({
         message: "Invalid request data schema",
         validationErrors: ["Unrecognized key(s) in object: 'extra'"],
       });
     });
     it("should fail with invalid capture", async () => {
-      //GIVEN
       verifyCaptchaMock.mockResolvedValue(false);
 
-      //WHEN
       const { body } = await mockApp
         .post("/quotes")
         .send({
@@ -312,7 +283,6 @@ describe("QuotesController", () => {
         .set("Authorization", `Bearer ${uid}`)
         .expect(422);
 
-      //THEN
       expect(body.message).toEqual("Captcha challenge failed");
     });
     it("should return 400 when NewQuotesDAL reports languageError", async () => {
@@ -391,7 +361,6 @@ describe("QuotesController", () => {
     });
 
     it("should approve", async () => {
-      //GiVEN
       const quoteId = newId();
       const quote: ApproveQuote = {
         id: 100,
@@ -405,7 +374,6 @@ describe("QuotesController", () => {
         quote,
       });
 
-      //WHEN
       const { body } = await mockApp
         .post("/quotes/approve")
         .set("Authorization", `Bearer ${uid}`)
@@ -416,7 +384,6 @@ describe("QuotesController", () => {
         })
         .expect(200);
 
-      //THEN
       expect(body).toEqual({
         message: "ok",
         data: quote,
@@ -430,21 +397,18 @@ describe("QuotesController", () => {
       );
     });
     it("should approve with optional parameters as null", async () => {
-      //GiVEN
       const quoteId = newId();
       approveQuoteMock.mockResolvedValue({
         message: "ok",
         quote: {} as any,
       });
 
-      //WHEN
       const { body } = await mockApp
         .post("/quotes/approve")
         .set("Authorization", `Bearer ${uid}`)
         .send({ quoteId, editText: null, editSource: null })
         .expect(200);
 
-      //THEN
       expect(body).toEqual({
         message: "ok",
         data: {},
@@ -458,21 +422,18 @@ describe("QuotesController", () => {
       );
     });
     it("should approve without optional parameters", async () => {
-      //GiVEN
       const quoteId = newId();
       approveQuoteMock.mockResolvedValue({
         message: "ok",
         quote: {} as any,
       });
 
-      //WHEN
       const { body } = await mockApp
         .post("/quotes/approve")
         .set("Authorization", `Bearer ${uid}`)
         .send({ quoteId })
         .expect(200);
 
-      //THEN
       expect(body).toEqual({
         message: "ok",
         data: {},
@@ -486,44 +447,37 @@ describe("QuotesController", () => {
       );
     });
     it("should fail without mandatory properties", async () => {
-      //WHEN
       const { body } = await mockApp
         .post("/quotes/approve")
         .set("Authorization", `Bearer ${uid}`)
         .expect(422);
 
-      //THEN
       expect(body).toEqual({
         message: "Invalid request data schema",
         validationErrors: ['"quoteId" Required'],
       });
     });
     it("should fail with unknown properties", async () => {
-      //WHEN
       const { body } = await mockApp
         .post("/quotes/approve")
         .set("Authorization", `Bearer ${uid}`)
         .send({ quoteId: newId(), extra: "value" })
         .expect(422);
 
-      //THEN
       expect(body).toEqual({
         message: "Invalid request data schema",
         validationErrors: ["Unrecognized key(s) in object: 'extra'"],
       });
     });
     it("should fail if user is no quote mod", async () => {
-      //GIVEN
       getPartialUserMock.mockClear().mockResolvedValue({} as any);
 
-      //WHEN
       const { body } = await mockApp
         .post("/quotes/approve")
         .set("Authorization", `Bearer ${uid}`)
         .send({ quoteId: newId() })
         .expect(403);
 
-      //THEN
       expect(body.message).toEqual("You don't have permission to do this.");
     });
     it("should fail without authentication", async () => {
@@ -542,17 +496,14 @@ describe("QuotesController", () => {
     });
 
     it("should refuse quote", async () => {
-      //GIVEN
       const quoteId = newId();
 
-      //WHEN
       const { body } = await mockApp
         .post("/quotes/reject")
         .set("Authorization", `Bearer ${uid}`)
         .send({ quoteId })
         .expect(200);
 
-      //THEN
       expect(body).toEqual({
         message: "Quote refused",
         data: null,
@@ -573,49 +524,41 @@ describe("QuotesController", () => {
       expect(refuseQuoteMock).not.toHaveBeenCalled();
     });
     it("should fail without mandatory properties", async () => {
-      //WHEN
       const { body } = await mockApp
         .post("/quotes/reject")
         .set("Authorization", `Bearer ${uid}`)
 
         .expect(422);
 
-      //THEN
       expect(body).toEqual({
         message: "Invalid request data schema",
         validationErrors: ['"quoteId" Required'],
       });
     });
     it("should fail with unknown properties", async () => {
-      //GIVEN
       const quoteId = newId();
 
-      //WHEN
       const { body } = await mockApp
         .post("/quotes/reject")
         .set("Authorization", `Bearer ${uid}`)
         .send({ quoteId, extra: "value" })
         .expect(422);
 
-      //THEN
       expect(body).toEqual({
         message: "Invalid request data schema",
         validationErrors: ["Unrecognized key(s) in object: 'extra'"],
       });
     });
     it("should fail if user is no quote mod", async () => {
-      //GIVEN
       getPartialUserMock.mockClear().mockResolvedValue({} as any);
       const quoteId = newId();
 
-      //WHEN
       const { body } = await mockApp
         .post("/quotes/reject")
         .set("Authorization", `Bearer ${uid}`)
         .send({ quoteId })
         .expect(403);
 
-      //THEN
       expect(body.message).toEqual("You don't have permission to do this.");
     });
     it("should fail without authentication", async () => {
@@ -633,7 +576,6 @@ describe("QuotesController", () => {
     });
 
     it("should get", async () => {
-      //GIVEN
       const quoteRating = {
         _id: newId(),
         average: 2,
@@ -644,14 +586,12 @@ describe("QuotesController", () => {
       };
       getRatingMock.mockResolvedValue(quoteRating as any);
 
-      //WHEN
       const { body } = await mockApp
         .get("/quotes/rating")
         .query({ quoteId: 42, language: "english" })
         .set("Authorization", `Bearer ${uid}`)
         .expect(200);
 
-      //THEN
       expect(body).toEqual({
         message: "Rating retrieved",
         data: { ...quoteRating, _id: quoteRating._id },
@@ -660,27 +600,23 @@ describe("QuotesController", () => {
       expect(getRatingMock).toHaveBeenCalledWith(42, "english");
     });
     it("should fail without mandatory query parameters", async () => {
-      //WHEN
       const { body } = await mockApp
         .get("/quotes/rating")
         .set("Authorization", `Bearer ${uid}`)
         .expect(422);
 
-      //THEN
       expect(body).toEqual({
         message: "Invalid query schema",
         validationErrors: ['"quoteId" Invalid input', '"language" Required'],
       });
     });
     it("should fail with unknown query parameters", async () => {
-      //WHEN
       const { body } = await mockApp
         .get("/quotes/rating")
         .set("Authorization", `Bearer ${uid}`)
         .query({ quoteId: 42, language: "english", extra: "value" })
         .expect(422);
 
-      //THEN
       expect(body).toEqual({
         message: "Invalid query schema",
         validationErrors: ["Unrecognized key(s) in object: 'extra'"],
@@ -706,9 +642,6 @@ describe("QuotesController", () => {
       submitQuoteRating.mockClear().mockResolvedValue();
     });
     it("should submit new rating", async () => {
-      //GIVEN
-
-      //WHEN
       const { body } = await mockApp
         .post("/quotes/rating")
         .set("Authorization", `Bearer ${uid}`)
@@ -719,7 +652,6 @@ describe("QuotesController", () => {
         })
         .expect(200);
 
-      //THEN
       expect(body).toEqual({
         message: "Rating submitted",
         data: null,
@@ -732,13 +664,10 @@ describe("QuotesController", () => {
       });
     });
     it("should update existing rating", async () => {
-      //GIVEN
-
       getPartialUserMock.mockClear().mockResolvedValue({
         quoteRatings: { german: { "4": 1 }, english: { "5": 5, "23": 4 } },
       } as any);
 
-      //WHEN
       const { body } = await mockApp
         .post("/quotes/rating")
         .set("Authorization", `Bearer ${uid}`)
@@ -749,7 +678,6 @@ describe("QuotesController", () => {
         })
         .expect(200);
 
-      //THEN
       expect(body).toEqual({
         message: "Rating updated",
         data: null,
@@ -764,13 +692,10 @@ describe("QuotesController", () => {
     });
 
     it("should update existing rating with same rating", async () => {
-      //GIVEN
-
       getPartialUserMock.mockClear().mockResolvedValue({
         quoteRatings: { german: { "4": 1 }, english: { "5": 5, "23": 4 } },
       } as any);
 
-      //WHEN
       const { body } = await mockApp
         .post("/quotes/rating")
         .set("Authorization", `Bearer ${uid}`)
@@ -781,7 +706,6 @@ describe("QuotesController", () => {
         })
         .expect(200);
 
-      //THEN
       expect(body).toEqual({
         message: "Rating updated",
         data: null,
@@ -796,13 +720,11 @@ describe("QuotesController", () => {
     });
 
     it("should fail with missing mandatory parameter", async () => {
-      //WHEN
       const { body } = await mockApp
         .post("/quotes/rating")
         .set("Authorization", `Bearer ${uid}`)
         .expect(422);
 
-      //THEN
       expect(body).toEqual({
         message: "Invalid request data schema",
         validationErrors: [
@@ -813,28 +735,24 @@ describe("QuotesController", () => {
       });
     });
     it("should fail with unknown parameter", async () => {
-      //WHEN
       const { body } = await mockApp
         .post("/quotes/rating")
         .set("Authorization", `Bearer ${uid}`)
         .send({ quoteId: 23, language: "english", rating: 5, extra: "value" })
         .expect(422);
 
-      //THEN
       expect(body).toEqual({
         message: "Invalid request data schema",
         validationErrors: ["Unrecognized key(s) in object: 'extra'"],
       });
     });
     it("should fail with zero rating", async () => {
-      //WHEN
       const { body } = await mockApp
         .post("/quotes/rating")
         .set("Authorization", `Bearer ${uid}`)
         .send({ quoteId: 23, language: "english", rating: 0 })
         .expect(422);
 
-      //THEN
       expect(body).toEqual({
         message: "Invalid request data schema",
         validationErrors: [
@@ -843,14 +761,12 @@ describe("QuotesController", () => {
       });
     });
     it("should fail with rating bigger than 5", async () => {
-      //WHEN
       const { body } = await mockApp
         .post("/quotes/rating")
         .set("Authorization", `Bearer ${uid}`)
         .send({ quoteId: 23, language: "english", rating: 6 })
         .expect(422);
 
-      //THEN
       expect(body).toEqual({
         message: "Invalid request data schema",
         validationErrors: ['"rating" Number must be less than or equal to 5'],
@@ -858,13 +774,11 @@ describe("QuotesController", () => {
     });
 
     it("should fail with non-integer rating", async () => {
-      //WHEN
       const { body } = await mockApp
         .post("/quotes/rating")
         .set("Authorization", `Bearer ${uid}`)
         .send({ quoteId: 23, language: "english", rating: 2.5 })
         .expect(422);
-      //THEN
       expect(body).toEqual({
         message: "Invalid request data schema",
         validationErrors: ['"rating" Expected integer, received float'],
@@ -887,8 +801,6 @@ describe("QuotesController", () => {
     });
 
     it("should report quote", async () => {
-      //GIVEN
-      //WHEN
       const { body } = await mockApp
         .post("/quotes/report")
         .set("Authorization", `Bearer ${uid}`)
@@ -901,7 +813,6 @@ describe("QuotesController", () => {
         });
       //.expect(200);
 
-      //THEN
       expect(body).toEqual({
         message: "Quote reported",
         data: null,
@@ -948,13 +859,11 @@ describe("QuotesController", () => {
         .expect(200);
     });
     it("should fail without mandatory properties", async () => {
-      //WHEN
       const { body } = await mockApp
         .post("/quotes/report")
         .set("Authorization", `Bearer ${uid}`)
         .expect(422);
 
-      //THEN
       expect(body).toEqual({
         message: "Invalid request data schema",
         validationErrors: [
@@ -966,31 +875,25 @@ describe("QuotesController", () => {
       });
     });
     it("should fail if feature is disabled", async () => {
-      //GIVEN
       await enableQuoteReporting(false);
 
-      //WHEN
       const { body } = await mockApp
         .post("/quotes/report")
         .set("Authorization", `Bearer ${uid}`)
         .expect(503);
 
-      //THEN
       expect(body.message).toEqual("Quote reporting is unavailable.");
     });
     it("should fail if user cannot report", async () => {
-      //GIVEN
       getPartialUserMock
         .mockClear()
         .mockResolvedValue({ canReport: false } as any);
 
-      //WHEN
       const { body } = await mockApp
         .post("/quotes/report")
         .set("Authorization", `Bearer ${uid}`)
         .expect(403);
 
-      //THEN
       expect(body.message).toEqual("You don't have permission to do this.");
     });
   });

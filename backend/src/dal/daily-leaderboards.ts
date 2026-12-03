@@ -7,7 +7,7 @@ import type {
   LeaderboardEntry,
   DailyLeaderboardEntry,
 } from "@caret/schemas/leaderboards";
-import type { Client, Mode, Mode2 } from "@caret/schemas/shared";
+import type { Mode, Mode2 } from "@caret/schemas/shared";
 import { getCurrentDayTimestamp } from "@caret/util/date-and-time";
 import { statement, encode } from "../db/client";
 import { stage } from "../db/mutation";
@@ -26,16 +26,10 @@ function unpack(row: RankingRow): LeaderboardEntry {
 export class DailyLeaderboard {
   private readonly modeRule: ValidModeRule;
   private readonly customTime: number;
-  private readonly client: Client;
   private readonly board: string;
-  constructor(
-    modeRule: ValidModeRule,
-    customTime = -1,
-    client: Client = "web",
-  ) {
+  constructor(modeRule: ValidModeRule, customTime = -1) {
     this.modeRule = modeRule;
     this.customTime = customTime;
-    this.client = client;
     this.board = `${modeRule.language}:${modeRule.mode}:${modeRule.mode2}`;
   }
   private period(): number {
@@ -168,8 +162,6 @@ export class DailyLeaderboard {
 }
 export async function purgeUserFromDailyLeaderboards(
   uid: string,
-  _config: Configuration["dailyLeaderboards"],
-  _client?: Client,
 ): Promise<void> {
   await stage(statement("DELETE FROM daily_entries WHERE uid=?", uid));
 }
@@ -193,7 +185,6 @@ export function getDailyLeaderboard(
   mode2: Mode2<Mode>,
   dailyLeaderboardsConfig: Configuration["dailyLeaderboards"],
   customTimestamp = -1,
-  client: Client = "web",
 ): DailyLeaderboard | null {
   const { validModeRules, enabled } = dailyLeaderboardsConfig;
 
@@ -204,5 +195,5 @@ export function getDailyLeaderboard(
     return null;
   }
 
-  return new DailyLeaderboard(modeRule, customTimestamp, client);
+  return new DailyLeaderboard(modeRule, customTimestamp);
 }

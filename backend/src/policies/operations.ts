@@ -43,14 +43,6 @@ export function getOperation(id: OperationId): Operation {
   return operation;
 }
 
-/** Reverse lookup for transports that dispatch by contract route. */
-export function operationForRoute(route: AppRoute): Operation | undefined {
-  for (const operation of operations.values()) {
-    if (operation.route === route) return operation;
-  }
-  return undefined;
-}
-
 export function allOperations(): Operation[] {
   return [...operations.values()];
 }

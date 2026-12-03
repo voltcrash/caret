@@ -23,7 +23,6 @@
   "scripts": {
     "lint": "vp lint . --type-aware --type-check --format agent",
     "lint-fast": "vp lint . --format agent",
-    "clean": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\"",
     "test": "vp test run --project=!postgres",
     "integration-test": "vp test run --project=postgres",
     "test-coverage": "vp test run --config coverage.config.ts --coverage",

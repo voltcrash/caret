@@ -1,4 +1,4 @@
-import type { Client, ClientQuery } from "@caret/schemas/shared";
+import type { ClientQuery } from "@caret/schemas/shared";
 import * as UserDAL from "../../../dal/user";
 import { atomicUser } from "../../../db/mutation";
 import { ApiResponse } from "../../../utils/api-response";
@@ -10,19 +10,12 @@ import { addImportantLog } from "../../../dal/logs";
 import { UpdateLeaderboardMemoryRequest } from "@caret/contracts/users";
 import type { ServiceContext, OperationInput } from "../../context";
 
-export async function clearPb(
-  context: ServiceContext,
-  input: OperationInput<ClientQuery>,
-): Promise<ApiResponse> {
+export async function clearPb(context: ServiceContext): Promise<ApiResponse> {
   const { uid } = context.actor;
 
   await atomicUser(uid, async () => {
-    await UserDAL.clearPb(uid, input.query?.client);
-    await purgeUserFromDailyLeaderboards(
-      uid,
-      context.configuration.dailyLeaderboards,
-      input.query?.client ?? "web",
-    );
+    await UserDAL.clearPb(uid);
+    await purgeUserFromDailyLeaderboards(uid);
     await addImportantLog("user_cleared_pbs", "", uid);
   });
 
@@ -36,10 +29,7 @@ export async function optOutOfLeaderboards(
 
   await atomicUser(uid, async () => {
     await UserDAL.optOutOfLeaderboards(uid);
-    await purgeUserFromDailyLeaderboards(
-      uid,
-      context.configuration.dailyLeaderboards,
-    );
+    await purgeUserFromDailyLeaderboards(uid);
     await purgeUserFromXpLeaderboards(
       uid,
       context.configuration.leaderboards.weeklyXp,
@@ -57,20 +47,10 @@ export async function updateLbMemory(
   const { mode, language, rank } = input.body;
   const mode2 = input.body.mode2;
 
-  await UserDAL.updateLbMemory(
-    uid,
-    mode,
-    mode2,
-    language,
-    rank,
-    input.query?.client,
-  );
+  await UserDAL.updateLbMemory(uid, mode, mode2, language, rank);
   return new ApiResponse("Leaderboard memory updated", null);
 }
-export async function getAllTimeLbs(
-  uid: string,
-  _client: Client = "web",
-): Promise<AllTimeLbs> {
+export async function getAllTimeLbs(uid: string): Promise<AllTimeLbs> {
   const ranks = await LeaderboardsDAL.getUserRanks(uid, [
     "english_time_15",
     "english_time_60",

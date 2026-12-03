@@ -3,7 +3,7 @@ import { canFunboxGetPb, checkAndUpdatePb } from "../../utils/pb";
 import { statement, encode } from "../../db/client";
 import { mutateUser, stage } from "../../db/mutation";
 
-import type { Client, Mode, Mode2, PersonalBest } from "@caret/schemas/shared";
+import type { Mode, Mode2, PersonalBest } from "@caret/schemas/shared";
 import type { Result as ResultType } from "@caret/schemas/results";
 
 import type { DBUser } from "./types";
@@ -11,10 +11,7 @@ import { emptyPb } from "./empty-pb";
 import { getUser } from "./queries";
 
 type Result = Omit<ResultType<Mode>, "_id" | "name">;
-export async function clearPb(
-  uid: string,
-  _client: Client = "web",
-): Promise<void> {
+export async function clearPb(uid: string): Promise<void> {
   await mutateUser(uid, async (user) => {
     const profile = user;
     profile.personalBests = emptyPb();
@@ -39,7 +36,6 @@ export async function updateLbMemory(
   mode2: Mode2<Mode>,
   language: string,
   rank: number,
-  _client: Client = "web",
 ): Promise<void> {
   await mutateUser(uid, (user) => {
     const profile = user;
@@ -123,7 +119,6 @@ export async function getPersonalBests(
   uid: string,
   mode: Mode,
   mode2?: string,
-  _client: Client = "web",
 ): Promise<PersonalBest> {
   const user = await getUser(uid, "get personal bests");
   const modeBests: Record<string, PersonalBest[] | undefined> | undefined =

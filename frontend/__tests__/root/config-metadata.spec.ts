@@ -134,13 +134,10 @@ describe("ConfigMeta", () => {
     )(
       `$key value=$value given=$given expect=$expected`,
       ({ key, value, given, expected }) => {
-        //GIVEN
         replaceConfig(given ?? {});
 
-        //WHEN
         setConfig(key, value);
 
-        //THEN
         expect(getConfig()).toMatchObject(expected);
       },
     );
@@ -180,13 +177,10 @@ describe("ConfigMeta", () => {
     )(
       `$key value=$value given=$given fail=$fail`,
       ({ key, value, given, fail }) => {
-        //GIVEN
         replaceConfig(given ?? {});
 
-        //WHEN
         const applied = setConfig(key, value);
 
-        //THEN
         expect(applied).toEqual(!fail);
       },
     );
@@ -379,13 +373,10 @@ describe("ConfigMeta", () => {
     )(
       `$key value=$value given=$given expected=$expected`,
       ({ key, value, given, expected }) => {
-        //GIVEN
         replaceConfig(given);
 
-        //WHEN
         setConfig(key, value);
 
-        //THEN
         expect(getConfig()).toMatchObject(expected ?? {});
       },
     );

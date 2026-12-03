@@ -3,12 +3,7 @@ import { z } from "zod";
 import palettes from "./theme-palettes.json" with { type: "json" };
 import type { Theme } from "./theme-colors";
 
-export {
-  type Theme,
-  type ColorName,
-  convertCustomColorsToTheme,
-  convertThemeToCustomColors,
-} from "./theme-colors";
+export { type Theme, type ColorName } from "./theme-colors";
 
 export const ThemeSchema = z.object({
   hasCss: z.boolean().optional(),

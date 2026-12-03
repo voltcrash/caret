@@ -13,7 +13,7 @@ Package versions come from the workspace manifests and lockfile.
 | `packages/util/`, `packages/funbox/`, `packages/challenges/` | Shared helpers and typing features |
 | `crates/typing-engine/` | Platform-independent typing rules, generation, scoring and replay |
 | `crates/typing-engine-wasm/`, `packages/typing-engine/` | Browser-only Wasm boundary, generated types and owned handles |
-| `packages/typing-fixtures/` | Immutable original behavior references and capture provenance |
+| `packages/typing-fixtures/` | Immutable original behavior references |
 | `packages/web-shared/` | SSR-safe preferences, browser wire types, transport and display helpers |
 | `packages/oxlint-config/`, `packages/typescript-config/` | Shared tooling configuration |
 | `packages/release/` | Production CI validation helpers |

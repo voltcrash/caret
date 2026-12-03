@@ -166,9 +166,6 @@ export class LocalStorageWithSchema<T> {
 
       if (isZodError(e)) {
         console.error(e);
-        // message = e.issues
-        //   .map((i) => (i.message ? i.message : JSON.stringify(i)))
-        //   .join(", ");
         message = "Schema validation failed";
       } else {
         if (

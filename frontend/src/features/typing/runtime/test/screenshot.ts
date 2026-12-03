@@ -55,7 +55,6 @@ async function renderCanvas(
       Replay.pauseReplay();
     }
 
-    // --- UI Preparation ---
     // Result components hide buttons, login tip, replay and highlights,
     // and show the watermark while screenshotting.
     const dateNow = new Date(Date.now());
@@ -76,7 +75,6 @@ async function renderCanvas(
 
     window.scrollTo({ top: 0, behavior: "auto" });
 
-    // --- Target Element Calculation ---
     const src = getResultWrapperElement();
     if (src === undefined) {
       console.error("Result wrapper not found for screenshot");
@@ -84,7 +82,7 @@ async function renderCanvas(
       revert();
       return null;
     }
-    // Wait a frame to ensure all UI changes are rendered
+    // Let the screenshot-mode UI render first.
     await new Promise((resolve) => requestAnimationFrame(resolve));
 
     if (!lease.isCurrent()) return null;
@@ -114,20 +112,18 @@ async function renderCanvas(
       // Target the HTML root to include .customBackground
       const fullCanvas = await domToCanvas(root, {
         backgroundColor: getTheme().bg,
-        // Sharp output
         scale: window.devicePixelRatio ?? 1,
         style: {
           width: `${targetWidth}px`,
           height: `${targetHeight}px`,
           overflow: "hidden", // for scrollbar in small viewports
         },
-        // Fetch (for custom background URLs)
+        // Custom background URLs are cross-origin.
         fetch: {
           requestInit: { mode: "cors", credentials: "omit" },
           bypassingCache: true,
         },
 
-        // skipping hidden elements (THAT IS SO IMPORTANT!)
         filter: (el: Node): boolean => {
           if (!(el instanceof HTMLElement)) return true;
           const cs = getComputedStyle(el);
@@ -141,16 +137,15 @@ async function renderCanvas(
               el.style.zIndex = "0";
               el.style.width = `${targetWidth}px`;
               el.style.height = `${targetHeight}px`;
-              // for the inner image scales
               const img = el.querySelector("img");
               if (img) {
-                // (<= 720px viewport width) wpm & acc text wrapper!!
+                // Narrow layouts wrap wpm/acc, pushing the image down.
                 if (window.innerWidth <= 720) {
                   img.style.transform = "translateY(20vh)";
                   img.style.height = "100%";
                 } else {
-                  img.style.width = "100%"; // safety nothing more
-                  img.style.height = "100%"; // for image fit full screen even when words history is opened with many lines
+                  img.style.width = "100%";
+                  img.style.height = "100%";
                 }
               }
             }
@@ -159,7 +154,6 @@ async function renderCanvas(
       });
 
       if (!lease.isCurrent()) return null;
-      // Scale and create output canvas
       const scale = fullCanvas.width / targetWidth;
       const paddedWidth = sourceWidth + paddingX * 2;
       const paddedHeight = sourceHeight + paddingY * 2;
@@ -169,7 +163,6 @@ async function renderCanvas(
       const scaledPaddedWForCrop = Math.ceil(paddedWidth * scale);
       const scaledPaddedHForCrop = Math.ceil(paddedHeight * scale);
 
-      // Calculate crop coordinates with proper clamping
       const cropX = Math.max(0, Math.floor((sourceX - paddingX) * scale));
       const cropY = Math.max(0, Math.floor((sourceY - paddingY) * scale));
       const cropW = Math.min(scaledPaddedWForCrop, fullCanvas.width - cropX);
@@ -219,14 +212,10 @@ async function generateCanvas(): Promise<HTMLCanvasElement | null> {
  * Generates screenshot and attempts to copy it to the clipboard.
  * Falls back to opening in a new tab if clipboard access fails.
  * Handles notifications related to the copy action.
- * (This function should be used by the 'copy' command or the original button)
  */
 export async function copyToClipboard(): Promise<void> {
   const canvas = await generateCanvas();
-  if (!canvas) {
-    // Error notification handled by generateScreenshotCanvas
-    return;
-  }
+  if (!canvas) return;
 
   canvas.toBlob(async (blob) => {
     if (!blob) {
@@ -234,7 +223,6 @@ export async function copyToClipboard(): Promise<void> {
       return;
     }
     try {
-      // Attempt to copy using ClipboardItem API
       // oxlint-disable-next-line compat/compat -- ClipboardItem failures are caught and shown as a notification.
       const clipItem = new ClipboardItem(
         Object.defineProperty({}, blob.type, {
@@ -247,10 +235,8 @@ export async function copyToClipboard(): Promise<void> {
         durationMs: 2000,
       });
     } catch (e) {
-      // Handle clipboard write error
       console.error("Error saving image to clipboard", e);
 
-      // Firefox specific message (only show once)
       if (
         navigator.userAgent.toLowerCase().includes("firefox") &&
         !captureState().firefoxClipboardNotificationShown
@@ -262,17 +248,14 @@ export async function copyToClipboard(): Promise<void> {
         );
       }
 
-      // General fallback notification and action
       showNoticeNotification(
         "Could not copy screenshot to clipboard. Opening in new tab instead (make sure popups are allowed)",
         { durationMs: 5000 },
       );
       try {
-        // Fallback: Open blob in a new tab
         const blobUrl = URL.createObjectURL(blob);
         window.open(blobUrl);
-        // No need to revoke URL immediately as the new tab needs it.
-        // Browser usually handles cleanup when tab is closed or navigated away.
+        // Not revoked: the new tab still needs it.
       } catch (openError) {
         showErrorNotification("Failed to open screenshot in new tab");
         console.error("Error opening blob URL:", openError);
@@ -284,14 +267,10 @@ export async function copyToClipboard(): Promise<void> {
 /**
  * Generates screenshot canvas and returns the image data as a Blob.
  * Handles notifications for canvas/blob generation errors.
- * (This function is intended to be used by the 'download' command)
  */
 async function getBlob(): Promise<Blob | null> {
   const canvas = await generateCanvas();
-  if (!canvas) {
-    // Notification already handled by generateScreenshotCanvas
-    return null;
-  }
+  if (!canvas) return null;
 
   return new Promise((resolve) => {
     canvas.toBlob((blob) => {
@@ -299,9 +278,9 @@ async function getBlob(): Promise<Blob | null> {
         showErrorNotification("Failed to convert canvas to Blob for download");
         resolve(null);
       } else {
-        resolve(blob); // Return the generated blob
+        resolve(blob);
       }
-    }, "image/png"); // Explicitly request PNG format
+    }, "image/png");
   });
 }
 

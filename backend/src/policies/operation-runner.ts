@@ -61,9 +61,6 @@ export type RawOperationInput = {
 };
 
 type ServiceOf<K extends OperationId> = OperationServices[K];
-export type OperationRequest<K extends OperationId> = Parameters<
-  ServiceOf<K>
->[1];
 export type OperationData<K extends OperationId> =
   Awaited<ReturnType<ServiceOf<K>>> extends ApiResponse<infer T> ? T : never;
 

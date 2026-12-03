@@ -45,46 +45,34 @@ describe("configuration policy", async () => {
   });
 
   it("should pass without requireConfiguration", async () => {
-    //GIVEN
     const req: TestRequest = { tsRestRoute: { metadata: {} } };
 
-    //WHEN
     invoke(req, next);
 
-    //THEN
     expect(next).toHaveBeenCalledWith();
   });
   it("should pass for enabled configuration", async () => {
-    //GIVEN
     const req = givenRequest({ path: "maintenance" }, { maintenance: true });
 
-    //WHEN
     invoke(req, next);
 
-    //THEN
     expect(next).toHaveBeenCalledWith();
   });
   it("should pass for enabled configuration with complex path", async () => {
-    //GIVEN
     const req = givenRequest(
       { path: "users.xp.streak.enabled" },
       { users: { xp: { streak: { enabled: true } as any } as any } as any },
     );
 
-    //WHEN
     invoke(req, next);
 
-    //THEN
     expect(next).toHaveBeenCalledWith();
   });
   it("should fail for disabled configuration", async () => {
-    //GIVEN
     const req = givenRequest({ path: "maintenance" }, { maintenance: false });
 
-    //WHEN
     invoke(req, next);
 
-    //THEN
     expect(next).toHaveBeenCalledWith(
       expect.toMatchApiError(
         new ApiError(503, "This endpoint is currently unavailable."),
@@ -92,28 +80,22 @@ describe("configuration policy", async () => {
     );
   });
   it("should fail for disabled configuration and custom message", async () => {
-    //GIVEN
     const req = givenRequest(
       { path: "maintenance", invalidMessage: "Feature not enabled." },
       { maintenance: false },
     );
 
-    //WHEN
     invoke(req, next);
 
-    //THEN
     expect(next).toHaveBeenCalledWith(
       expect.toMatchApiError(new ApiError(503, "Feature not enabled.")),
     );
   });
   it("should fail for invalid path", async () => {
-    //GIVEN
     const req = givenRequest({ path: "invalid.path" as any }, {});
 
-    //WHEN
     invoke(req, next);
 
-    //THEN
     expect(next).toHaveBeenCalledWith(
       expect.toMatchApiError(
         new ApiError(500, 'Invalid configuration path: "invalid.path"'),
@@ -121,16 +103,13 @@ describe("configuration policy", async () => {
     );
   });
   it("should fail for undefined value", async () => {
-    //GIVEN
     const req = givenRequest(
       { path: "admin.endpointsEnabled" },
       { admin: {} as any },
     );
 
-    //WHEN
     invoke(req, next);
 
-    //THEN
     expect(next).toHaveBeenCalledWith(
       expect.toMatchApiError(
         new ApiError(
@@ -141,16 +120,13 @@ describe("configuration policy", async () => {
     );
   });
   it("should fail for null value", async () => {
-    //GIVEN
     const req = givenRequest(
       { path: "admin.endpointsEnabled" },
       { admin: { endpointsEnabled: null as any } },
     );
 
-    //WHEN
     invoke(req, next);
 
-    //THEN
     expect(next).toHaveBeenCalledWith(
       expect.toMatchApiError(
         new ApiError(
@@ -161,16 +137,13 @@ describe("configuration policy", async () => {
     );
   });
   it("should fail for non booean value", async () => {
-    //GIVEN
     const req = givenRequest(
       { path: "admin.endpointsEnabled" },
       { admin: { endpointsEnabled: "disabled" as any } },
     );
 
-    //WHEN
     invoke(req, next);
 
-    //THEN
     expect(next).toHaveBeenCalledWith(
       expect.toMatchApiError(
         new ApiError(
@@ -181,20 +154,16 @@ describe("configuration policy", async () => {
     );
   });
   it("should pass for multiple configurations", async () => {
-    //GIVEN
     const req = givenRequest(
       [{ path: "maintenance" }, { path: "admin.endpointsEnabled" }],
       { maintenance: true, admin: { endpointsEnabled: true } },
     );
 
-    //WHEN
     invoke(req, next);
 
-    //THEN
     expect(next).toHaveBeenCalledWith();
   });
   it("should fail for multiple configurations", async () => {
-    //GIVEN
     const req = givenRequest(
       [
         { path: "maintenance", invalidMessage: "maintenance mode" },
@@ -203,10 +172,8 @@ describe("configuration policy", async () => {
       { maintenance: true, admin: { endpointsEnabled: false } },
     );
 
-    //WHEN
     invoke(req, next);
 
-    //THEN
     expect(next).toHaveBeenCalledWith(
       expect.toMatchApiError(new ApiError(503, "admin disabled")),
     );

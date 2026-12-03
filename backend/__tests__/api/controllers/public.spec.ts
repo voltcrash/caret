@@ -13,16 +13,13 @@ describe("PublicController", () => {
     });
 
     it("gets for english time 60", async () => {
-      //GIVEN
       getSpeedHistogramMock.mockResolvedValue({ "0": 1, "10": 2 });
 
-      //WHEN
       const { body } = await mockApp
         .get("/public/speedHistogram")
         .query({ language: "english", mode: "time", mode2: "60" })
         .expect(200);
 
-      //THEN
       expect(body).toEqual({
         message: "Public speed histogram retrieved",
         data: { "0": 1, "10": 2 },
@@ -32,7 +29,6 @@ describe("PublicController", () => {
         "english",
         "time",
         "60",
-        undefined,
       );
     });
 
@@ -121,17 +117,14 @@ describe("PublicController", () => {
     });
 
     it("gets without authentication", async () => {
-      //GIVEN
       getTypingStatsMock.mockResolvedValue({
         testsCompleted: 23,
         testsStarted: 42,
         timeTyping: 1000,
       } as any);
 
-      //WHEN
       const { body } = await mockApp.get("/public/typingStats").expect(200);
 
-      //THEN
       expect(body).toEqual({
         message: "Public typing stats retrieved",
         data: {

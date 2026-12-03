@@ -6,15 +6,9 @@ import { database } from "../../db/client";
 import { currentUserDraft, readUser } from "../../db/mutation";
 import { users } from "../../db/schema";
 
-import type { Client } from "@caret/schemas/shared";
-
 import type { DBUser } from "./types";
 import { emptyPb } from "./empty-pb";
-export async function getUser(
-  uid: string,
-  stack: string,
-  _client: Client = "web",
-): Promise<DBUser> {
+export async function getUser(uid: string, stack: string): Promise<DBUser> {
   const user = await readUser(uid);
   if (!user) throw new ApiError(404, "User not found", stack);
   user.personalBests ??= emptyPb();
@@ -24,7 +18,6 @@ export async function getPartialUser<K extends keyof DBUser>(
   uid: string,
   stack: string,
   fields: K[],
-  _client: Client = "web",
 ): Promise<Pick<DBUser, K>> {
   let user: Partial<DBUser> | undefined = currentUserDraft(uid);
   if (user === undefined) {
@@ -83,7 +76,6 @@ export async function isNameAvailable(
 export async function getUserByName(
   name: string,
   stack: string,
-  _client: Client = "web",
 ): Promise<DBUser> {
   const user = await findByName(name);
   if (!user) throw new ApiError(404, "User not found", stack);

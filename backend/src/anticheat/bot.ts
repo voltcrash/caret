@@ -31,7 +31,7 @@ export function getBotFailure(result: CompletedEvent): BotFailure | undefined {
   if (keyDuration.length < result.charTotal) {
     return undefined;
   }
-  return hasFixedTimingSignature(keySpacing, keyDuration, result.client)
+  return hasFixedTimingSignature(keySpacing, keyDuration)
     ? "uniform-key-timing"
     : undefined;
 }
@@ -40,7 +40,6 @@ export function getBotFailure(result: CompletedEvent): BotFailure | undefined {
 export function hasFixedTimingSignature(
   keySpacing: number[],
   keyDuration: number[],
-  _client: CompletedEvent["client"],
 ): boolean {
   // Ignore endpoints: the first key may predate start; the final release can
   // be estimated. Both channels must be fixed across at least 100 samples.

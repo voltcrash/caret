@@ -14,7 +14,6 @@ describe("PresetController", () => {
     });
 
     it("should get the users presets", async () => {
-      //GIVEN
       const presetOne = {
         _id: newId(),
         uid: uid,
@@ -35,13 +34,11 @@ describe("PresetController", () => {
       };
       getPresetsMock.mockResolvedValue([presetOne, presetTwo] as any);
 
-      //WHEN
       const { body } = await mockApp
         .get("/presets")
         .set("Authorization", `Bearer ${uid}`)
         .expect(200);
 
-      //THEN
       expect(body).toStrictEqual({
         message: "Presets retrieved",
         data: [
@@ -67,16 +64,13 @@ describe("PresetController", () => {
       expect(getPresetsMock).toHaveBeenCalledWith(uid);
     });
     it("should return empty array if user has no presets", async () => {
-      //GIVEN
       getPresetsMock.mockResolvedValue([]);
 
-      //WHEN
       const { body } = await mockApp
         .get("/presets")
         .set("Authorization", `Bearer ${uid}`)
         .expect(200);
 
-      //THEN
       expect(body).toStrictEqual({
         message: "Presets retrieved",
         data: [],
@@ -124,10 +118,8 @@ describe("PresetController", () => {
     });
 
     it("should add the users full preset", async () => {
-      //GIVEN
       addPresetMock.mockResolvedValue({ presetId: "1" });
 
-      //WHEN
       const { body } = await mockApp
         .post("/presets")
         .set("Authorization", `Bearer ${uid}`)
@@ -141,7 +133,6 @@ describe("PresetController", () => {
         })
         .expect(200);
 
-      //THEN
       expect(body).toStrictEqual({
         message: "Preset created",
         data: { presetId: "1" },
@@ -153,10 +144,8 @@ describe("PresetController", () => {
       });
     });
     it("should add the users partial preset", async () => {
-      //GIVEN
       addPresetMock.mockResolvedValue({ presetId: "1" });
 
-      //WHEN
       const { body } = await mockApp
         .post("/presets")
         .set("Authorization", `Bearer ${uid}`)
@@ -173,7 +162,6 @@ describe("PresetController", () => {
         })
         .expect(200);
 
-      //THEN
       expect(body).toStrictEqual({
         message: "Preset created",
         data: { presetId: "1" },
@@ -191,7 +179,6 @@ describe("PresetController", () => {
       });
     });
     it("should fail for no setting groups in partial presets", async () => {
-      //WHEN
       const { body } = await mockApp
         .post("/presets")
         .set("Authorization", `Bearer ${uid}`)
@@ -212,11 +199,8 @@ describe("PresetController", () => {
       expect(addPresetMock).not.toHaveBeenCalled();
     });
     it("should not fail with empty config", async () => {
-      //GIVEN
-
       addPresetMock.mockResolvedValue({ presetId: "1" });
 
-      //WHEN
       const { body } = await mockApp
         .post("/presets")
         .set("Authorization", `Bearer ${uid}`)
@@ -224,7 +208,6 @@ describe("PresetController", () => {
         .send({ name: "new", config: {} })
         .expect(200);
 
-      //THEN
       expect(body).toStrictEqual({
         message: "Preset created",
         data: { presetId: "1" },
@@ -236,7 +219,6 @@ describe("PresetController", () => {
       });
     });
     it("should fail with missing mandatory properties", async () => {
-      //WHEN
       const { body } = await mockApp
         .post("/presets")
         .set("Authorization", `Bearer ${uid}`)
@@ -251,7 +233,6 @@ describe("PresetController", () => {
       expect(addPresetMock).not.toHaveBeenCalled();
     });
     it("should fail with invalid preset", async () => {
-      //WHEN
       const { body } = await mockApp
         .post("/presets")
         .set("Authorization", `Bearer ${uid}`)
@@ -268,7 +249,6 @@ describe("PresetController", () => {
         })
         .expect(422);
 
-      //THEN
       expect(body).toStrictEqual({
         message: "Invalid request data schema",
         validationErrors: [
@@ -282,7 +262,6 @@ describe("PresetController", () => {
       expect(addPresetMock).not.toHaveBeenCalled();
     });
     it("should fail with duplicate group settings in partial preset", async () => {
-      //WHEN
       const { body } = await mockApp
         .post("/presets")
         .set("Authorization", `Bearer ${uid}`)
@@ -299,7 +278,6 @@ describe("PresetController", () => {
         })
         .expect(422);
 
-      //THEN
       expect(body).toStrictEqual({
         message: "Invalid request data schema",
         validationErrors: [`"settingGroups" No duplicates allowed.`],
@@ -317,10 +295,8 @@ describe("PresetController", () => {
     });
 
     it("should update the users preset", async () => {
-      //GIVEN
       editPresetMock.mockResolvedValue({} as any);
 
-      //WHEN
       const { body } = await mockApp
         .patch("/presets")
         .set("Authorization", `Bearer ${uid}`)
@@ -335,7 +311,6 @@ describe("PresetController", () => {
         })
         .expect(200);
 
-      //THEN
       expect(body).toStrictEqual({
         message: "Preset updated",
         data: null,
@@ -348,10 +323,8 @@ describe("PresetController", () => {
       });
     });
     it("should update the users partial preset", async () => {
-      //GIVEN
       editPresetMock.mockResolvedValue({} as any);
 
-      //WHEN
       const { body } = await mockApp
         .patch("/presets")
         .set("Authorization", `Bearer ${uid}`)
@@ -369,7 +342,6 @@ describe("PresetController", () => {
         })
         .expect(200);
 
-      //THEN
       expect(body).toStrictEqual({
         message: "Preset updated",
         data: null,
@@ -388,11 +360,8 @@ describe("PresetController", () => {
       });
     });
     it("should not fail with empty config", async () => {
-      //GIVEN
-
       editPresetMock.mockResolvedValue({} as any);
 
-      //WHEN
       const { body } = await mockApp
         .patch("/presets")
         .set("Authorization", `Bearer ${uid}`)
@@ -400,7 +369,6 @@ describe("PresetController", () => {
         .send({ _id: "1", name: "new", config: {} })
         .expect(200);
 
-      //THEN
       expect(body).toStrictEqual({
         message: "Preset updated",
         data: null,
@@ -413,7 +381,6 @@ describe("PresetController", () => {
       });
     });
     it("should fail with missing mandatory properties", async () => {
-      //WHEN
       const { body } = await mockApp
         .patch("/presets")
         .set("Authorization", `Bearer ${uid}`)
@@ -428,7 +395,6 @@ describe("PresetController", () => {
       expect(editPresetMock).not.toHaveBeenCalled();
     });
     it("should fail with invalid preset", async () => {
-      //WHEN
       const { body } = await mockApp
         .patch("/presets")
         .set("Authorization", `Bearer ${uid}`)
@@ -446,7 +412,6 @@ describe("PresetController", () => {
         })
         .expect(422);
 
-      //THEN
       expect(body).toStrictEqual({
         message: "Invalid request data schema",
         validationErrors: [
@@ -461,7 +426,6 @@ describe("PresetController", () => {
       expect(editPresetMock).not.toHaveBeenCalled();
     });
     it("should fail with duplicate group settings in partial preset", async () => {
-      //WHEN
       const { body } = await mockApp
         .patch("/presets")
         .set("Authorization", `Bearer ${uid}`)
@@ -479,7 +443,6 @@ describe("PresetController", () => {
         })
         .expect(422);
 
-      //THEN
       expect(body).toStrictEqual({
         message: "Invalid request data schema",
         validationErrors: [`"settingGroups" No duplicates allowed.`],
@@ -496,17 +459,13 @@ describe("PresetController", () => {
     });
 
     it("should delete the users preset", async () => {
-      //GIVEN
       deletePresetMock.mockResolvedValue();
-
-      //WHEN
 
       const { body } = await mockApp
         .delete("/presets/1")
         .set("Authorization", `Bearer ${uid}`)
         .expect(200);
 
-      //THEN
       expect(body).toStrictEqual({
         message: "Preset deleted",
         data: null,
@@ -515,10 +474,8 @@ describe("PresetController", () => {
       expect(deletePresetMock).toHaveBeenCalledWith(uid, "1");
     });
     it("should fail without preset _id", async () => {
-      //GIVEN
       deletePresetMock.mockResolvedValue();
 
-      //WHEN
       await mockApp
         .delete("/presets/")
         .set("Authorization", `Bearer ${uid}`)

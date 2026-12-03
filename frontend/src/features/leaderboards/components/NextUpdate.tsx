@@ -19,7 +19,6 @@ export function NextUpdate(props: {
 }): JSXElement {
   const [tick, setTick] = createSignal(Date.now());
 
-  // Update the tick every second
   createEffect(() => {
     const interval = setInterval(() => setTick(Date.now()), 1000);
     onCleanup(() => clearInterval(interval));

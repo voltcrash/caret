@@ -13,7 +13,6 @@ export const ssrSafeLegacyFiles = [
   "src/ts/components/common/Link.tsx",
   "src/ts/components/common/Headers.tsx",
   "src/ts/components/common/ClientToggle.tsx",
-  "src/ts/components/common/TypingLoader.tsx",
   "src/ts/components/common/Kbd.tsx",
   "src/ts/components/common/Separator.tsx",
   "src/features/settings/components/SettingsKeyTips.tsx",

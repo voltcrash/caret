@@ -58,18 +58,13 @@ describe("permission policy", () => {
   });
 
   it("should bypass without requiredPermission", async () => {
-    //GIVEN
     const req = givenRequest({});
-    //WHEN
     await invoke(req, next);
 
-    //THEN
     expect(next).toHaveBeenCalledWith();
   });
   it("should bypass with empty requiredPermission", async () => {
-    //GIVEN
     const req = givenRequest({ requirePermission: [] });
-    //WHEN
     await invoke(req, next);
 
     //THE
@@ -82,12 +77,9 @@ describe("permission policy", () => {
     };
 
     it("should fail without authentication", async () => {
-      //GIVEN
       const req = givenRequest(requireAdminPermission);
-      //WHEN
       await invoke(req, next);
 
-      //THEN
       expect(next).toHaveBeenCalledWith(
         expect.toMatchApiError(
           new ApiError(403, "You don't have permission to do this."),
@@ -95,7 +87,6 @@ describe("permission policy", () => {
       );
     });
     it("should pass without authentication if publicOnDev on dev", async () => {
-      //GIVEN
       isDevMock.mockReturnValue(true);
       const req = givenRequest(
         {
@@ -104,14 +95,11 @@ describe("permission policy", () => {
         },
         { uid },
       );
-      //WHEN
       await invoke(req, next);
 
-      //THEN
       expect(next).toHaveBeenCalledWith();
     });
     it("should fail without authentication if publicOnDev on prod ", async () => {
-      //GIVEN
       const req = givenRequest(
         {
           ...requireAdminPermission,
@@ -119,10 +107,8 @@ describe("permission policy", () => {
         },
         { uid },
       );
-      //WHEN
       await invoke(req, next);
 
-      //THEN
       expect(next).toHaveBeenCalledWith(
         expect.toMatchApiError(
           new ApiError(403, "You don't have permission to do this."),
@@ -130,13 +116,10 @@ describe("permission policy", () => {
       );
     });
     it("should fail without admin permissions", async () => {
-      //GIVEN
       const req = givenRequest(requireAdminPermission, { uid });
 
-      //WHEN
       await invoke(req, next);
 
-      //THEN
       expect(next).toHaveBeenCalledWith(
         expect.toMatchApiError(
           new ApiError(403, "You don't have permission to do this."),
@@ -184,14 +167,11 @@ describe("permission policy", () => {
     };
 
     it("should pass for quoteAdmin", async () => {
-      //GIVEN
       getPartialUserMock.mockResolvedValue({ quoteMod: true } as any);
       const req = givenRequest(requireQuoteMod, { uid });
 
-      //WHEN
       await invoke(req, next);
 
-      //THEN
       expect(next).toHaveBeenCalledWith();
       expect(getPartialUserMock).toHaveBeenCalledWith(
         uid,
@@ -200,14 +180,11 @@ describe("permission policy", () => {
       );
     });
     it("should pass for specific language", async () => {
-      //GIVEN
       getPartialUserMock.mockResolvedValue({ quoteMod: "english" } as any);
       const req = givenRequest(requireQuoteMod, { uid });
 
-      //WHEN
       await invoke(req, next);
 
-      //THEN
       expect(next).toHaveBeenCalledWith();
       expect(getPartialUserMock).toHaveBeenCalledWith(
         uid,
@@ -216,14 +193,11 @@ describe("permission policy", () => {
       );
     });
     it("should fail for empty string", async () => {
-      //GIVEN
       getPartialUserMock.mockResolvedValue({ quoteMod: "" } as any);
       const req = givenRequest(requireQuoteMod, { uid });
 
-      //WHEN
       await invoke(req, next);
 
-      //THEN
       expect(next).toHaveBeenCalledWith(
         expect.toMatchApiError(
           new ApiError(403, "You don't have permission to do this."),
@@ -231,14 +205,11 @@ describe("permission policy", () => {
       );
     });
     it("should fail for missing quoteMod", async () => {
-      //GIVEN
       getPartialUserMock.mockResolvedValue({} as any);
       const req = givenRequest(requireQuoteMod, { uid });
 
-      //WHEN
       await invoke(req, next);
 
-      //THEN
       expect(next).toHaveBeenCalledWith(
         expect.toMatchApiError(
           new ApiError(403, "You don't have permission to do this."),
@@ -252,14 +223,11 @@ describe("permission policy", () => {
     };
 
     it("should fail if user cannot report", async () => {
-      //GIVEN
       getPartialUserMock.mockResolvedValue({ canReport: false } as any);
       const req = givenRequest(requireCanReport, { uid });
 
-      //WHEN
       await invoke(req, next);
 
-      //THEN
       expect(next).toHaveBeenCalledWith(
         expect.toMatchApiError(
           new ApiError(403, "You don't have permission to do this."),
@@ -272,25 +240,19 @@ describe("permission policy", () => {
       );
     });
     it("should pass if user can report", async () => {
-      //GIVEN
       getPartialUserMock.mockResolvedValue({ canReport: true } as any);
       const req = givenRequest(requireCanReport, { uid });
 
-      //WHEN
       await invoke(req, next);
 
-      //THEN
       expect(next).toHaveBeenCalledWith();
     });
     it("should pass if canReport is not set", async () => {
-      //GIVEN
       getPartialUserMock.mockResolvedValue({} as any);
       const req = givenRequest(requireCanReport, { uid });
 
-      //WHEN
       await invoke(req, next);
 
-      //THEN
       expect(next).toHaveBeenCalledWith();
     });
   });

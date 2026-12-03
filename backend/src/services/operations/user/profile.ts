@@ -23,12 +23,8 @@ export async function getProfile(
   const { uidOrName } = input.params;
 
   const user = input.query.isUid
-    ? await UserDAL.getUser(uidOrName, "get user profile", input.query.client)
-    : await UserDAL.getUserByName(
-        uidOrName,
-        "get user profile",
-        input.query.client,
-      );
+    ? await UserDAL.getUser(uidOrName, "get user profile")
+    : await UserDAL.getUserByName(uidOrName, "get user profile");
 
   const {
     name,
@@ -98,7 +94,7 @@ export async function getProfile(
     return new ApiResponse("Profile retrived: banned user", baseProfile);
   }
 
-  const allTimeLbs = await getAllTimeLbs(user.uid, input.query.client);
+  const allTimeLbs = await getAllTimeLbs(user.uid);
 
   const profileData = {
     ...baseProfile,

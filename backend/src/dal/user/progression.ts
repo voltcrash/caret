@@ -4,7 +4,6 @@ import { mutateUser, stage } from "../../db/mutation";
 import { getDayOfYear } from "date-fns";
 import { UTCDate } from "@date-fns/utc";
 import type { UserStreak } from "@caret/schemas/users";
-import type { Client } from "@caret/schemas/shared";
 
 import {
   getStartOfDayTimestamp,
@@ -38,7 +37,6 @@ export async function updateTypingStats(
   uid: string,
   restartCount: number,
   timeTyping: number,
-  _client: Client = "web",
 ): Promise<void> {
   await mutateUser(uid, (user) => {
     const profile = user;
@@ -50,7 +48,6 @@ export async function updateTypingStats(
 export async function incrementBananas(
   uid: string,
   wpm: number,
-  _client: Client = "web",
 ): Promise<void> {
   await mutateUser(uid, (user) => {
     const profile = user;
@@ -64,11 +61,7 @@ export async function incrementBananas(
     }
   });
 }
-export async function incrementXp(
-  uid: string,
-  xp: number,
-  _client: Client = "web",
-): Promise<void> {
+export async function incrementXp(uid: string, xp: number): Promise<void> {
   await mutateUser(uid, (user) => {
     const profile = user;
     profile.xp = (profile.xp ?? 0) + (Number.isFinite(xp) ? Math.trunc(xp) : 0);
@@ -77,7 +70,6 @@ export async function incrementXp(
 export async function incrementTestActivity(
   user: DBUser,
   timestamp: number,
-  _client: Client = "web",
 ): Promise<void> {
   if (user.testActivity === undefined) return;
   await mutateUser(user.uid, (current) => {
@@ -121,7 +113,6 @@ export async function recordAutoBanEvent(
 export async function updateStreak(
   uid: string,
   timestamp: number,
-  _client: Client = "web",
 ): Promise<number> {
   return await mutateUser(uid, async (user) => {
     const profile = user;
@@ -155,7 +146,6 @@ export async function updateStreak(
 export async function setStreakHourOffset(
   uid: string,
   hourOffset: number,
-  _client: Client = "web",
 ): Promise<void> {
   await mutateUser(uid, (user) => {
     const profile = user;
@@ -171,12 +161,10 @@ export async function clearStreakHourOffset(uid: string): Promise<void> {
 }
 export async function getStats(
   uid: string,
-  client: Client = "web",
 ): Promise<Pick<DBUser, "startedTests" | "completedTests" | "timeTyping">> {
-  return await getPartialUser(
-    uid,
-    "get stats",
-    ["startedTests", "completedTests", "timeTyping"],
-    client,
-  );
+  return await getPartialUser(uid, "get stats", [
+    "startedTests",
+    "completedTests",
+    "timeTyping",
+  ]);
 }

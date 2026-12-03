@@ -48,22 +48,6 @@ export async function rankingPage(
     minWpm: summary?.minWpm ?? 0,
   };
 }
-export async function rankingUser(
-  table: "daily_entries" | "weekly_entries",
-  period: number,
-  uid: string,
-  board?: string,
-  client: Client = "web",
-): Promise<RankingRow | null> {
-  return await rankingUserStatement(
-    table,
-    period,
-    uid,
-    board,
-    client,
-  ).first<RankingRow>();
-}
-
 /** One user's row and rank; its result has at most one `RankingRow`. */
 export function rankingUserStatement(
   table: "daily_entries" | "weekly_entries",

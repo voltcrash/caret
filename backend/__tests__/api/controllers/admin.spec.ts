@@ -30,15 +30,11 @@ describe("AdminController", () => {
 
   describe("check for admin", () => {
     it("should succeed if user is admin", async () => {
-      //GIVEN
-
-      //WHEN
       const { body } = await mockApp
         .get("/admin")
         .set("Authorization", `Bearer ${uid}`)
         .expect(200);
 
-      //THEN
       expect(body).toEqual({
         message: "OK",
         data: null,
@@ -88,20 +84,17 @@ describe("AdminController", () => {
     });
 
     it("should ban user", async () => {
-      //GIVEN
       const victimUid = newId();
       getUserMock.mockResolvedValue({
         banned: false,
       } as any);
 
-      //WHEN
       const { body } = await mockApp
         .post("/admin/toggleBan")
         .send({ uid: victimUid })
         .set("Authorization", `Bearer ${uid}`)
         .expect(200);
 
-      //THEN
       expect(body).toEqual({
         message: "Ban toggled",
         data: { banned: true },
@@ -113,7 +106,6 @@ describe("AdminController", () => {
       expect(userBannedMock).toHaveBeenCalledWith(victimUid, true);
       expect(purgeUserFromDailyLeaderboardsMock).toHaveBeenCalledWith(
         victimUid,
-        (await configuration).dailyLeaderboards,
       );
       expect(purgeUserFromXpLeaderboardsMock).toHaveBeenCalledWith(
         victimUid,
@@ -121,20 +113,17 @@ describe("AdminController", () => {
       );
     });
     it("should unban user", async () => {
-      //GIVEN
       const victimUid = newId();
       getUserMock.mockResolvedValue({
         banned: true,
       } as any);
 
-      //WHEN
       const { body } = await mockApp
         .post("/admin/toggleBan")
         .send({ uid: victimUid })
         .set("Authorization", `Bearer ${uid}`)
         .expect(200);
 
-      //THEN
       expect(body).toEqual({
         message: "Ban toggled",
         data: { banned: false },
@@ -148,32 +137,24 @@ describe("AdminController", () => {
       expect(purgeUserFromXpLeaderboardsMock).not.toHaveBeenCalled();
     });
     it("should fail without mandatory properties", async () => {
-      //GIVEN
-
-      //WHEN
       const { body } = await mockApp
         .post("/admin/toggleBan")
         .send({})
         .set("Authorization", `Bearer ${uid}`)
         .expect(422);
 
-      //THEN
       expect(body).toEqual({
         message: "Invalid request data schema",
         validationErrors: ['"uid" Required'],
       });
     });
     it("should fail with unknown properties", async () => {
-      //GIVEN
-
-      //WHEN
       const { body } = await mockApp
         .post("/admin/toggleBan")
         .send({ uid: newId(), extra: "value" })
         .set("Authorization", `Bearer ${uid}`)
         .expect(422);
 
-      //THEN
       expect(body).toEqual({
         message: "Invalid request data schema",
         validationErrors: ["Unrecognized key(s) in object: 'extra'"],
@@ -188,7 +169,6 @@ describe("AdminController", () => {
       );
     });
     it("should fail if admin endpoints are disabled", async () => {
-      //GIVEN
       await expectFailForDisabledEndpoint(
         mockApp
           .post("/admin/toggleBan")
@@ -197,13 +177,11 @@ describe("AdminController", () => {
       );
     });
     it("should be rate limited", async () => {
-      //GIVEN
       const victimUid = newId();
       getUserMock.mockResolvedValue({
         banned: false,
       } as any);
 
-      //WHEN
       await expect(
         mockApp
           .post("/admin/toggleBan")
@@ -222,17 +200,14 @@ describe("AdminController", () => {
     });
 
     it("should clear streak hour offset for user", async () => {
-      //GIVEN
       const victimUid = newId();
 
-      //WHEN
       const { body } = await mockApp
         .post("/admin/clearStreakHourOffset")
         .send({ uid: victimUid })
         .set("Authorization", `Bearer ${uid}`)
         .expect(200);
 
-      //THEN
       expect(body).toEqual({
         message: "Streak hour offset cleared",
         data: null,
@@ -240,32 +215,24 @@ describe("AdminController", () => {
       expect(clearStreakHourOffset).toHaveBeenCalledWith(victimUid);
     });
     it("should fail without mandatory properties", async () => {
-      //GIVEN
-
-      //WHEN
       const { body } = await mockApp
         .post("/admin/clearStreakHourOffset")
         .send({})
         .set("Authorization", `Bearer ${uid}`)
         .expect(422);
 
-      //THEN
       expect(body).toEqual({
         message: "Invalid request data schema",
         validationErrors: ['"uid" Required'],
       });
     });
     it("should fail with unknown properties", async () => {
-      //GIVEN
-
-      //WHEN
       const { body } = await mockApp
         .post("/admin/clearStreakHourOffset")
         .send({ uid: newId(), extra: "value" })
         .set("Authorization", `Bearer ${uid}`)
         .expect(422);
 
-      //THEN
       expect(body).toEqual({
         message: "Invalid request data schema",
         validationErrors: ["Unrecognized key(s) in object: 'extra'"],
@@ -280,7 +247,6 @@ describe("AdminController", () => {
       );
     });
     it("should fail if admin endpoints are disabled", async () => {
-      //GIVEN
       await expectFailForDisabledEndpoint(
         mockApp
           .post("/admin/clearStreakHourOffset")
@@ -289,10 +255,8 @@ describe("AdminController", () => {
       );
     });
     it("should be rate limited", async () => {
-      //GIVEN
       const victimUid = newId();
 
-      //WHEN
       await expect(
         mockApp
           .post("/admin/clearStreakHourOffset")
@@ -312,7 +276,6 @@ describe("AdminController", () => {
     });
 
     it("should accept reports", async () => {
-      //GIVEN
       const reportOne = {
         id: "1",
         reason: "one",
@@ -323,7 +286,6 @@ describe("AdminController", () => {
       } as any as ReportDal.DBReport;
       getReportsMock.mockResolvedValue([reportOne, reportTwo]);
 
-      //WHEN
       const { body } = await mockApp
         .post("/admin/report/accept")
         .send({
@@ -340,7 +302,6 @@ describe("AdminController", () => {
       expect(deleteReportsMock).toHaveBeenCalledWith(["1", "2"]);
     });
     it("should fail wihtout mandatory properties", async () => {
-      //WHEN
       const { body } = await mockApp
         .post("/admin/report/accept")
         .send({})
@@ -353,7 +314,6 @@ describe("AdminController", () => {
       });
     });
     it("should fail with empty reports", async () => {
-      //WHEN
       const { body } = await mockApp
         .post("/admin/report/accept")
         .send({ reports: [] })
@@ -368,7 +328,6 @@ describe("AdminController", () => {
       });
     });
     it("should fail with unknown properties", async () => {
-      //WHEN
       const { body } = await mockApp
         .post("/admin/report/accept")
         .send({ reports: [{ reportId: "1", extra2: "value" }], extra: "value" })
@@ -392,7 +351,6 @@ describe("AdminController", () => {
       );
     });
     it("should fail if admin endpoints are disabled", async () => {
-      //GIVEN
       await expectFailForDisabledEndpoint(
         mockApp
           .post("/admin/report/accept")
@@ -401,10 +359,8 @@ describe("AdminController", () => {
       );
     });
     it("should be rate limited", async () => {
-      //GIVEN
       getReportsMock.mockResolvedValue([{ id: "1", reason: "one" } as any]);
 
-      //WHEN
       await expect(
         mockApp
           .post("/admin/report/accept")
@@ -425,7 +381,6 @@ describe("AdminController", () => {
     });
 
     it("should reject reports", async () => {
-      //GIVEN
       const reportOne = {
         id: "1",
         reason: "one",
@@ -436,7 +391,6 @@ describe("AdminController", () => {
       } as any as ReportDal.DBReport;
       getReportsMock.mockResolvedValue([reportOne, reportTwo]);
 
-      //WHEN
       const { body } = await mockApp
         .post("/admin/report/reject")
         .send({
@@ -456,7 +410,6 @@ describe("AdminController", () => {
       expect(deleteReportsMock).toHaveBeenCalledWith(["1", "2"]);
     });
     it("should fail wihtout mandatory properties", async () => {
-      //WHEN
       const { body } = await mockApp
         .post("/admin/report/reject")
         .send({})
@@ -469,7 +422,6 @@ describe("AdminController", () => {
       });
     });
     it("should fail with empty reports", async () => {
-      //WHEN
       const { body } = await mockApp
         .post("/admin/report/reject")
         .send({ reports: [] })
@@ -484,7 +436,6 @@ describe("AdminController", () => {
       });
     });
     it("should fail with unknown properties", async () => {
-      //WHEN
       const { body } = await mockApp
         .post("/admin/report/reject")
         .send({ reports: [{ reportId: "1", extra2: "value" }], extra: "value" })
@@ -508,7 +459,6 @@ describe("AdminController", () => {
       );
     });
     it("should fail if admin endpoints are disabled", async () => {
-      //GIVEN
       await expectFailForDisabledEndpoint(
         mockApp
           .post("/admin/report/reject")
@@ -517,10 +467,8 @@ describe("AdminController", () => {
       );
     });
     it("should be rate limited", async () => {
-      //GIVEN
       getReportsMock.mockResolvedValue([{ id: "1", reason: "one" } as any]);
 
-      //WHEN
       await expect(
         mockApp
           .post("/admin/report/reject")
@@ -537,7 +485,6 @@ describe("AdminController", () => {
     });
 
     it("should delete user", async () => {
-      //GIVEN
       const victimUid = newId();
       deleteUserAccountMock.mockResolvedValue({
         banned: false,
@@ -545,14 +492,12 @@ describe("AdminController", () => {
         email: "victim@example.com",
       });
 
-      //WHEN
       const { body } = await mockApp
         .post("/admin/deleteUser")
         .send({ uid: victimUid })
         .set("Authorization", `Bearer ${uid}`)
         .expect(200);
 
-      //THEN
       expect(body).toEqual({
         message: "User deleted",
         data: null,
@@ -569,28 +514,24 @@ describe("AdminController", () => {
       );
     });
     it("should fail for own account", async () => {
-      //WHEN
       const { body } = await mockApp
         .post("/admin/deleteUser")
         .send({ uid })
         .set("Authorization", `Bearer ${uid}`)
         .expect(403);
 
-      //THEN
       expect(body.message).toEqual(
         "You cannot delete your own account with this endpoint",
       );
       expect(deleteUserAccountMock).not.toHaveBeenCalled();
     });
     it("should fail with unknown properties", async () => {
-      //WHEN
       const { body } = await mockApp
         .post("/admin/deleteUser")
         .send({ uid: newId(), extra: "value" })
         .set("Authorization", `Bearer ${uid}`)
         .expect(422);
 
-      //THEN
       expect(body).toEqual({
         message: "Invalid request data schema",
         validationErrors: [`Unrecognized key(s) in object: 'extra'`],
@@ -630,17 +571,14 @@ describe("AdminController", () => {
     });
 
     it("should clear the flag", async () => {
-      //GIVEN
       const victimUid = newId();
 
-      //WHEN
       const { body } = await mockApp
         .post("/admin/clearSuspicious")
         .send({ uid: victimUid })
         .set("Authorization", `Bearer ${uid}`)
         .expect(200);
 
-      //THEN
       expect(body).toEqual({
         message: "Suspicious flag cleared",
         data: null,
@@ -686,14 +624,12 @@ describe("AdminController", () => {
     });
 
     it("should list audits of one event", async () => {
-      //WHEN
       const { body } = await mockApp
         .get("/admin/anticheat/audits")
         .query({ event: "anticheat_flagged", uid: "flagged", before: 2000 })
         .set("Authorization", `Bearer ${uid}`)
         .expect(200);
 
-      //THEN
       expect(body.data).toEqual([
         {
           id: "log",
@@ -711,14 +647,12 @@ describe("AdminController", () => {
       });
     });
     it("should only list anticheat events", async () => {
-      //WHEN
       const { body } = await mockApp
         .get("/admin/anticheat/audits")
         .query({ event: "user_ban_toggled" })
         .set("Authorization", `Bearer ${uid}`)
         .expect(422);
 
-      //THEN
       expect(body.message).toEqual("Invalid query schema");
       expect(getLogsMock).not.toHaveBeenCalled();
     });
@@ -766,17 +700,14 @@ describe("AdminController", () => {
     });
 
     it("should count rejections by reason and flags by signal", async () => {
-      //GIVEN
       const now = Date.now();
 
-      //WHEN
       const { body } = await mockApp
         .get("/admin/anticheat/summary")
         .query({ hours: 2 })
         .set("Authorization", `Bearer ${uid}`)
         .expect(200);
 
-      //THEN
       expect(body.data).toMatchObject({
         rejected: [{ key: "score-mismatch", count: 3, users: 2 }],
         flagged: [{ key: "uniform-gaps", count: 2, users: 1 }],

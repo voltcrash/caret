@@ -343,19 +343,15 @@ export function applyCustomBackgroundFilters(
   const valuesToApply = values ?? getConfig.customBackgroundFilter;
 
   let filterCSS = "";
-  //blur
   if (valuesToApply[0] !== 0) {
     filterCSS += `blur(${valuesToApply[0]}rem) `;
   }
-  //brightness
   if (valuesToApply[1] !== 1) {
     filterCSS += `brightness(${valuesToApply[1]}) `;
   }
-  //saturate
   if (valuesToApply[2] !== 1) {
     filterCSS += `saturate(${valuesToApply[2]}) `;
   }
-  //opacity
   if (valuesToApply[3] !== 1) {
     filterCSS += `opacity(${valuesToApply[3]}) `;
   }

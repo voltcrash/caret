@@ -3,8 +3,6 @@ import { newId } from "../../utils/id";
 
 import { mutateUser } from "../../db/mutation";
 
-import type { Client } from "@caret/schemas/shared";
-
 import type { DBUser, DBUserTag } from "./types";
 import { emptyPb } from "./empty-pb";
 import { getUser } from "./queries";
@@ -19,10 +17,7 @@ export async function addTag(uid: string, name: string): Promise<DBUserTag> {
   });
   return tag;
 }
-export async function getTags(
-  uid: string,
-  _client: Client = "web",
-): Promise<DBUserTag[]> {
+export async function getTags(uid: string): Promise<DBUserTag[]> {
   const user = await getUser(uid, "get tags");
   return user.tags ?? [];
 }
@@ -46,11 +41,7 @@ export async function removeTag(uid: string, id: string): Promise<void> {
     user.tags = user.tags?.filter((item) => item._id !== id);
   });
 }
-export async function removeTagPb(
-  uid: string,
-  id: string,
-  _client: Client = "web",
-): Promise<void> {
+export async function removeTagPb(uid: string, id: string): Promise<void> {
   await mutateUser(uid, (user) => {
     const tag = tagById(user, id);
     tag.personalBests = emptyPb();

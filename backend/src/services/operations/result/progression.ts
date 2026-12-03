@@ -16,7 +16,6 @@ import { PostResultResponse } from "@caret/schemas/results";
 
 import { getCachedConfiguration } from "../../../init/configuration";
 
-import type { Client } from "@caret/schemas/shared";
 import { qualifiesForRanked, type ValidatedSubmission } from "./context";
 import { calculateXp, type XpResult } from "./xp";
 import { reviewKeyTiming } from "./timing-review";
@@ -24,7 +23,6 @@ import { reviewKeyTiming } from "./timing-review";
 export type PublicStatsUpdate = {
   restartCount: number;
   time: number;
-  client: Client | undefined;
 };
 
 export type ProgressionResult = {
@@ -65,11 +63,7 @@ export async function applyProgression(
     completedEvent.mode === "time" &&
     completedEvent.mode2 === "60"
   ) {
-    await UserDAL.incrementBananas(
-      uid,
-      completedEvent.wpm,
-      completedEvent.client,
-    );
+    await UserDAL.incrementBananas(uid, completedEvent.wpm);
   }
 
   delete completedEvent.challenge;
@@ -81,7 +75,6 @@ export async function applyProgression(
     uid,
     completedEvent.restartCount,
     totalDurationTypedSeconds,
-    completedEvent.client,
   );
 
   const dailyLeaderboardsConfig = context.configuration.dailyLeaderboards;
@@ -91,7 +84,6 @@ export async function applyProgression(
     completedEvent.mode2,
     dailyLeaderboardsConfig,
     -1,
-    completedEvent.client,
   );
 
   let dailyLeaderboardEntered = false;
@@ -138,11 +130,7 @@ export async function applyProgression(
 
   const streak = offline
     ? (profile.streak?.length ?? 0)
-    : await UserDAL.updateStreak(
-        uid,
-        completedEvent.timestamp,
-        completedEvent.client,
-      );
+    : await UserDAL.updateStreak(uid, completedEvent.timestamp);
 
   const xpGained: XpResult = offline
     ? { xp: 0 }
@@ -231,12 +219,8 @@ export async function applyProgression(
     context.configuration.anticheat,
   );
 
-  await UserDAL.incrementXp(uid, xpGained.xp, completedEvent.client);
-  await UserDAL.incrementTestActivity(
-    user,
-    completedEvent.timestamp,
-    completedEvent.client,
-  );
+  await UserDAL.incrementXp(uid, xpGained.xp);
+  await UserDAL.incrementTestActivity(user, completedEvent.timestamp);
 
   if (isPb) {
     await addLog(
@@ -276,7 +260,6 @@ export async function applyProgression(
     publicStats: {
       restartCount: completedEvent.restartCount,
       time: totalDurationTypedSeconds,
-      client: completedEvent.client,
     },
     dailyTop10Audit:
       dailyLeaderboardEntered && completedEvent.testDuration <= 120

@@ -262,7 +262,6 @@ describe("test-activity-calendar.ts", () => {
       });
 
       it("for full leap year", () => {
-        //GIVEN
         const data = getData("2024-01-01", "2024-12-31");
         vi.setSystemTime(getDate("2024-12-31"));
         const calendar = new TestActivityCalendar(
@@ -271,10 +270,8 @@ describe("test-activity-calendar.ts", () => {
           0,
         );
 
-        //WHEN
         const days = calendar.getDays();
 
-        //THEN
         expect(days).toHaveLength(1 + 366 + 4); //one filler on the start, 366 days in leap year, four fillers at the end
 
         //2024 starts with a monday
@@ -291,7 +288,6 @@ describe("test-activity-calendar.ts", () => {
       });
 
       it("for full leap year start weeks on Monday", () => {
-        //GIVEN
         const data = getData("2024-01-01", "2024-12-31");
         vi.setSystemTime(getDate("2024-12-31"));
         const calendar = new TestActivityCalendar(
@@ -300,10 +296,8 @@ describe("test-activity-calendar.ts", () => {
           1,
         );
 
-        //WHEN
         const days = calendar.getDays();
 
-        //THEN
         expect(days).toHaveLength(1 + 366 + 4); //one filler on the start, 366 days in leap year, four fillers at the end
 
         //2024 starts with a monday
@@ -320,7 +314,6 @@ describe("test-activity-calendar.ts", () => {
       });
 
       it("for full year", () => {
-        //GIVEN
         const data = getData("2022-11-30", "2023-12-31");
         vi.setSystemTime(getDate("2023-12-31"));
         const calendar = new TestActivityCalendar(
@@ -329,10 +322,8 @@ describe("test-activity-calendar.ts", () => {
           0,
         ); //2023-12-31T23:59:59Z
 
-        //WHEN
         const days = calendar.getDays();
 
-        //THEN
         expect(days).toHaveLength(0 + 365 + 6); //no filler on the start, 365 days in leap year, six fillers at the end
 
         //2023 starts with a sunday
@@ -354,7 +345,6 @@ describe("test-activity-calendar.ts", () => {
       });
 
       it("ignores data before calendar range", () => {
-        //GIVEN
         const data = getData("2023-03-28", "2024-04-10"); //extra data in front of the calendar
         vi.setSystemTime(getDate("2024-04-30"));
         const calendar = new TestActivityCalendar(
@@ -363,10 +353,8 @@ describe("test-activity-calendar.ts", () => {
           0,
         );
 
-        //WHEN
         const days = calendar.getDays();
 
-        //THEN
         expect(days).toHaveLength(1 + 366 + 4); //one filler on the start, 366 days in leap year, four fillers at the end
 
         //may 23 starts with a monday, so we skip one day
@@ -377,7 +365,6 @@ describe("test-activity-calendar.ts", () => {
       });
 
       it("handles missing data in calendar range", () => {
-        //GIVEN
         const data = getData("2024-04-01", "2024-04-10");
         vi.setSystemTime(getDate("2024-04-30"));
         const calendar = new TestActivityCalendar(
@@ -386,10 +373,8 @@ describe("test-activity-calendar.ts", () => {
           0,
         );
 
-        //WHEN
         const days = calendar.getDays();
 
-        //THEN
         expect(days).toHaveLength(1 + 366 + 4); //one filler on the start, 366 days in leap year, four fillers at the end
 
         expect(days[0]).toMatchObject(activityDay("2023-04-30"));
@@ -406,7 +391,6 @@ describe("test-activity-calendar.ts", () => {
       });
 
       it("for lastDay in february", () => {
-        //GIVEN
         const data = getData("2022-02-10", "2023-02-10");
         vi.setSystemTime(getDate("2023-02-28"));
         const calendar = new TestActivityCalendar(
@@ -415,10 +399,8 @@ describe("test-activity-calendar.ts", () => {
           0,
         );
 
-        //WHEN
         const days = calendar.getDays();
 
-        //THEN
         expect(days).toHaveLength(2 + 365 + 4); //two filler on the start, 365 days in the  year, four fillers at the end
 
         //march 22 starts with a tuesday, two days from february
@@ -441,7 +423,6 @@ describe("test-activity-calendar.ts", () => {
       });
 
       it("current day mid of month", () => {
-        //GIVEN
         const data = getData("2022-02-10", "2023-02-10");
         vi.setSystemTime(getDate("2023-02-12"));
         const calendar = new TestActivityCalendar(
@@ -450,10 +431,8 @@ describe("test-activity-calendar.ts", () => {
           0,
         );
 
-        //WHEN
         const days = calendar.getDays();
 
-        //THEN
         expect(days).toHaveLength(2 + 365 + 4); //two filler on the start, 365 days in the  year, four fillers at the end
 
         expect(days[0]).toMatchObject(activityDay("2022-02-13", 44));
@@ -473,7 +452,6 @@ describe("test-activity-calendar.ts", () => {
       });
 
       it("for lastDay in february full year", () => {
-        //GIVEN
         const data = getData("2023-02-10", "2024-02-10");
         const calendar = new TestActivityCalendar(
           data,
@@ -482,10 +460,8 @@ describe("test-activity-calendar.ts", () => {
           true,
         );
 
-        //WHEN
         const days = calendar.getDays();
 
-        //THEN
         //january 24 starts with a monday, skip one day
         expect(days[0]).toEqual({ level: "filler" });
 
@@ -502,7 +478,6 @@ describe("test-activity-calendar.ts", () => {
         }
       });
       it("for lastDay in february full year start weeks on Monday", () => {
-        //GIVEN
         const data = getData("2023-02-10", "2024-02-10");
         const calendar = new TestActivityCalendar(
           data,
@@ -511,10 +486,8 @@ describe("test-activity-calendar.ts", () => {
           true,
         );
 
-        //WHEN
         const days = calendar.getDays();
 
-        //THEN
         //january 24 starts with a monday,
         expect(days[0]).toMatchObject(activityDay("2024-01-01", 1, 1));
 
@@ -535,7 +508,6 @@ describe("test-activity-calendar.ts", () => {
   describe("ModifiableTestActivityCalendar", () => {
     describe("increment", () => {
       it("increments on lastDay", () => {
-        //GIVEN
         const lastDate = getDate("2024-04-10");
         vi.setSystemTime(getDate("2024-04-30"));
         const calendar = new ModifiableTestActivityCalendar(
@@ -544,10 +516,8 @@ describe("test-activity-calendar.ts", () => {
           0,
         );
 
-        //WHEN
         calendar.increment(lastDate);
 
-        //THEN
         const days = calendar.getDays();
 
         expect(days[343]?.level).toBe("0");
@@ -557,7 +527,6 @@ describe("test-activity-calendar.ts", () => {
         expect(days[347]?.level).toBe("0");
       });
       it("increments after lastDay", () => {
-        //GIVEN
         const lastDate = getDate("2024-04-10");
         vi.setSystemTime(getDate("2024-04-10"));
         const calendar = new ModifiableTestActivityCalendar(
@@ -566,11 +535,9 @@ describe("test-activity-calendar.ts", () => {
           0,
         );
 
-        //WHEN
         vi.setSystemTime(getDate("2024-04-12"));
         calendar.increment(getDate("2024-04-12"));
 
-        //THEN
         let days = calendar.getDays();
         expect(days[364]?.level).toBe("0");
         expect(days[365]).toMatchObject(activityDay("2024-04-08", 1));
@@ -580,10 +547,8 @@ describe("test-activity-calendar.ts", () => {
         expect(days[369]).toMatchObject(activityDay("2024-04-12", 1));
         expect(days[370]).toEqual({ level: "filler" });
 
-        //WHEN
         calendar.increment(getDate("2024-04-12"));
 
-        //THEN
         days = calendar.getDays();
 
         expect(days[364]?.level).toBe("0");
@@ -596,7 +561,6 @@ describe("test-activity-calendar.ts", () => {
       });
 
       it("increments after two months", () => {
-        //GIVEN
         vi.setSystemTime(getDate("2024-04-10"));
         const calendar = new ModifiableTestActivityCalendar(
           [1, 2, 3],
@@ -604,11 +568,9 @@ describe("test-activity-calendar.ts", () => {
           0,
         );
 
-        //WHEN
         vi.setSystemTime(getDate("2024-06-12"));
         calendar.increment(getDate("2024-06-12"));
 
-        //THEN
         const days = calendar.getDays();
         expect(days[301]?.level).toBe("0");
         expect(days[302]).toMatchObject(activityDay("2024-04-08", 1));
@@ -621,7 +583,6 @@ describe("test-activity-calendar.ts", () => {
         expect(days[368]).toEqual({ level: "filler" });
       });
       it("increments in new year", () => {
-        //GIVEN
         vi.setSystemTime(getDate("2024-12-24"));
         const calendar = new ModifiableTestActivityCalendar(
           getData("2023-12-20", "2024-12-24"),
@@ -629,11 +590,9 @@ describe("test-activity-calendar.ts", () => {
           0,
         );
 
-        //WHEN
         vi.setSystemTime(getDate("2025-01-02"));
         calendar.increment(getDate("2025-01-02"));
 
-        //THEN
         const days = calendar.getDays();
         expect(days[359]).toMatchObject(activityDay("2024-12-24", 359));
         for (let day = 360; day <= 367; day++) {
@@ -643,14 +602,12 @@ describe("test-activity-calendar.ts", () => {
         expect(days[369]).toEqual({ level: "filler" });
       });
       it("fails increment in the past", () => {
-        //GIVEN
         const calendar = new ModifiableTestActivityCalendar(
           [1, 2, 3],
           getDate("2024-04-10"),
           0,
         );
 
-        //WHEN
         expect(() => calendar.increment(getDate("2024-04-09"))).toThrow(
           new Error("cannot alter data in the past."),
         );
@@ -662,7 +619,6 @@ describe("test-activity-calendar.ts", () => {
       const date = new Date(2024, 8, 1);
       vi.setSystemTime(date);
 
-      //GIVEN
       const lastDate = getDate("2024-01-02");
       const calendar = new ModifiableTestActivityCalendar(
         [1, 2, 3, 4],
@@ -670,10 +626,8 @@ describe("test-activity-calendar.ts", () => {
         0,
       );
 
-      //WHEN
       const fullYear = calendar.getFullYearCalendar();
 
-      //THEN
       const days = fullYear.getDays();
 
       //2024 starts with a monday
@@ -695,7 +649,6 @@ describe("test-activity-calendar.ts", () => {
     it("gets amount of tests", () => {
       const date = new Date(2024, 8, 1);
       vi.setSystemTime(date);
-      //GIVEN
       const lastDate = getDate("2024-01-02");
       const calendar = new ModifiableTestActivityCalendar(
         [1, 2, 3, 4],
@@ -703,10 +656,8 @@ describe("test-activity-calendar.ts", () => {
         0,
       );
 
-      //THEN
       expect(calendar.getTotalTests()).toEqual(1 + 2 + 3 + 4);
 
-      //WHEN
       const fullYear = calendar.getFullYearCalendar();
       expect(fullYear.getTotalTests()).toEqual(3 + 4);
     });

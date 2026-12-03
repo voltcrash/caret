@@ -44,10 +44,7 @@ export async function toggleBan(
 
     if (banning) {
       await Promise.all([
-        purgeUserFromDailyLeaderboards(
-          uid,
-          context.configuration.dailyLeaderboards,
-        ),
+        purgeUserFromDailyLeaderboards(uid),
         purgeUserFromXpLeaderboards(
           uid,
           context.configuration.leaderboards.weeklyXp,

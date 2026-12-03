@@ -69,8 +69,6 @@ describe("Loaderboard Controller", () => {
     });
 
     it("should get for english time 60", async () => {
-      //GIVEN
-
       const resultData = {
         count: 42,
         pageSize: 50,
@@ -105,14 +103,11 @@ describe("Loaderboard Controller", () => {
       getLeaderboardMock.mockResolvedValue(mockData);
       getLeaderboardCountMock.mockResolvedValue(42);
 
-      //WHEN
-
       const { body } = await mockApp
         .get("/leaderboards")
         .query({ language: "english", mode: "time", mode2: "60" })
         .expect(200);
 
-      //THEN
       expect(body).toEqual({
         message: "Leaderboard retrieved",
         data: resultData,
@@ -125,25 +120,20 @@ describe("Loaderboard Controller", () => {
         0,
         50,
         false,
-        undefined,
       );
 
       expect(getLeaderboardCountMock).toHaveBeenCalledWith(
         "time",
         "60",
         "english",
-        undefined,
       );
     });
 
     it("should get for english time 60 with page", async () => {
-      //GIVEN
       getLeaderboardMock.mockResolvedValue([]);
       getLeaderboardCountMock.mockResolvedValue(0);
       const page = 0;
       const pageSize = 25;
-
-      //WHEN
 
       const { body } = await mockApp
         .get("/leaderboards")
@@ -156,7 +146,6 @@ describe("Loaderboard Controller", () => {
         })
         .expect(200);
 
-      //THEN
       expect(body).toEqual({
         message: "Leaderboard retrieved",
         data: {
@@ -173,7 +162,6 @@ describe("Loaderboard Controller", () => {
         page,
         pageSize,
         false,
-        undefined,
       );
     });
 
@@ -286,8 +274,6 @@ describe("Loaderboard Controller", () => {
     });
 
     it("should get for english time 60", async () => {
-      //GIVEN
-
       const entryId = newId();
       const resultEntry = {
         _id: entryId,
@@ -301,15 +287,12 @@ describe("Loaderboard Controller", () => {
       };
       getLeaderboardRankMock.mockResolvedValue(resultEntry);
 
-      //WHEN
-
       const { body } = await mockApp
         .get("/leaderboards/rank")
         .query({ language: "english", mode: "time", mode2: "60" })
         .set("Authorization", `Bearer ${uid}`)
         .expect(200);
 
-      //THEN
       expect(body).toEqual({
         message: "Rank retrieved",
         data: { ...resultEntry, _id: undefined },
@@ -320,14 +303,11 @@ describe("Loaderboard Controller", () => {
         "60",
         "english",
         uid,
-        undefined,
       );
     });
     it("should get null if no rank", async () => {
-      //GIVEN
       getLeaderboardRankMock.mockResolvedValue(null);
 
-      //WHEN
       const { body } = await mockApp
         .get("/leaderboards/rank")
         .query({
@@ -338,13 +318,11 @@ describe("Loaderboard Controller", () => {
         .set("Authorization", `Bearer ${uid}`)
         .expect(200);
 
-      //THEN
       expect(getLeaderboardRankMock).toHaveBeenCalledWith(
         "time",
         "60",
         "english",
         uid,
-        undefined,
       );
       expect(body).toEqual({
         message: "Rank retrieved",
@@ -453,7 +431,6 @@ describe("Loaderboard Controller", () => {
     });
 
     it("should get for english time 60", async () => {
-      //GIVEN
       const lbConf = (await configuration).dailyLeaderboards;
       const premiumEnabled = (await configuration).users.premium.enabled;
 
@@ -489,13 +466,11 @@ describe("Loaderboard Controller", () => {
         entries: resultData,
       });
 
-      //WHEN
       const { body } = await mockApp
         .get("/leaderboards/daily")
         .query({ language: "english", mode: "time", mode2: "60" })
         .expect(200);
 
-      //THEN
       expect(body).toEqual({
         message: "Daily leaderboard retrieved",
         data: {
@@ -512,17 +487,14 @@ describe("Loaderboard Controller", () => {
         "60",
         lbConf,
         -1,
-        undefined,
       );
 
       expect(getResultMock).toHaveBeenCalledWith(0, 50, lbConf, premiumEnabled);
     });
 
     it("should get for english time 60 for yesterday", async () => {
-      //GIVEN
       const lbConf = (await configuration).dailyLeaderboards;
 
-      //WHEN
       const { body } = await mockApp
         .get("/leaderboards/daily")
         .query({
@@ -533,7 +505,6 @@ describe("Loaderboard Controller", () => {
         })
         .expect(200);
 
-      //THEN
       expect(body).toEqual({
         message: "Daily leaderboard retrieved",
         data: {
@@ -550,11 +521,9 @@ describe("Loaderboard Controller", () => {
         "60",
         lbConf,
         1722470400000,
-        undefined,
       );
     });
     it("should get for english time 60 with page and pageSize", async () => {
-      //GIVEN
       const lbConf = (await configuration).dailyLeaderboards;
       const premiumEnabled = (await configuration).users.premium.enabled;
       const page = 2;
@@ -562,7 +531,6 @@ describe("Loaderboard Controller", () => {
 
       getResultMock.mockResolvedValue({ entries: [] });
 
-      //WHEN
       const { body } = await mockApp
         .get("/leaderboards/daily")
         .query({
@@ -574,7 +542,6 @@ describe("Loaderboard Controller", () => {
         })
         .expect(200);
 
-      //THEN
       expect(body).toEqual({
         message: "Daily leaderboard retrieved",
         data: {
@@ -591,7 +558,6 @@ describe("Loaderboard Controller", () => {
         "60",
         lbConf,
         -1,
-        undefined,
       );
 
       expect(getResultMock).toHaveBeenCalledWith(
@@ -697,10 +663,8 @@ describe("Loaderboard Controller", () => {
       });
     });
     it("fails while leaderboard is missing", async () => {
-      //GIVEN
       getDailyLeaderboardMock.mockReturnValue(null);
 
-      //WHEN
       const { body } = await mockApp
         .get("/leaderboards/daily")
         .query({
@@ -747,7 +711,6 @@ describe("Loaderboard Controller", () => {
         .expect(401);
     });
     it("should get for english time 60", async () => {
-      //GIVEN
       const lbConf = (await configuration).dailyLeaderboards;
       const rankData = {
         min: 100,
@@ -767,14 +730,12 @@ describe("Loaderboard Controller", () => {
 
       getRankMock.mockResolvedValue(rankData);
 
-      //WHEN
       const { body } = await mockApp
         .get("/leaderboards/daily/rank")
         .set("Authorization", `Bearer ${uid}`)
         .query({ language: "english", mode: "time", mode2: "60" })
         .expect(200);
 
-      //THEN
       expect(body).toEqual({
         message: "Daily leaderboard rank retrieved",
         data: rankData,
@@ -786,7 +747,6 @@ describe("Loaderboard Controller", () => {
         "60",
         lbConf,
         -1,
-        undefined,
       );
 
       expect(getRankMock).toHaveBeenCalledWith(uid, lbConf);
@@ -882,10 +842,8 @@ describe("Loaderboard Controller", () => {
     });
 
     it("fails while leaderboard is missing", async () => {
-      //GIVEN
       getDailyLeaderboardMock.mockReturnValue(null);
 
-      //WHEN
       const { body } = await mockApp
         .get("/leaderboards/daily/rank")
         .set("Authorization", `Bearer ${uid}`)
@@ -926,7 +884,6 @@ describe("Loaderboard Controller", () => {
     });
 
     it("should get", async () => {
-      //GIVEN
       const lbConf = (await configuration).leaderboards.weeklyXp;
 
       const resultData: XpLeaderboardEntry[] = [
@@ -950,13 +907,11 @@ describe("Loaderboard Controller", () => {
 
       getResultMock.mockResolvedValue({ count: 2, entries: resultData });
 
-      //WHEN
       const { body } = await mockApp
         .get("/leaderboards/xp/weekly")
         .query({})
         .expect(200);
 
-      //THEN
       expect(body).toEqual({
         message: "Weekly xp leaderboard retrieved",
         data: {
@@ -976,10 +931,8 @@ describe("Loaderboard Controller", () => {
     });
 
     it("should get for last week", async () => {
-      //GIVEN
       const lbConf = (await configuration).leaderboards.weeklyXp;
 
-      //WHEN
       const { body } = await mockApp
         .get("/leaderboards/xp/weekly")
         .query({
@@ -987,7 +940,6 @@ describe("Loaderboard Controller", () => {
         })
         .expect(200);
 
-      //THEN
       expect(body).toEqual({
         message: "Weekly xp leaderboard retrieved",
         data: {
@@ -1005,12 +957,10 @@ describe("Loaderboard Controller", () => {
     });
 
     it("should get with skip and limit", async () => {
-      //GIVEN
       const lbConf = (await configuration).leaderboards.weeklyXp;
       const page = 2;
       const pageSize = 25;
 
-      //WHEN
       const { body } = await mockApp
         .get("/leaderboards/xp/weekly")
         .query({
@@ -1019,7 +969,6 @@ describe("Loaderboard Controller", () => {
         })
         .expect(200);
 
-      //THEN
       expect(body).toEqual({
         message: "Weekly xp leaderboard retrieved",
         data: {
@@ -1077,10 +1026,8 @@ describe("Loaderboard Controller", () => {
     });
 
     it("fails while leaderboard is missing", async () => {
-      //GIVEN
       getXpWeeklyLeaderboardMock.mockReturnValue(null);
 
-      //WHEN
       const { body } = await mockApp.get("/leaderboards/xp/weekly").expect(404);
 
       expect(body.message).toEqual("XP leaderboard for this week not found.");
@@ -1108,7 +1055,6 @@ describe("Loaderboard Controller", () => {
     });
 
     it("should get", async () => {
-      //GIVEN
       const lbConf = (await configuration).leaderboards.weeklyXp;
 
       const resultData: XpLeaderboardEntry = {
@@ -1122,13 +1068,11 @@ describe("Loaderboard Controller", () => {
 
       getRankMock.mockResolvedValue(resultData);
 
-      //WHEN
       const { body } = await mockApp
         .get("/leaderboards/xp/weekly/rank")
         .set("Authorization", `Bearer ${uid}`)
         .expect(200);
 
-      //THEN
       expect(body).toEqual({
         message: "Weekly xp leaderboard rank retrieved",
         data: resultData,
@@ -1144,18 +1088,15 @@ describe("Loaderboard Controller", () => {
     });
 
     it("should get for last week", async () => {
-      //GIVEN
       const lbConf = (await configuration).leaderboards.weeklyXp;
       getRankMock.mockResolvedValue({});
 
-      //WHEN
       const { body } = await mockApp
         .get("/leaderboards/xp/weekly/rank")
         .query({ weeksBefore: 1 })
         .set("Authorization", `Bearer ${uid}`)
         .expect(200);
 
-      //THEN
       expect(body).toEqual({
         message: "Weekly xp leaderboard rank retrieved",
         data: {},
@@ -1214,10 +1155,8 @@ describe("Loaderboard Controller", () => {
     });
 
     it("fails while leaderboard is missing", async () => {
-      //GIVEN
       getXpWeeklyLeaderboardMock.mockReturnValue(null);
 
-      //WHEN
       const { body } = await mockApp
         .get("/leaderboards/xp/weekly/rank")
         .set("Authorization", `Bearer ${uid}`)

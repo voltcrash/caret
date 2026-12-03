@@ -12,10 +12,11 @@ vi.mock("../../../src/ts/session/client.client", () => ({
 }));
 
 import { requireApplication } from "../../../src/app/application";
-import { refreshSession, signOut } from "../../../src/ts/auth-client";
+import { signOut } from "../../../src/ts/auth-client";
 import {
   bindSessionRouterInvalidator,
   deferSessionInvalidation,
+  refreshSessionState as refreshSession,
   signOutSession,
 } from "../../../src/ts/session/service.client";
 import { sessionKey } from "../../../src/ts/session/session";

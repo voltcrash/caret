@@ -66,7 +66,6 @@ export type {
 };
 import { EngineFailure, disposed, invoke } from "./failure";
 export { EngineFailure } from "./failure";
-export type { EngineError, ErrorCode, Recovery } from "./failure";
 import type { LiveMetrics } from "../generated/types/LiveMetrics";
 export type { LiveMetrics };
 import type { PolicyQuery } from "../generated/types/PolicyQuery";
@@ -76,7 +75,7 @@ import type { Random } from "../generated/types/Random";
 export type { Random };
 import { versions } from "./versions";
 
-export { encodeText, decodeText, toEngineLog, toWebLog } from "./text";
+export { encodeText, toEngineLog, toWebLog } from "./text";
 
 let warmedModule: Promise<WebAssembly.Module> | undefined;
 

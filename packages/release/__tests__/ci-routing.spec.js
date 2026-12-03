@@ -378,7 +378,7 @@ it("installs Chromium before frontend tests and preserves browser failure eviden
 // Native UI changes belong to the separate terminal matrix, not web deployments.
 it.each([
   "crates/caret-tui/src/main.rs",
-  "crates/caret-tui/tests/storage.rs",
+  "crates/caret-tui/tests/tui/storage.rs",
   "scripts/terminal-release.ts",
   ".github/workflows/terminal-release.yml",
 ])("keeps terminal-only %s independent from web consumers", (file) => {

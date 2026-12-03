@@ -102,18 +102,15 @@ describe("Config", () => {
     });
 
     it("fails if test is active and funbox no_quit", () => {
-      //GIVEN
       replaceConfig({ funbox: ["no_quit"], numbers: false });
       nativeNoQuitMock.mockReturnValue(true);
 
-      //WHEN
       expect(
         Config.setConfig("numbers", true, {
           nosave: true,
         }),
       ).toBe(false);
 
-      //THEN
       expect(notificationAddMock).toHaveBeenCalledWith(
         "No quit funbox is active. Please finish the test.",
         {
@@ -155,7 +152,6 @@ describe("Config", () => {
     });
 
     it("blocks reserved command palette hotkeys", () => {
-      //WHEN / THEN
       expect(Config.setConfig("commandPaletteHotkey", "Mod+F")).toBe(false);
       expect(getConfig().commandPaletteHotkey).toBe("Mod+K");
       expect(notificationAddMock).toHaveBeenCalledWith(
@@ -164,30 +160,23 @@ describe("Config", () => {
     });
 
     it("blocks the quick restart key as command palette hotkey", () => {
-      //GIVEN
       replaceConfig({ quickRestart: "tab" });
 
-      //WHEN / THEN
       expect(Config.setConfig("commandPaletteHotkey", "Tab")).toBe(false);
       expect(Config.setConfig("commandPaletteHotkey", "Escape")).toBe(true);
     });
 
     it("normalizes the command palette hotkey", () => {
-      //WHEN
       Config.setConfig("commandPaletteHotkey", "alt+mod+p");
 
-      //THEN
       expect(getConfig().commandPaletteHotkey).toBe("Mod+Alt+P");
     });
 
     it("resets the command palette hotkey when quick restart takes its key", () => {
-      //GIVEN
       replaceConfig({ quickRestart: "off", commandPaletteHotkey: "Escape" });
 
-      //WHEN
       expect(Config.setConfig("quickRestart", "esc")).toBe(true);
 
-      //THEN
       expect(getConfig()).toMatchObject({
         quickRestart: "esc",
         commandPaletteHotkey: "Mod+K",
@@ -196,26 +185,21 @@ describe("Config", () => {
     });
 
     it("keeps the command palette hotkey when quick restart doesn't conflict", () => {
-      //GIVEN
       replaceConfig({ quickRestart: "off", commandPaletteHotkey: "Escape" });
 
-      //WHEN
       expect(Config.setConfig("quickRestart", "tab")).toBe(true);
 
-      //THEN
       expect(getConfig().commandPaletteHotkey).toBe("Escape");
       expect(notificationAddMock).not.toHaveBeenCalled();
     });
 
     it("disables live text stats when enabling monkey", () => {
-      //GIVEN
       replaceConfig({
         liveSpeedStyle: "text",
         liveAccStyle: "text",
         monkey: false,
       });
 
-      //WHEN / THEN
       expect(Config.setConfig("monkey", true)).toBe(true);
       expect(getConfig()).toMatchObject({
         monkey: true,
@@ -226,10 +210,8 @@ describe("Config", () => {
     });
 
     it("disables monkey when enabling live speed text", () => {
-      //GIVEN
       replaceConfig({ monkey: true, liveSpeedStyle: "off" });
 
-      //WHEN / THEN
       expect(Config.setConfig("liveSpeedStyle", "text")).toBe(true);
       expect(getConfig()).toMatchObject({
         monkey: false,
@@ -239,10 +221,8 @@ describe("Config", () => {
     });
 
     it("disables monkey when enabling live accuracy text", () => {
-      //GIVEN
       replaceConfig({ monkey: true, liveAccStyle: "off" });
 
-      //WHEN / THEN
       expect(Config.setConfig("liveAccStyle", "text")).toBe(true);
       expect(getConfig()).toMatchObject({
         monkey: false,
@@ -252,18 +232,14 @@ describe("Config", () => {
     });
 
     it("should use overrideValue", () => {
-      //WHEN
       Config.setConfig("customLayoutfluid", ["3l", "ABNT2", "3l"]);
 
-      //THEN
       expect(getConfig().customLayoutfluid).toEqual(["3l", "ABNT2"]);
     });
 
     it("fails if config is invalid", () => {
-      //GIVEN
       isConfigValueValidMock.mockReturnValue(false);
 
-      //WHEN / THEN
       expect(Config.setConfig("caretStyle", "banana" as any)).toBe(false);
       expect(isConfigValueValidMock).toHaveBeenCalledWith(
         "caret style",
@@ -273,25 +249,20 @@ describe("Config", () => {
     });
 
     it("cannot set if funbox disallows", () => {
-      //GIVEN
       canSetConfigWithCurrentFunboxesMock.mockReturnValue(false);
 
-      //WHEN / THEN
       expect(Config.setConfig("numbers", true)).toBe(false);
     });
 
     it("sets overrideConfigs", () => {
-      //GIVEN
       replaceConfig({
         confidenceMode: "off",
         freedomMode: false, //already set correctly
         stopOnError: "letter", //should get updated
       });
 
-      //WHEN
       Config.setConfig("confidenceMode", "max");
 
-      //THEN
       expect(dispatchConfigEventMock).not.toHaveBeenCalledWith({
         key: "freedomMode",
         newValue: false,
@@ -315,13 +286,10 @@ describe("Config", () => {
     });
 
     it("saves to localstorage if nosave=false", async () => {
-      //GIVEN
       replaceConfig({ numbers: false });
 
-      //WHEN
       Config.setConfig("numbers", true);
 
-      //THEN
       //wait for debounce
       await vi.advanceTimersByTimeAsync(2500);
       vi.useRealTimers();
@@ -333,13 +301,10 @@ describe("Config", () => {
     });
 
     it("saves configOverride values to localstorage if nosave=false", async () => {
-      //GIVEN
       replaceConfig({});
 
-      //WHEN
       Config.setConfig("minWpmCustomSpeed", 120);
 
-      //THEN
       //wait for debounce
       await vi.advanceTimersByTimeAsync(2500);
       vi.useRealTimers();
@@ -354,16 +319,12 @@ describe("Config", () => {
     });
 
     it("does not save to localstorage if nosave=true", async () => {
-      //GIVEN
-
       replaceConfig({ numbers: false });
 
-      //WHEN
       Config.setConfig("numbers", true, {
         nosave: true,
       });
 
-      //THEN
       //wait for debounce
       await vi.advanceTimersByTimeAsync(2500);
 
@@ -371,15 +332,11 @@ describe("Config", () => {
     });
 
     it("dispatches event on set", () => {
-      //GIVEN
       replaceConfig({ numbers: false });
 
-      //WHEN
       Config.setConfig("numbers", true, {
         nosave: true,
       });
-
-      //THEN
 
       expect(dispatchConfigEventMock).toHaveBeenCalledWith({
         key: "numbers",
@@ -390,21 +347,18 @@ describe("Config", () => {
     });
 
     it("triggers resize if property is set", () => {
-      ///WHEN
       Config.setConfig("maxLineWidth", 50);
 
       expect(miscTriggerResizeMock).toHaveBeenCalled();
     });
 
     it("does not triggers resize if property is not set", () => {
-      ///WHEN
       Config.setConfig("startGraphsAtZero", true);
 
       expect(miscTriggerResizeMock).not.toHaveBeenCalled();
     });
 
     it("does not triggers resize if property on nosave", () => {
-      ///WHEN
       Config.setConfig("maxLineWidth", 50, { nosave: true });
 
       expect(miscTriggerResizeMock).not.toHaveBeenCalled();
@@ -511,7 +465,6 @@ describe("Config", () => {
     });
 
     it("should fill missing values with defaults", async () => {
-      //GIVEN
       replaceConfig({
         mode: "words",
       });
