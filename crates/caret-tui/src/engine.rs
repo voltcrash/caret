@@ -92,7 +92,8 @@ impl EngineHost {
     pub fn custom_limit(&self) -> Option<typing_engine::results::Limit> {
         self.custom.as_ref().map(|c| c.limit.clone())
     }
-    pub fn restart(&mut self, repeat: bool, now: f64, date: f64) -> Result<()> {
+    /// Returns `false`, leaving the test untouched, when its rules forbid restarting.
+    pub fn restart(&mut self, repeat: bool, now: f64, date: f64) -> Result<bool> {
         let mut same = repeat;
         if let Some(mut session) = self.session.take() {
             let policy = session.restart_policy(typing_engine::restart::RestartOptions {
@@ -101,7 +102,7 @@ impl EngineHost {
             });
             if !policy.allowed {
                 self.session = Some(session);
-                return Err("Restart unavailable during this test".into());
+                return Ok(false);
             }
             same = policy.with_same_wordset;
             if session.state().active {
@@ -133,7 +134,7 @@ impl EngineHost {
         self.visual_input = None;
         self.completion = None;
         self.session = Some(session);
-        Ok(())
+        Ok(true)
     }
     pub fn command(&mut self, command: Command) -> Result<()> {
         let update = self

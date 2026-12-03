@@ -330,10 +330,13 @@ fn run() -> Result<()> {
                                     .into();
                             continue;
                         }
-                        host.restart(key.code == KeyCode::F(6), now, date())?;
-                        local.restarted();
-                        screen = Screen::Test;
-                        notice.clear();
+                        if host.restart(key.code == KeyCode::F(6), now, date())? {
+                            local.restarted();
+                            screen = Screen::Test;
+                            notice.clear();
+                        } else {
+                            notice = "Restart unavailable during this test".into();
+                        }
                     }
                     KeyCode::Enter if screen == Screen::Settings => {
                         if !local.pending.is_empty() {
