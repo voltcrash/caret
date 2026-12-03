@@ -96,7 +96,7 @@ fn metadata_deltas_report_changed_generation_flags_without_copying_targets() {
 #[test]
 fn final_word_batch_matches_immutable_browser_dom_observation() {
     let oracle: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../packages/typing-fixtures/oracle/browser-final-word-batch.json"
+        "../../../../packages/typing-fixtures/oracle/browser-final-word-batch.json"
     ))
     .unwrap();
     let mut session = Session::new(

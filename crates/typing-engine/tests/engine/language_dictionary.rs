@@ -4,7 +4,7 @@ use typing_engine::{Text, language_rules::LanguageRules};
 #[test]
 fn immutable_british_dictionary_has_checked_shapes_and_exact_lowercase_replacements() {
     let dictionary: serde_json::Map<String, Value> =
-        serde_json::from_str(include_str!("../data/british-english.json")).unwrap();
+        serde_json::from_str(include_str!("../../data/british-english.json")).unwrap();
     assert!(dictionary.len() > 500);
     let rules = LanguageRules::new().unwrap();
     for (word, rule) in dictionary {

@@ -2,7 +2,7 @@ use typing_engine::random::Random;
 #[test]
 fn seeded_draw_order_matches_frozen_javascript_mulberry32() {
     let fixtures: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../packages/typing-fixtures/oracle/random-streams.json"
+        "../../../../packages/typing-fixtures/oracle/random-streams.json"
     ))
     .unwrap();
     for (seed, values) in fixtures.as_object().unwrap() {

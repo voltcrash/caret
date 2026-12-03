@@ -12,7 +12,7 @@ struct Case {
 #[test]
 fn funbox_transforms_preserve_frozen_unicode_and_control_character_behavior() {
     let cases: Vec<Case> = serde_json::from_str(include_str!(
-        "../../../packages/typing-fixtures/oracle/transforms.json"
+        "../../../../packages/typing-fixtures/oracle/transforms.json"
     ))
     .unwrap();
     for case in cases {

@@ -81,7 +81,7 @@ fn web_quote(mut value: Value) -> Value {
 #[test]
 fn catalog_reads_match_original_collections_retained_queues_and_rng_exactly() {
     let reference: Value = serde_json::from_str(include_str!(
-        "../../../packages/typing-fixtures/oracle/quote-catalog-v2.json"
+        "../../../../packages/typing-fixtures/oracle/quote-catalog-v2.json"
     ))
     .unwrap();
     let mut quotes = typing_engine::quotes::Quotes::default();
@@ -142,7 +142,7 @@ fn catalog_reads_match_original_collections_retained_queues_and_rng_exactly() {
 #[test]
 fn selected_quote_normalization_remains_visible_in_the_owned_catalog() {
     let reference: Value = serde_json::from_str(include_str!(
-        "../../../packages/typing-fixtures/oracle/quote-catalog-selection.json"
+        "../../../../packages/typing-fixtures/oracle/quote-catalog-selection.json"
     ))
     .unwrap();
     let mut asset = reference["asset"].clone();
