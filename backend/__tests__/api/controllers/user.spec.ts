@@ -628,7 +628,7 @@ describe("user controller test", () => {
       );
     });
     it("should ignore a request body", async () => {
-      //GIVEN no body is declared, so the body is not validated
+      // No body is declared, so the body is not validated
 
       const { body } = await mockApp
         .post("/users/optOutOfLeaderboards")

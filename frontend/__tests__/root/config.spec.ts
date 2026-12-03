@@ -347,21 +347,18 @@ describe("Config", () => {
     });
 
     it("triggers resize if property is set", () => {
-      ///WHEN
       Config.setConfig("maxLineWidth", 50);
 
       expect(miscTriggerResizeMock).toHaveBeenCalled();
     });
 
     it("does not triggers resize if property is not set", () => {
-      ///WHEN
       Config.setConfig("startGraphsAtZero", true);
 
       expect(miscTriggerResizeMock).not.toHaveBeenCalled();
     });
 
     it("does not triggers resize if property on nosave", () => {
-      ///WHEN
       Config.setConfig("maxLineWidth", 50, { nosave: true });
 
       expect(miscTriggerResizeMock).not.toHaveBeenCalled();
