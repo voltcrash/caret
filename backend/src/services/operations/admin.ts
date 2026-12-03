@@ -45,10 +45,7 @@ export async function toggleBan(
     if (banning) {
       await Promise.all([
         purgeUserFromDailyLeaderboards(uid),
-        purgeUserFromXpLeaderboards(
-          uid,
-          context.configuration.leaderboards.weeklyXp,
-        ),
+        purgeUserFromXpLeaderboards(uid),
       ]);
     }
 
@@ -93,7 +90,7 @@ export async function deleteUser(
     );
   }
 
-  await deleteUserAccount(uid, context.configuration);
+  await deleteUserAccount(uid);
 
   await addImportantLog(
     "user_deleted_by_admin",

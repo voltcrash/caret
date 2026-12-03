@@ -129,9 +129,6 @@ export function get(
   return new WeeklyXpLeaderboard(customTimestamp, client);
 }
 
-export async function purgeUserFromXpLeaderboards(
-  uid: string,
-  _config: Configuration["leaderboards"]["weeklyXp"],
-): Promise<void> {
+export async function purgeUserFromXpLeaderboards(uid: string): Promise<void> {
   await stage(statement("DELETE FROM weekly_entries WHERE uid=?", uid));
 }

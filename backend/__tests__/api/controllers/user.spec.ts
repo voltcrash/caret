@@ -365,7 +365,7 @@ describe("user controller test", () => {
         .delete("/users/")
         .set("Authorization", `Bearer ${uid}`)
         .expect(200);
-      expect(remove).toHaveBeenCalledWith(uid, expect.any(Object));
+      expect(remove).toHaveBeenCalledWith(uid);
     });
     it("requires authentication", async () => {
       await mockApp.delete("/users/").expect(401);
