@@ -70,8 +70,8 @@ Every applicable text face has a specimen at 8, 9, 11, 12, 16, 24, 32, 64px,
 including light/medium/semibold, synthetic bold/italic and bold inside italic.
 Combining sequences, punctuation, ligatures, mixed-script fallback and kerning
 boundaries are included. Adwaita/Iosevka additionally exercise `0 + U+FE00`.
-`TypingLoader` currently has no callers; its font override was audited, not
-invented as an actual route state. `hyphens: auto` and explicit axis/feature
+`TypingLoader` had no callers (since removed); its font override was audited,
+not invented as an actual route state. `hyphens: auto` and explicit axis/feature
 settings were not found. [Caller/content audit](usage-audit.json).
 
 The validator reopens fonts, checks every original cmap mapping, both Unicode
