@@ -87,7 +87,9 @@ Every nonzero comparison is classified as a rendering regression and the
 alternative is disabled. There are no "small enough" dismissals. Full per-case
 counts, dimensions, deltas and decisions are in measurements.json; experiment
 manifests record actual bytes and hashes. Missing cases in specimen-only
-experiments are explicitly not run, not passes.
+experiments are explicitly not run, not passes. Per-specimen capture JSON
+(`before/`, `after/`, `rejected-split/specimen-*.json`) is in Git history at
+`d2cc4c07e`; the report generator never reads it.
 
 1. **Strict split:** 43 of 57 captured cases differ; 5,071,571 changed pixels
    including padded full-frame comparisons when dimensions change.
