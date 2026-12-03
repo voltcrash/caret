@@ -60,7 +60,7 @@ export async function deleteUser(
 ): Promise<ApiResponse> {
   const { uid } = context.actor;
 
-  await deleteUserAccount(uid, context.configuration);
+  await deleteUserAccount(uid);
 
   context.background(addImportantLog("user_deleted", {}, uid));
 

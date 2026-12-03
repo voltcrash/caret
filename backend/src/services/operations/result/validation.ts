@@ -383,10 +383,7 @@ export async function validateSubmission(
         if (didUserGetBanned) {
           await Promise.all([
             purgeUserFromDailyLeaderboards(uid),
-            WeeklyXpLeaderboard.purgeUserFromXpLeaderboards(
-              uid,
-              context.configuration.leaderboards.weeklyXp,
-            ),
+            WeeklyXpLeaderboard.purgeUserFromXpLeaderboards(uid),
           ]);
           user.banned = true;
         }

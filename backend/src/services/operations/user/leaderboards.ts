@@ -30,10 +30,7 @@ export async function optOutOfLeaderboards(
   await atomicUser(uid, async () => {
     await UserDAL.optOutOfLeaderboards(uid);
     await purgeUserFromDailyLeaderboards(uid);
-    await purgeUserFromXpLeaderboards(
-      uid,
-      context.configuration.leaderboards.weeklyXp,
-    );
+    await purgeUserFromXpLeaderboards(uid);
     await addImportantLog("user_opted_out_of_leaderboards", "", uid);
   });
 
