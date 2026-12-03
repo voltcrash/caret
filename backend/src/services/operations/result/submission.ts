@@ -44,14 +44,7 @@ function rankReads(
   const reads: RankRead[] = [];
   if (response.data.dailyLeaderboardRank !== undefined) {
     const config = context.configuration.dailyLeaderboards;
-    const daily = getDailyLeaderboard(
-      language,
-      mode,
-      mode2,
-      config,
-      -1,
-      client,
-    );
+    const daily = getDailyLeaderboard(language, mode, mode2, config, -1);
     const query = daily?.rankStatement(uid, config) ?? null;
     if (daily && query) {
       const set = (entry: { rank: number } | null): void => {

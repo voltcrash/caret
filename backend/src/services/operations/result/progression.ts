@@ -16,7 +16,6 @@ import { PostResultResponse } from "@caret/schemas/results";
 
 import { getCachedConfiguration } from "../../../init/configuration";
 
-import type { Client } from "@caret/schemas/shared";
 import { qualifiesForRanked, type ValidatedSubmission } from "./context";
 import { calculateXp, type XpResult } from "./xp";
 import { reviewKeyTiming } from "./timing-review";
@@ -24,7 +23,6 @@ import { reviewKeyTiming } from "./timing-review";
 export type PublicStatsUpdate = {
   restartCount: number;
   time: number;
-  client: Client | undefined;
 };
 
 export type ProgressionResult = {
@@ -86,7 +84,6 @@ export async function applyProgression(
     completedEvent.mode2,
     dailyLeaderboardsConfig,
     -1,
-    completedEvent.client,
   );
 
   let dailyLeaderboardEntered = false;
@@ -263,7 +260,6 @@ export async function applyProgression(
     publicStats: {
       restartCount: completedEvent.restartCount,
       time: totalDurationTypedSeconds,
-      client: completedEvent.client,
     },
     dailyTop10Audit:
       dailyLeaderboardEntered && completedEvent.testDuration <= 120

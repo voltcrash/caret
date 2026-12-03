@@ -487,7 +487,6 @@ describe("Loaderboard Controller", () => {
         "60",
         lbConf,
         -1,
-        undefined,
       );
 
       expect(getResultMock).toHaveBeenCalledWith(0, 50, lbConf, premiumEnabled);
@@ -522,7 +521,6 @@ describe("Loaderboard Controller", () => {
         "60",
         lbConf,
         1722470400000,
-        undefined,
       );
     });
     it("should get for english time 60 with page and pageSize", async () => {
@@ -560,7 +558,6 @@ describe("Loaderboard Controller", () => {
         "60",
         lbConf,
         -1,
-        undefined,
       );
 
       expect(getResultMock).toHaveBeenCalledWith(
@@ -750,7 +747,6 @@ describe("Loaderboard Controller", () => {
         "60",
         lbConf,
         -1,
-        undefined,
       );
 
       expect(getRankMock).toHaveBeenCalledWith(uid, lbConf);

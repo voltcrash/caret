@@ -81,7 +81,7 @@ export async function getRankFromLeaderboard(
 }
 
 function getDailyLeaderboardWithError(
-  { language, mode, mode2, daysBefore, client }: DailyLeaderboardQuery,
+  { language, mode, mode2, daysBefore }: DailyLeaderboardQuery,
   config: Configuration["dailyLeaderboards"],
 ): DailyLeaderboards.DailyLeaderboard {
   const customTimestamp =
@@ -95,7 +95,6 @@ function getDailyLeaderboardWithError(
     mode2,
     config,
     customTimestamp,
-    client,
   );
   if (!dailyLeaderboard) {
     throw new ApiError(404, "There is no daily leaderboard for this mode");
