@@ -579,10 +579,7 @@ describe("user controller test", () => {
         data: null,
       });
       expect(clearPbMock).toHaveBeenCalledWith(uid);
-      expect(purgeUserFromDailyLeaderboardsMock).toHaveBeenCalledWith(
-        uid,
-        (await Configuration.getLiveConfiguration()).dailyLeaderboards,
-      );
+      expect(purgeUserFromDailyLeaderboardsMock).toHaveBeenCalledWith(uid);
       expect(addImportantLogMock).toHaveBeenCalledWith(
         "user_cleared_pbs",
         "",
@@ -617,10 +614,7 @@ describe("user controller test", () => {
       });
 
       expect(optOutOfLeaderboardsMock).toHaveBeenCalledWith(uid);
-      expect(purgeUserFromDailyLeaderboardsMock).toHaveBeenCalledWith(
-        uid,
-        (await Configuration.getLiveConfiguration()).dailyLeaderboards,
-      );
+      expect(purgeUserFromDailyLeaderboardsMock).toHaveBeenCalledWith(uid);
       expect(addImportantLogMock).toHaveBeenCalledWith(
         "user_opted_out_of_leaderboards",
         "",

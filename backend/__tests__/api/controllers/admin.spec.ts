@@ -106,7 +106,6 @@ describe("AdminController", () => {
       expect(userBannedMock).toHaveBeenCalledWith(victimUid, true);
       expect(purgeUserFromDailyLeaderboardsMock).toHaveBeenCalledWith(
         victimUid,
-        (await configuration).dailyLeaderboards,
       );
       expect(purgeUserFromXpLeaderboardsMock).toHaveBeenCalledWith(
         victimUid,

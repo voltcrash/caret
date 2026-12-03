@@ -1153,7 +1153,7 @@ describe("result controller test", () => {
             .send({ result: typedEvent(fixedTimings()) })
             .expect(465);
 
-          expect(purgeDailyMock).toHaveBeenCalledWith(uid, expect.anything());
+          expect(purgeDailyMock).toHaveBeenCalledWith(uid);
           expect(purgeWeeklyMock).toHaveBeenCalledWith(uid, expect.anything());
           expectNoProgress();
         });

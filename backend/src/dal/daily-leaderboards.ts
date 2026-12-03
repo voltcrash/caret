@@ -162,7 +162,6 @@ export class DailyLeaderboard {
 }
 export async function purgeUserFromDailyLeaderboards(
   uid: string,
-  _config: Configuration["dailyLeaderboards"],
 ): Promise<void> {
   await stage(statement("DELETE FROM daily_entries WHERE uid=?", uid));
 }

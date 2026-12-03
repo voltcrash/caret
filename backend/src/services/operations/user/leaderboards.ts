@@ -15,10 +15,7 @@ export async function clearPb(context: ServiceContext): Promise<ApiResponse> {
 
   await atomicUser(uid, async () => {
     await UserDAL.clearPb(uid);
-    await purgeUserFromDailyLeaderboards(
-      uid,
-      context.configuration.dailyLeaderboards,
-    );
+    await purgeUserFromDailyLeaderboards(uid);
     await addImportantLog("user_cleared_pbs", "", uid);
   });
 
@@ -32,10 +29,7 @@ export async function optOutOfLeaderboards(
 
   await atomicUser(uid, async () => {
     await UserDAL.optOutOfLeaderboards(uid);
-    await purgeUserFromDailyLeaderboards(
-      uid,
-      context.configuration.dailyLeaderboards,
-    );
+    await purgeUserFromDailyLeaderboards(uid);
     await purgeUserFromXpLeaderboards(
       uid,
       context.configuration.leaderboards.weeklyXp,
