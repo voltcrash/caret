@@ -3,7 +3,7 @@ name: Terminal binaries
 on:
   pull_request:
     branches: [main, "stack/**"]
-    paths:
+    paths: &terminal-paths
       - "crates/typing-engine/**"
       - "crates/caret-tui/**"
       - "Cargo.*"
@@ -18,18 +18,7 @@ on:
   # Main and tags build every platform; pull requests check Linux x64 only.
   push:
     branches: [main]
-    paths:
-      - "crates/typing-engine/**"
-      - "crates/caret-tui/**"
-      - "Cargo.*"
-      - "rust-toolchain.toml"
-      - ".cargo/**"
-      - ".node-version"
-      - "scripts/terminal*"
-      - "docs/rust-engine/terminal*"
-      - "docs/rust-engine/third-party/**"
-      - ".github/actions/apt-install/**"
-      - ".github/workflows/terminal-release.yml"
+    paths: *terminal-paths
     tags: ["terminal-v*"]
   workflow_dispatch:
 
