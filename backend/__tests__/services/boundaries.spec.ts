@@ -14,7 +14,7 @@ describe("service ownership", () => {
         if (!name.endsWith(".ts")) continue;
         const source = readFileSync(resolve(root, name), "utf8");
         if (
-          /from ["'][^"']*(?:\/api\/|\/middlewares\/)|\bHttpRequest\b/.test(
+          /from ["'][^"']*(?:\/api\/|\/middlewares\/|solid-start)|\bHttpRequest\b/.test(
             source,
           )
         ) {
