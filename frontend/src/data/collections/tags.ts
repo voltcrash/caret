@@ -1,4 +1,5 @@
 import { operation } from "../operations";
+import { captureAccount } from "#app/account-scope.ts";
 import { UserTag } from "@caret/schemas/users";
 import { queryCollectionOptions } from "@tanstack/query-db-collection";
 import {
@@ -19,7 +20,12 @@ import { SnapshotResult } from "../../ts/constants/default-snapshot";
 import { Mode, Mode2, PersonalBest } from "@caret/schemas/shared";
 import { Difficulty } from "@caret/schemas/configs";
 import { Language } from "@caret/schemas/languages";
-import { applyIdWorkaround, isTempId, tempId } from "./utils/misc";
+import {
+  applyIdWorkaround,
+  isTempId,
+  recoverCollection,
+  tempId,
+} from "./utils/misc";
 import { createCollectionReader } from "./utils/reader";
 import { loadAccountData } from "../queries/account";
 import { updateTagsInFilterStorage } from "../../ts/states/result-filters";
@@ -269,11 +275,16 @@ const actions = {
 
 // --- Public API ---
 
+export async function recoverTags(): Promise<void> {
+  await recoverCollection(tagsCollection());
+}
+
 export async function waitForTagsReady(): Promise<void> {
+  const lease = captureAccount();
   const collection = tagsCollection();
-  if (collection.status === "error") {
-    await collection.utils.refetch({ throwOnError: true });
-  }
+  await recoverCollection(collection);
+  // A switched account disposed this collection; waiting would restart it.
+  lease.assertCurrent();
   await collection.stateWhenReady();
 }
 

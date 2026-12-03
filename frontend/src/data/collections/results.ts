@@ -18,7 +18,7 @@ export {
   insertLocalResult,
   deleteLocalTag,
 } from "./results/mutations";
-import { resultsCollection } from "./results/store";
+import { recoverResults, resultsCollection } from "./results/store";
 export { isResultsReady, waitForResultsReady } from "./results/store";
 
 export {
@@ -29,5 +29,11 @@ export {
 
 /** Refresh account history after sign-in. */
 export async function refetchResults(): Promise<void> {
-  await resultsCollection().utils.refetch();
+  const collection = resultsCollection();
+  // A refetch no longer clears a failed load; like refetch, never reject.
+  if (collection.status === "error") {
+    await recoverResults().catch(() => undefined);
+  } else {
+    await collection.utils.refetch();
+  }
 }

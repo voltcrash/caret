@@ -100,6 +100,9 @@ describe("normalizeCommandPaletteHotkey", () => {
       "Mod+Shift+K",
     );
     expect(normalizeCommandPaletteHotkey("tab", "linux")).toBe("Tab");
+    expect(normalizeCommandPaletteHotkey("mod+pause", "linux")).toBe(
+      "Mod+Pause",
+    );
     expect(normalizeCommandPaletteHotkey("ctrl+pageup", "linux")).toBe(
       "Mod+PageUp",
     );

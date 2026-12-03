@@ -1,9 +1,10 @@
 import { QuickRestart } from "@caret/schemas/configs";
 import {
-  ALL_KEYS,
   detectPlatform,
   HotkeyChord,
+  HotkeyIssue,
   normalizeHotkey,
+  normalizeKeyName,
   parseHotkey,
   validateHotkey,
 } from "@tanstack/solid-hotkeys";
@@ -116,16 +117,34 @@ function reserve(reason: string, hotkeys: string[]): Record<string, string> {
   return Object.fromEntries(hotkeys.map((hotkey) => [hotkey, reason]));
 }
 
-const KEYS_BY_LOWERCASE = new Map<string, string>(
-  Array.from(ALL_KEYS, (key) => [key.toLowerCase(), key]),
+// Named keys from the removed ALL_KEYS; normalizeKeyName covers the rest.
+const NAMED_KEYS = [
+  ...Array.from({ length: 24 }, (_, i) => `F${i + 1}`),
+  ..."ArrowUp ArrowDown ArrowLeft ArrowRight Home End PageUp PageDown Enter Escape Space Tab Backspace Delete CapsLock ContextMenu Convert KanaMode NonConvert Help Insert NumLock Fn FnLock PrintScreen ScrollLock Pause BrowserBack BrowserFavorites BrowserForward BrowserHome BrowserRefresh BrowserSearch BrowserStop Eject LaunchMail MediaPlayPause MediaStop MediaTrackNext MediaTrackPrevious Power AudioVolumeDown AudioVolumeMute AudioVolumeUp WakeUp Hyper Super Again Copy Cut Find Open Paste Props Select Undo Hiragana Katakana Clear Cancel Standby LaunchApplication1 LaunchApplication2 LaunchMediaPlayer HangulMode HanjaMode Zenkaku Hankaku ZenkakuHankaku".split(
+    " ",
+  ),
+];
+const KEYS_BY_LOWERCASE = new Map(
+  NAMED_KEYS.map((key) => [key.toLowerCase(), key]),
 );
 
 // TanStack Hotkeys key names are case-sensitive; accept saved `tab`/`f12` too.
 function canonicalizeKeyCase(hotkey: string): string {
   return hotkey
     .split("+")
-    .map((part) => KEYS_BY_LOWERCASE.get(part.toLowerCase()) ?? part)
+    .map(
+      (part) =>
+        KEYS_BY_LOWERCASE.get(part.toLowerCase()) ?? normalizeKeyName(part),
+    )
     .join("+");
+}
+
+function describeIssue({ reason, part }: HotkeyIssue): string {
+  if (reason === "unknown-modifier") return `Unknown modifier: '${part}'`;
+  if (reason === "invalid-physical-key") {
+    return "Invalid physical key: use a bracketed KeyboardEvent.code, such as [KeyS]";
+  }
+  return "Invalid shortcut";
 }
 
 /**
@@ -152,7 +171,8 @@ export function getCommandPaletteHotkeyError(
   hotkey = canonicalizeKeyCase(hotkey);
   const validation = validateHotkey(hotkey);
   if (!validation.valid) {
-    return validation.errors[0] ?? "Invalid shortcut";
+    const [issue] = validation.errors;
+    return issue ? describeIssue(issue) : "Invalid shortcut";
   }
 
   const parsed = parseHotkey(hotkey, platform);

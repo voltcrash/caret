@@ -9,8 +9,8 @@ import { SnapshotResult } from "#shared/constants/default-snapshot.ts";
 import { getQueryClient } from "../../queries";
 import { isAuthenticated } from "#shared/states/core.ts";
 import { getLastResult, setLastResult } from "#shared/states/snapshot.ts";
-import { getTagsOnce } from "../tags";
-import { applyIdWorkaround } from "../utils/misc";
+import { getTagsOnce, recoverTags } from "../tags";
+import { applyIdWorkaround, recoverCollection } from "../utils/misc";
 import { defineCollection } from "../utils/scope";
 
 function seedLastResult(results: SnapshotResult<Mode>[]): void {
@@ -77,9 +77,20 @@ export function isResultsReady(): boolean {
   return resultsCollection().isReady();
 }
 
+/** Retries failed history, after the tags it loads first. */
+export async function recoverResults(): Promise<void> {
+  const collection = resultsCollection();
+  if (collection.status !== "error") return;
+  await recoverTags();
+  await recoverCollection(collection);
+}
+
 export async function waitForResultsReady(): Promise<void> {
   const lease = captureAccount();
   const collection = resultsCollection();
+  await recoverResults();
+  // A switched account disposed this collection; waiting would restart it.
+  lease.assertCurrent();
   await collection.stateWhenReady();
   lease.assertCurrent();
   // Hydrated queries can become ready without executing their query function.

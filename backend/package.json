@@ -35,8 +35,8 @@
     "migration-inventory": "vpx ./scripts/migration-inventory.ts"
   },
   "dependencies": {
-    "@better-auth/drizzle-adapter": "1.7.18",
-    "@better-auth/infra": "0.4.27",
+    "@better-auth/drizzle-adapter": "1.7.29",
+    "@better-auth/infra": "0.4.32",
     "@caret/contracts": "workspace:*",
     "@caret/funbox": "workspace:*",
     "@caret/schemas": "workspace:*",
@@ -44,7 +44,7 @@
     "@caret/util": "workspace:*",
     "@caret/web-shared": "workspace:*",
     "@date-fns/utc": "2.1.1",
-    "better-auth": "1.7.18",
+    "better-auth": "1.7.29",
     "date-fns": "4.4.0",
     "drizzle-orm": "0.45.4",
     "pg": "8.23.1",
@@ -54,20 +54,20 @@
   "devDependencies": {
     "@caret/oxlint-config": "workspace:*",
     "@caret/typescript-config": "workspace:*",
-    "@cloudflare/workers-types": "5.20261104.1",
-    "@electric-sql/pglite": "0.5.15",
-    "@electric-sql/pglite-socket": "0.2.18",
-    "@types/node": "26.6.6",
+    "@cloudflare/workers-types": "5.20261129.1",
+    "@electric-sql/pglite": "0.6.1",
+    "@electric-sql/pglite-socket": "0.3.1",
+    "@types/node": "26.6.11",
     "@types/pg": "8.23.1",
     "@types/qs": "6.15.1",
     "@vitest/coverage-v8": "catalog:",
     "drizzle-kit": "0.31.11",
-    "miniflare": "5.20261019.2-beta",
+    "miniflare": "5.20261129.0-beta",
     "typescript": "7.0.2",
     "vite-plus": "catalog:",
     "vitest": "catalog:"
   },
   "engines": {
-    "node": ">=26.13.0 <27"
+    "node": ">=26.14.0 <27"
   }
 }

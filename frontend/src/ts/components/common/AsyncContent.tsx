@@ -25,7 +25,8 @@ type AsyncEntry<T> = {
 
 type Collection<T> = Accessor<T> & {
   isLoading: boolean;
-  isError: boolean;
+  isLoadingError: boolean;
+  isCrashed: boolean;
 };
 
 type AsyncMap<T extends Record<string, unknown>> = {
@@ -241,7 +242,7 @@ function fromCollections<T extends Record<string, unknown>>(collections: {
     acc[key] = {
       value: () => q(),
       isLoading: () => q.isLoading,
-      isError: () => q.isError,
+      isError: () => q.isLoadingError || q.isCrashed,
     };
     return acc;
   }, {} as AsyncMap<T>);

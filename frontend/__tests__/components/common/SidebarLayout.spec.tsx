@@ -1,7 +1,10 @@
 import { cleanup, render, screen } from "@solidjs/testing-library";
-import { detectPlatform, formatForDisplay } from "@tanstack/solid-hotkeys";
-import { createSignal } from "solid-js";
-import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import {
+  createFormatForDisplay,
+  detectPlatform,
+} from "@tanstack/solid-hotkeys";
+import { createRoot, createSignal } from "solid-js";
+import { afterAll, afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 const { state } = vi.hoisted(() => ({ state: { popup: false } }));
 vi.mock("../../../src/ts/states/overlay-visibility", () => ({
@@ -18,6 +21,12 @@ vi.stubGlobal(
 );
 
 import { SidebarLayout } from "../../../src/ts/components/common/SidebarLayout";
+
+const [formatForDisplay, disposeFormat] = createRoot((dispose) => [
+  createFormatForDisplay(),
+  dispose,
+]);
+afterAll(disposeFormat);
 
 afterEach(() => {
   cleanup();

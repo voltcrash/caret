@@ -12,10 +12,13 @@ impl LanguageRules {
     }
     pub fn new() -> Result<Self, String> {
         let accents: Vec<(String, String)> =
-            serde_json::from_str(include_str!("../data/accents.json"))
+            serde_json::from_str(include_str!(concat!(env!("OUT_DIR"), "/accents.json")))
                 .map_err(|e| e.to_string())?;
-        let british = serde_json::from_str(include_str!("../data/british-english.json"))
-            .map_err(|e| e.to_string())?;
+        let british = serde_json::from_str(include_str!(concat!(
+            env!("OUT_DIR"),
+            "/british-english.json"
+        )))
+        .map_err(|e| e.to_string())?;
         Ok(Self {
             accents: accents
                 .into_iter()

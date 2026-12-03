@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
 
 import "../../../__harness__/mock-static";
 import { AnimationFpsLimit } from "../../../../src/features/settings/components/custom-setting/AnimationFpsLimit";
+import { CommandPaletteShortcut } from "../../../../src/features/settings/components/custom-setting/CommandPaletteShortcut";
 import { MinAcc } from "../../../../src/features/settings/components/custom-setting/MinAcc";
 import { MinBurst } from "../../../../src/features/settings/components/custom-setting/MinBurst";
 import { MinSpeed } from "../../../../src/features/settings/components/custom-setting/MinSpeed";
@@ -122,3 +123,22 @@ it("resets the FPS limit to native and clears the edited field", async () => {
 
 // Browser module exports are sealed; register spies before imports run.
 vi.mock("../../../../src/ts/config/persistence", { spy: true });
+
+it("records bare tab as the command palette shortcut", async () => {
+  setFullConfigStore({
+    ...getDefaultConfig(),
+    commandPaletteHotkey: "Mod+K",
+    quickRestart: "off",
+  });
+  const view = render(() => <CommandPaletteShortcut />);
+  fireEvent.click(view.getByText("record custom shortcut"));
+  fireEvent.keyDown(document, { key: "Tab", code: "Tab" });
+  await waitFor(() => expect(getConfig.commandPaletteHotkey).toBe("Tab"));
+});
+
+it("explains why whitespace cannot be recorded", async () => {
+  const view = render(() => <CommandPaletteShortcut />);
+  fireEvent.click(view.getByText("record custom shortcut"));
+  fireEvent.keyDown(document, { key: "\u00a0", code: "Space" });
+  await view.findByText("Whitespace keys cannot be recorded");
+});

@@ -1,4 +1,5 @@
 import { operation } from "../operations";
+import { captureAccount } from "#app/account-scope.ts";
 import { Preset } from "@caret/schemas/presets";
 import { queryCollectionOptions } from "@tanstack/query-db-collection";
 import {
@@ -10,7 +11,7 @@ import { getQueryClient } from "../queries";
 import { defineCollection } from "./utils/scope";
 import { baseKey } from "../queries/keys";
 import { ConfigGroupName } from "@caret/schemas/configs";
-import { applyIdWorkaround, tempId } from "./utils/misc";
+import { applyIdWorkaround, recoverCollection, tempId } from "./utils/misc";
 import { createCollectionReader } from "./utils/reader";
 import { isAuthenticated } from "../../ts/states/core";
 import { replaceUnderscoresWithSpaces } from "../../ts/utils/strings";
@@ -168,10 +169,11 @@ const actions = {
 
 // --- Public API ---
 export async function waitForPresetsReady(): Promise<void> {
+  const lease = captureAccount();
   const collection = presetsCollection();
-  if (collection.status === "error") {
-    await collection.utils.refetch({ throwOnError: true });
-  }
+  await recoverCollection(collection);
+  // A switched account disposed this collection; waiting would restart it.
+  lease.assertCurrent();
   await collection.stateWhenReady();
 }
 

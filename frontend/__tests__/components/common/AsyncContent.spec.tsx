@@ -22,7 +22,8 @@ describe("AsyncContent", () => {
   it("shows collection failures even when the collection exposes no error object", () => {
     const collection = Object.assign((): string[] => [], {
       isLoading: false,
-      isError: true,
+      isLoadingError: true,
+      isCrashed: false,
     });
     render(() => (
       <AsyncContent collections={{ collection }}>

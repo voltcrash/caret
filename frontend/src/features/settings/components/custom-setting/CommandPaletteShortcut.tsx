@@ -2,7 +2,7 @@ import { createHotkeyRecorder, HotkeyChord } from "@tanstack/solid-hotkeys";
 import { createSignal, For, JSXElement, Show } from "solid-js";
 
 import { Button } from "#shared/components/common/Button.tsx";
-import { formatHotkey } from "#shared/components/common/Kbd.tsx";
+import { createFormatHotkey } from "#shared/components/common/Kbd.tsx";
 import { configMetadata } from "#shared/config/metadata.tsx";
 import { setConfig } from "#shared/config/setters.ts";
 import { getConfig } from "#shared/config/store.ts";
@@ -20,6 +20,7 @@ const PRESETS: HotkeyChord[] = [
 ];
 
 export function CommandPaletteShortcut(): JSXElement {
+  const formatHotkey = createFormatHotkey();
   const [error, setError] = createSignal<string>();
 
   const isCustom = (): boolean =>
@@ -29,13 +30,22 @@ export function CommandPaletteShortcut(): JSXElement {
     // record the produced character, not the physical key, so the shortcut
     // follows the os keyboard layout
     recordBy: "key",
+    // bare tab is a valid palette shortcut; record it instead of leaving
+    recordTab: true,
     validate: (hotkey) =>
       getCommandPaletteHotkeyError(hotkey, getConfig.quickRestart) ?? true,
     onRecord: (hotkey) => {
       setError(undefined);
       setConfig("commandPaletteHotkey", hotkey);
     },
-    onReject: (rejection) => setError(rejection.message),
+    // only validate rejections carry a message now
+    onReject: (rejection) =>
+      setError(
+        rejection.message ??
+          (rejection.reason === "whitespace"
+            ? "Whitespace keys cannot be recorded"
+            : "Invalid shortcut"),
+      ),
     onCancel: () => setError(undefined),
     onClear: () => setError(undefined),
   });
