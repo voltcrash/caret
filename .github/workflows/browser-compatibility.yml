@@ -32,6 +32,7 @@ jobs:
           path: |
             frontend/.reports
             frontend/test-results
+          include-hidden-files: true
           retention-days: 30
   browsers:
     runs-on: ubuntu-latest

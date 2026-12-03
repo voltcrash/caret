@@ -117,13 +117,7 @@ describe("production build command", () => {
     write("pnpm-workspace.yaml", "packages:\n  - frontend\n  - backend\n");
     write(
       "package.json",
-      JSON.stringify({
-        name: "production-build-fixture",
-        private: true,
-        scripts: {
-          "build-fe": "vp run --filter @caret/frontend build",
-        },
-      }),
+      JSON.stringify({ name: "production-build-fixture", private: true }),
     );
     // Enable caching to ensure the production command explicitly bypasses it.
     write("vite.config.mjs", "export default { run: { cache: true } };\n");

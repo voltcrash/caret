@@ -85,8 +85,6 @@ export async function createWorkerd(
   > = {},
   fixture: {
     build?: string;
-    instrument?: string;
-    onReady?: (milliseconds: number) => void;
     onOptions?: (options: MiniflareOptions) => void;
   } = {},
 ): Promise<FixtureWorker> {
@@ -118,16 +116,12 @@ export async function createWorkerd(
   );
   const origin =
     port === undefined ? "http://localhost:3000" : `http://127.0.0.1:${port}`;
-  if (fixture.instrument !== undefined) {
-    modules["instrument.js"] = { type: "esm", contents: fixture.instrument };
-  }
   const databases = new Map<string, TestDatabase>();
   for (const name of ["a", "b"]) {
     const db = new TestDatabase();
     await db.migrate();
     databases.set(name, db);
   }
-  const started = performance.now();
   const options: MiniflareOptions = {
     ...(port === undefined ? {} : { port, host: "127.0.0.1" }),
     workers: ["a", "b"].map((name, worker) => ({
@@ -143,8 +137,7 @@ export async function createWorkerd(
           runWorkerFirst: false,
         },
         manifest: {
-          mainModule:
-            fixture.instrument === undefined ? "index.js" : "instrument.js",
+          mainModule: "index.js",
           modules,
         },
         env: {
@@ -222,7 +215,6 @@ export async function createWorkerd(
   fixture.onOptions?.(options);
   const mf = new FixtureWorker(options, databases);
   await mf.ready;
-  fixture.onReady?.(performance.now() - started);
   for (const name of ["a", "b"]) {
     const db = await mf.getDatabase(name);
     await db

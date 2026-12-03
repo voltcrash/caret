@@ -9,7 +9,7 @@ permissions:
 
 on:
   pull_request:
-    branches: [main, "stack/**", "t3/rust-engine-migration"]
+    branches: [main, "stack/**"]
     types: [opened, reopened, synchronize, ready_for_review]
   push:
     branches: [main]
@@ -89,12 +89,16 @@ jobs:
             packages:
               - 'packages/**'
               - '!**/*.md'
+              # Release and reference-integrity specs read these.
+              - 'frontend/package.json'
+              - 'docs/rust-engine/reference-manifest.json'
             engine:
               - 'crates/{typing-engine,typing-engine-wasm,typing-audit-wasm}/**'
               - 'Cargo.{toml,lock}'
               - 'rust-toolchain.toml'
               - 'scripts/{engine,prepare-engine}.ts'
               - 'packages/typing-{engine,fixtures}/**'
+              - 'docs/rust-engine/performance-budgets.json'
             backend:
               - 'backend/**'
               - '!backend/__tests__/**'
@@ -105,7 +109,10 @@ jobs:
               - 'packages/typing-fixtures/reference/**'
             # Backend test data and PostgreSQL helpers the frontend unit and SSR suites import.
             backend-test-support:
-              - 'backend/__tests__/{__testData__/**,postgres/{helpers,database,result-support}.ts}'
+              - 'backend/__tests__/{__testData__/**,postgres/{helpers,database,result-support,socket-server}.ts}'
+            # PostgreSQL the Start fixture Worker boots for browser suites.
+            start-fixture-support:
+              - 'backend/__tests__/postgres/{database,socket-server}.ts'
             frontend:
               - 'frontend/**'
               - '!frontend/static/**'
@@ -165,6 +172,11 @@ jobs:
             # Fixtures read by frontend unit and package tests.
             static-layouts:
               - 'frontend/static/layouts/**'
+            # The font subset spec checks committed WOFF2 files against these.
+            font-fixtures:
+              - 'frontend/static/webfonts/**'
+              - 'scripts/fonts/output.json'
+              - 'docs/font-evidence/*-inventory.json'
             static-challenges:
               - 'frontend/static/challenges/**'
             assets:
@@ -207,11 +219,11 @@ jobs:
           enable backend-lint "${runtime[@]}" backend-tests lint-config
           enable backend-test "${runtime[@]}" backend-tests
           enable frontend-lint "${runtime[@]}" frontend frontend-tests start-tests browser-tests update-tests frontend-lint-only lint-config backend-test-support
-          enable frontend-test "${runtime[@]}" frontend frontend-tests start-tests backend-test-support static-layouts
+          enable frontend-test "${runtime[@]}" frontend frontend-tests start-tests backend-test-support static-layouts font-fixtures
           enable start-ssr "${runtime[@]}" frontend start-tests backend-test-support static-delivery
-          enable start-browser "${runtime[@]}" frontend start-tests browser-tests static-delivery
-          enable typing-smoke typing-smoke engine
-          enable start-updates "${runtime[@]}" frontend start-tests update-tests static-delivery
+          enable start-browser "${runtime[@]}" frontend start-tests browser-tests static-delivery start-fixture-support
+          enable typing-smoke typing-smoke engine start-fixture-support
+          enable start-updates "${runtime[@]}" frontend start-tests update-tests static-delivery start-fixture-support
           enable start-delivery "${runtime[@]}" frontend static-delivery
           enable packages packages lint-config static-layouts static-challenges engine
           enable assets assets runtime-packages
@@ -263,31 +275,17 @@ jobs:
       - name: Check formatting
         run: vp fmt . --check
 
-      # This is the only backend spec that scans frontend callers.
-      - name: Check migration inventory
+      - name: Check generated operation files
         if: needs.changes.outputs.code == 'true'
-        run: vp test run --project=inventory-backend
+        run: vp -C frontend exec vpx ./scripts/generate-operations.ts --check
 
       - name: Find unused code and dependencies
         if: needs.changes.outputs.code == 'true'
         run: vp run knip
 
-      # Each asset check takes a few seconds, so run them all whenever assets change.
-      - name: Lint JSON
+      - name: Validate assets
         if: needs.changes.outputs.assets == 'true'
-        run: vp run check-assets-json
-
-      - name: Validate language assets
-        if: needs.changes.outputs.assets == 'true'
-        run: vp run check-assets-languages
-
-      - name: Validate quote assets
-        if: needs.changes.outputs.assets == 'true'
-        run: vp run check-assets-quotes
-
-      - name: Validate other assets
-        if: needs.changes.outputs.assets == 'true'
-        run: vp run check-assets-others
+        run: vp run check-assets
 
   ci-be:
     name: ci-be
@@ -435,9 +433,6 @@ jobs:
       - name: Set up Vite+ and install dependencies
         uses: ./.github/actions/setup
 
-      - name: Check operation ownership and generated operation files
-        run: vp -C backend exec vpx ./scripts/migration-inventory.ts --check && vp -C frontend exec vpx ./scripts/generate-operations.ts --check
-
       - name: Download Start Worker
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -575,7 +570,7 @@ jobs:
         run: vp run lint-pkg
 
       - name: Check workspace root lint
-        run: vp lint *.{ts,cjs,mjs} --type-aware --type-check --format agent
+        run: shopt -s nullglob && vp lint *.{ts,cjs,mjs} --type-aware --type-check --format agent
 
       - name: Test
         run: vp run test-pkg

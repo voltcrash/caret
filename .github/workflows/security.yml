@@ -2,7 +2,7 @@ name: Security scans
 
 on:
   pull_request:
-    branches: [main, "stack/**", "t3/rust-engine-migration"]
+    branches: [main, "stack/**"]
   push:
     branches: [main]
   schedule:
@@ -33,9 +33,11 @@ jobs:
           run-install: false
 
       - name: Audit production dependencies
+        id: audit
         run: vp pm audit -- --prod
 
       - name: Report all workspace advisories
+        if: ${{ !cancelled() && steps.audit.outcome != 'skipped' }}
         run: |
           vp pm audit --json > dependency-audit.json || true
           node --input-type=module <<'NODE'

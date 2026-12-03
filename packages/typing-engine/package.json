@@ -21,7 +21,6 @@
     "./versions": "./src/versions.ts"
   },
   "scripts": {
-    "ts-check": "vp lint . --type-aware --type-check --format agent",
     "lint": "vp lint . --type-aware --type-check --format agent",
     "lint-fast": "vp lint . --format agent"
   },

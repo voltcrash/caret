@@ -1,7 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import picomatch from "picomatch";
 import { describe, expect, it } from "vite-plus/test";
 import { parse } from "yaml";
@@ -32,29 +30,24 @@ function selected(files, { full = false } = {}) {
   const changed = Object.entries(filters)
     .filter(([, patterns]) => files.some((file) => matches(file, patterns)))
     .map(([name]) => name);
-  const directory = mkdtempSync(join(tmpdir(), "caret-ci-routing-"));
-  const output = join(directory, "outputs");
-  try {
-    execFileSync("bash", ["-e"], {
-      input: select,
-      env: {
-        ...process.env,
-        GITHUB_OUTPUT: output,
-        FULL: String(full),
-        CHANGED: JSON.stringify(changed),
-      },
-      stdio: ["pipe", "ignore", "inherit"],
-    });
-    const flags = Object.fromEntries(
-      readFileSync(output, "utf8")
-        .trim()
-        .split("\n")
-        .map((line) => line.split("=")),
-    );
-    return jobs.filter((job) => flags[job] === "true");
-  } finally {
-    rmSync(directory, { recursive: true, force: true });
-  }
+  // The selector tees each flag to stdout as well as GITHUB_OUTPUT.
+  const output = execFileSync("bash", ["-e"], {
+    input: select,
+    encoding: "utf8",
+    env: {
+      ...process.env,
+      GITHUB_OUTPUT: "/dev/null",
+      FULL: String(full),
+      CHANGED: JSON.stringify(changed),
+    },
+  });
+  const flags = Object.fromEntries(
+    output
+      .trim()
+      .split("\n")
+      .map((line) => line.split("=")),
+  );
+  return jobs.filter((job) => flags[job] === "true");
 }
 
 const allJobs = [
@@ -154,7 +147,7 @@ it.each([
 });
 
 describe("application sources", () => {
-  it("rebuilds the frontend, Start and inventory spec for frontend source", () => {
+  it("rebuilds the frontend and Start for frontend source", () => {
     expect(selected(["frontend/src/ts/test/result.ts"])).toEqual(appJobs);
   });
 
@@ -228,8 +221,24 @@ describe("test-only changes", () => {
   });
 
   it.each([
-    "backend/__tests__/postgres/result-support.ts",
     "backend/__tests__/postgres/database.ts",
+    "backend/__tests__/postgres/socket-server.ts",
+  ])("runs every suite booting the PostgreSQL fixture for %s", (file) => {
+    expect(selected([file])).toEqual([
+      "backend-lint",
+      "backend-test",
+      "frontend-lint",
+      "frontend-test",
+      "start-ssr",
+      "start-browser",
+      "typing-smoke",
+      "start-updates",
+      "code",
+    ]);
+  });
+
+  it.each([
+    "backend/__tests__/postgres/result-support.ts",
     "backend/__tests__/__testData__/completed-event.ts",
   ])("runs frontend suites importing backend helper %s", (file) => {
     expect(selected([file])).toEqual([
@@ -294,6 +303,15 @@ describe("static files", () => {
 });
 
 it.each([
+  ["docs/rust-engine/reference-manifest.json", ["packages"]],
+  ["frontend/package.json", [...appJobs.slice(0, -1), "packages", "code"]],
+  [
+    "docs/rust-engine/performance-budgets.json",
+    ["typing-smoke", "packages", "engine"],
+  ],
+  ["scripts/fonts/output.json", ["frontend-test", "code"]],
+  ["docs/font-evidence/after-inventory.json", ["frontend-test"]],
+  ["frontend/static/webfonts/Inter-latin.woff2", ["frontend-test", "assets"]],
   ["packages/release/src/production-validation.js", ["packages", "code"]],
   [
     "packages/oxlint-config/config.ts",
