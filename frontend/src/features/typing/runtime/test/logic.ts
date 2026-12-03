@@ -101,7 +101,9 @@ function finishTestStart(now: number): void {
     ) {
       PaceCaret.start();
     }
-  } catch (e) {}
+  } catch (error) {
+    console.error("Pace caret failed to start", error);
+  }
   TestTimer.start(now);
   TestUI.onTestStart();
 }
