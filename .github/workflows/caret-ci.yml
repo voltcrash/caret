@@ -89,12 +89,16 @@ jobs:
             packages:
               - 'packages/**'
               - '!**/*.md'
+              # Release and reference-integrity specs read these.
+              - 'frontend/package.json'
+              - 'docs/rust-engine/reference-manifest.json'
             engine:
               - 'crates/{typing-engine,typing-engine-wasm,typing-audit-wasm}/**'
               - 'Cargo.{toml,lock}'
               - 'rust-toolchain.toml'
               - 'scripts/{engine,prepare-engine}.ts'
               - 'packages/typing-{engine,fixtures}/**'
+              - 'docs/rust-engine/performance-budgets.json'
             backend:
               - 'backend/**'
               - '!backend/__tests__/**'
@@ -106,6 +110,9 @@ jobs:
             # Backend test data and PostgreSQL helpers the frontend unit and SSR suites import.
             backend-test-support:
               - 'backend/__tests__/{__testData__/**,postgres/{helpers,database,result-support}.ts}'
+            # PostgreSQL the Start fixture Worker boots for browser suites.
+            start-fixture-support:
+              - 'backend/__tests__/postgres/{database,socket-server}.ts'
             frontend:
               - 'frontend/**'
               - '!frontend/static/**'
@@ -165,6 +172,11 @@ jobs:
             # Fixtures read by frontend unit and package tests.
             static-layouts:
               - 'frontend/static/layouts/**'
+            # The font subset spec checks committed WOFF2 files against these.
+            font-fixtures:
+              - 'frontend/static/webfonts/**'
+              - 'scripts/fonts/output.json'
+              - 'docs/font-evidence/*-inventory.json'
             static-challenges:
               - 'frontend/static/challenges/**'
             assets:
@@ -207,11 +219,11 @@ jobs:
           enable backend-lint "${runtime[@]}" backend-tests lint-config
           enable backend-test "${runtime[@]}" backend-tests
           enable frontend-lint "${runtime[@]}" frontend frontend-tests start-tests browser-tests update-tests frontend-lint-only lint-config backend-test-support
-          enable frontend-test "${runtime[@]}" frontend frontend-tests start-tests backend-test-support static-layouts
+          enable frontend-test "${runtime[@]}" frontend frontend-tests start-tests backend-test-support static-layouts font-fixtures
           enable start-ssr "${runtime[@]}" frontend start-tests backend-test-support static-delivery
-          enable start-browser "${runtime[@]}" frontend start-tests browser-tests static-delivery
-          enable typing-smoke typing-smoke engine
-          enable start-updates "${runtime[@]}" frontend start-tests update-tests static-delivery
+          enable start-browser "${runtime[@]}" frontend start-tests browser-tests static-delivery start-fixture-support
+          enable typing-smoke typing-smoke engine start-fixture-support
+          enable start-updates "${runtime[@]}" frontend start-tests update-tests static-delivery start-fixture-support
           enable start-delivery "${runtime[@]}" frontend static-delivery
           enable packages packages lint-config static-layouts static-challenges engine
           enable assets assets runtime-packages
