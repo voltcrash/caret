@@ -1,18 +1,11 @@
-import type { AuthUser } from "./auth-types";
 export type { AuthUser, SocialProvider } from "./auth-types";
 import { getAuthenticatedUser } from "./session/state.client";
 export { getAuthenticatedUser };
 import {
   isSessionAuthAvailable,
-  refreshSessionState,
   setSessionAuthAvailable,
   signOutSession,
 } from "./session/service.client";
-
-/** Refresh the canonical session after profile or authentication changes. */
-export async function refreshSession(): Promise<AuthUser | null> {
-  return await refreshSessionState();
-}
 
 export function isAuthAvailable(): boolean {
   return isSessionAuthAvailable();

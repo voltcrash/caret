@@ -11,7 +11,7 @@ import * as PaceCaret from "../pace-caret";
 import * as DB from "#shared/db.ts";
 
 import * as TodayTracker from "#shared/states/today-tracker.ts";
-import * as ChallengeContoller from "../challenge-controller";
+import * as ChallengeController from "../challenge-controller";
 
 import { setLastSignedOutResult } from "#shared/states/test.ts";
 import { setLastEventLog } from "#features/typing/state/event-log.ts";
@@ -291,7 +291,7 @@ export function createCompletion(
         once("resetIncomplete", resetIncompleteTests);
 
         if (!completedEvent.bailedOut) {
-          const challenge = await ChallengeContoller.verify(
+          const challenge = await ChallengeController.verify(
             completedEvent,
             config,
           );
