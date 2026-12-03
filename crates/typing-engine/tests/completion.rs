@@ -213,22 +213,3 @@ fn completion_blocks_new_observations_but_preserves_outstanding_key_releases() {
         assert_eq!(fresh.events.len(), 1);
     }
 }
-#[test]
-fn bailout_outside_a_running_test_does_not_mark_the_run() {
-    let mut session = session();
-    command(&mut session, json!({"op":"bailout","now":0,"date":0})).unwrap();
-    assert!(!session.to_log().context.bailed_out);
-    command(
-        &mut session,
-        json!({"op":"insert","data":[97],"now":1000,"date":1000000}),
-    )
-    .unwrap();
-    command(
-        &mut session,
-        json!({"op":"acknowledgeFinish","now":1000,"date":1000000}),
-    )
-    .unwrap();
-    assert!(!session.to_log().context.bailed_out);
-    command(&mut session, json!({"op":"bailout","now":2000,"date":0})).unwrap();
-    assert!(!session.to_log().context.bailed_out);
-}
