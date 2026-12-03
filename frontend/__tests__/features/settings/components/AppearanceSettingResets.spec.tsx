@@ -162,6 +162,16 @@ it("restores both automatic themes even when switching is disabled", async () =>
   });
 });
 
+it("returns to the custom theme when automatic switching is turned off", async () => {
+  setConfig("customTheme", true);
+  await waitFor(() => expect(getTheme().name).toBe("custom"));
+  setConfig("autoSwitchTheme", true);
+  await waitFor(() => expect(getTheme().name).not.toBe("custom"));
+
+  setConfig("autoSwitchTheme", false);
+  await waitFor(() => expect(getTheme().name).toBe("custom"));
+});
+
 it("does not apply a pending color-picker edit after resetting the theme", async () => {
   const defaults = getDefaultConfig();
   setConfig("customTheme", true);

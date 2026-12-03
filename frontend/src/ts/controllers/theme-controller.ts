@@ -502,7 +502,7 @@ export function useThemeEvents(): void {
           await set(peekConfig().themeLight, true);
         }
       } else {
-        await set(peekConfig().theme);
+        await set(peekConfig().customTheme ? "custom" : peekConfig().theme);
       }
     }
     if (
@@ -516,7 +516,7 @@ export function useThemeEvents(): void {
     if (
       key === "themeDark" &&
       peekConfig().autoSwitchTheme &&
-      window.matchMedia?.("(prefers-color-scheme: dark)")?.matches &&
+      prefersColorSchemeDark() &&
       !nosave
     ) {
       await set(peekConfig().themeDark, true);
