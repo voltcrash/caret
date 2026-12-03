@@ -9,7 +9,6 @@ import * as Public from "../../src/dal/public";
 import * as Blocklist from "../../src/dal/blocklist";
 import { deleteUserAccount } from "../../src/services/user-deletion";
 import { atomicUser, mutateUser } from "../../src/db/mutation";
-import { BASE_CONFIGURATION } from "../../src/constants/base-configuration";
 import type { DBResult } from "../../src/utils/result";
 import { statement } from "../../src/db/client";
 import { newId } from "../../src/utils/id";
@@ -148,8 +147,8 @@ describe("PostgreSQL data contracts", () => {
         )
         .run();
       await Configs.saveConfig("delete", { theme: "serika" });
-      await deleteUserAccount("delete", BASE_CONFIGURATION);
-      await deleteUserAccount("delete", BASE_CONFIGURATION);
+      await deleteUserAccount("delete");
+      await deleteUserAccount("delete");
       expect(await Users.exists("delete")).toBe(false);
       expect(await Configs.getConfig("delete")).toBe(null);
       expect(

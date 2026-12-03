@@ -1154,7 +1154,7 @@ describe("result controller test", () => {
             .expect(465);
 
           expect(purgeDailyMock).toHaveBeenCalledWith(uid);
-          expect(purgeWeeklyMock).toHaveBeenCalledWith(uid, expect.anything());
+          expect(purgeWeeklyMock).toHaveBeenCalledWith(uid);
           expectNoProgress();
         });
         it("should save varied key timings", async () => {

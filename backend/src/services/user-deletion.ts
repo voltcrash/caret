@@ -1,4 +1,3 @@
-import type { Configuration } from "@caret/schemas/configuration";
 import { statement } from "../db/client";
 import { commitBatch } from "../db/commit";
 import { hash } from "../dal/blocklist";
@@ -8,7 +7,6 @@ type DeletedUserInfo = Pick<DBUser, "banned" | "name" | "email">;
 /** Delete application/auth owners together; foreign keys cascade dependent rows. */
 export async function deleteUserAccount(
   uid: string,
-  _configuration: Configuration,
 ): Promise<DeletedUserInfo | undefined> {
   if ((await readUser(uid)) === undefined) {
     await commitBatch([statement("DELETE FROM auth_users WHERE id=?", uid)], {

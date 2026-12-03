@@ -107,10 +107,7 @@ describe("AdminController", () => {
       expect(purgeUserFromDailyLeaderboardsMock).toHaveBeenCalledWith(
         victimUid,
       );
-      expect(purgeUserFromXpLeaderboardsMock).toHaveBeenCalledWith(
-        victimUid,
-        (await configuration).leaderboards.weeklyXp,
-      );
+      expect(purgeUserFromXpLeaderboardsMock).toHaveBeenCalledWith(victimUid);
     });
     it("should unban user", async () => {
       const victimUid = newId();
@@ -503,10 +500,7 @@ describe("AdminController", () => {
         data: null,
       });
 
-      expect(deleteUserAccountMock).toHaveBeenCalledWith(
-        victimUid,
-        expect.anything(),
-      );
+      expect(deleteUserAccountMock).toHaveBeenCalledWith(victimUid);
       expect(logsAddImportantLog).toHaveBeenCalledWith(
         "user_deleted_by_admin",
         { actorUid: uid },

@@ -83,7 +83,6 @@ export async function applyProgression(
     completedEvent.mode,
     completedEvent.mode2,
     dailyLeaderboardsConfig,
-    -1,
   );
 
   let dailyLeaderboardEntered = false;
