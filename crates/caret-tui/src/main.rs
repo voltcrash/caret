@@ -363,11 +363,9 @@ fn run() -> Result<()> {
                             }
                         }
                     }
-                    KeyCode::F(8) if screen == Screen::Test => {
-                        host.command(Command::Bailout { now, date: date() })?;
-                    }
+                    KeyCode::F(8) if screen == Screen::Test => host.bail_out(now, date())?,
                     KeyCode::Enter if control && screen == Screen::Test => {
-                        host.command(Command::Bailout { now, date: date() })?;
+                        host.bail_out(now, date())?;
                     }
                     _ if screen == Screen::Test && !host.state().ended => {
                         let (columns, rows) = crossterm::terminal::size()?;

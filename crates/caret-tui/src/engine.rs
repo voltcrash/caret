@@ -136,6 +136,13 @@ impl EngineHost {
         self.session = Some(session);
         Ok(true)
     }
+    /// Bails out of a running test; outside one it does nothing.
+    pub fn bail_out(&mut self, now: f64, date: f64) -> Result<()> {
+        if !self.state().active {
+            return Ok(());
+        }
+        self.command(Command::Bailout { now, date })
+    }
     pub fn command(&mut self, command: Command) -> Result<()> {
         let update = self
             .session

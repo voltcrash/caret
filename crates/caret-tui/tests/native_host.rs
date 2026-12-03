@@ -71,3 +71,32 @@ fn blocked_restart_keeps_the_running_test() {
     assert_eq!(host.words, original);
     assert_eq!(host.state().word_index, 1);
 }
+
+#[test]
+fn bailout_outside_a_running_test_is_ignored() {
+    let mut host = EngineHost::new(
+        Config {
+            mode: Mode::Words,
+            words: 2,
+            ..Default::default()
+        },
+        Language {
+            name: "english".into(),
+            words: ["a", "b", "c", "d"].into_iter().map(Text::from).collect(),
+            ..Default::default()
+        },
+        None,
+        42,
+    )
+    .unwrap();
+    host.bail_out(0.0, 10_000.0).unwrap();
+    let words = host.words.clone();
+    for (index, word) in words.iter().enumerate() {
+        let at = 100.0 * (index + 1) as f64;
+        host.insert(&word.display_lossy(), at, 10_000.0 + at)
+            .unwrap();
+    }
+    assert!(host.state().ended);
+    host.bail_out(1000.0, 11_000.0).unwrap();
+    assert!(!host.log().unwrap().context.bailed_out);
+}
