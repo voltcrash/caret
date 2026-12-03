@@ -25,12 +25,12 @@ official Playwright image matching the installed client version.
 
 | Job | Runs | Checks |
 | --- | --- | --- |
-| `quality` | Every change | Whole-repo format check; Knip unless docs/assets-only; asset validation when `frontend/static`, runtime packages or asset validator inputs change |
+| `quality` | Every change | Whole-repo format check; generated operation files and Knip unless docs/assets-only; asset validation when `frontend/static`, runtime packages or asset validator inputs change |
 | `ci-be` | Backend, its tests, runtime packages, lint config | Lint, unit and PostgreSQL tests |
 | `ci-fe` | Frontend, any frontend tests, backend, runtime packages, lint config | Lint, circular imports |
 | `ci-fe-test` (2 shards) | Frontend, unit or Start tests, backend, runtime packages | Vitest |
 | `start-build` | SSR or browser suite selected | Build and dry-run production Worker; eager JS budget; share artifact |
-| `start-ssr` | Frontend, Start tests, backend, runtime packages | Route checks, runtime-test build, SSR/workerd suites |
+| `start-ssr` | Frontend, Start tests, backend, runtime packages | SSR/workerd suites against the shared and runtime-test Workers |
 | `start-browser` (6 shards) | Same, plus `e2e`/`start-e2e` | Playwright suites using shared Worker |
 | `start-updates` | Same, plus `update-e2e` | Service-worker update and rollback suites |
 | `start-delivery` | Frontend, backend, runtime packages | Staging and production builds + dry-runs |
@@ -39,16 +39,21 @@ official Playwright image matching the installed client version.
 
 Root dependency, toolchain and CI files (lockfile, `patches/`, `.node-version`,
 `packages/typescript-config`, `.github/actions`, the CI and release workflows) run
-everything. Markdown, `docs/` and repository metadata run only `quality`.
+everything. Markdown, `docs/` and repository metadata run only `quality`,
+except the JSON fixtures listed below.
 "Runtime packages" are the workspace packages bundled into the app:
-`challenges`, `contracts`, `funbox`, `schemas`, `typing-core` and `util`
-(excluding their tests and fixtures, which run only `ci-pkg`).
+`challenges`, `contracts`, `funbox`, `schemas`, `typing-engine`,
+`typing-fixtures`, `util` and `web-shared`, plus the engine crates (excluding
+their tests and fixtures, which run only `ci-pkg`).
 
 Cross-suite inputs also select their consumers: backend test data and PostgreSQL
-helpers run the frontend unit and SSR suites, browser fixtures run the update
-suite, top-level `frontend/static` files run the Start suites, layouts run
-frontend and package tests, and typing-core fixtures run backend and frontend
-tests. [`ci-routing.spec.js`](../packages/release/__tests__/ci-routing.spec.js)
+helpers run the frontend unit and SSR suites, and the PostgreSQL fixture also
+runs the browser, update and typing smoke suites; browser fixtures run the
+update suite, top-level `frontend/static` files run the Start suites, layouts run
+frontend and package tests, engine reference fixtures run backend and frontend
+tests, webfonts and their inventories run the font subset spec, and
+`docs/rust-engine` budgets and the reference manifest run engine and package
+checks. [`ci-routing.spec.js`](../packages/release/__tests__/ci-routing.spec.js)
 covers these rules.
 
 ## Eager JS budget

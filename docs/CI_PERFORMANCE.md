@@ -1,6 +1,6 @@
 # CI performance
 
-Caret CI keeps all existing suites. Backend inventory checks run separately so a frontend edit no longer runs the backend suite. SSR uses three isolated runners; browser tests keep whole spec files together and balance their recorded duration across six runners. Native and browser engine checks run concurrently.
+Caret CI keeps all existing suites. SSR uses three isolated runners; browser tests keep whole spec files together and balance their recorded duration across six runners. Native and browser engine checks run concurrently.
 
 ## Browser measurements
 
