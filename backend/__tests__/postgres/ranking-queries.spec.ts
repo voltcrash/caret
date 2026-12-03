@@ -2,7 +2,11 @@ import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { createTestRuntime, seedUser } from "./helpers";
 import { withRuntime } from "../../src/runtime/env";
 import { statement } from "../../src/db/client";
-import { rankingPage, rankingUser } from "../../src/db/ranking";
+import {
+  rankingPage,
+  rankingUserStatement,
+  type RankingRow,
+} from "../../src/db/ranking";
 
 describe("individual leaderboard ranks", () => {
   let test: Awaited<ReturnType<typeof createTestRuntime>>;
@@ -90,17 +94,20 @@ describe("individual leaderboard ranks", () => {
       await withRuntime(test.env, async () => {
         const selectedBoard = table === "daily_entries" ? board : undefined;
         const { rows } = await rankingPage(table, period, 0, 10, selectedBoard);
+        const rankingUser = async (uid: string): Promise<RankingRow | null> =>
+          await rankingUserStatement(
+            table,
+            period,
+            uid,
+            selectedBoard,
+          ).first<RankingRow>();
         for (const uid of ["a", "b", "c", "d", "expired", "missing"]) {
-          expect(await rankingUser(table, period, uid, selectedBoard)).toEqual(
+          expect(await rankingUser(uid)).toEqual(
             rows.find((row) => row.uid === uid) ?? null,
           );
         }
-        expect(
-          await rankingUser(table, period, "a", selectedBoard),
-        ).toMatchObject({ rank: 2, score: 100 });
-        expect(
-          await rankingUser(table, period, "c", selectedBoard),
-        ).toMatchObject({ rank: 3, score: 80 });
+        expect(await rankingUser("a")).toMatchObject({ rank: 2, score: 100 });
+        expect(await rankingUser("c")).toMatchObject({ rank: 3, score: 80 });
       });
     });
   }

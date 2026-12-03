@@ -11,7 +11,6 @@ type Statuses = {
   MISSING_KEY_DATA: Status;
   BOT_DETECTED: Status;
   DUPLICATE_RESULT: Status;
-  GIT_GUD: Status;
 };
 
 const statuses: Statuses = {
@@ -42,10 +41,6 @@ const statuses: Statuses = {
   DUPLICATE_RESULT: {
     code: 466,
     message: "Duplicate result",
-  },
-  GIT_GUD: {
-    code: 469,
-    message: "Git gud scrub",
   },
 };
 
