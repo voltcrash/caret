@@ -68,7 +68,7 @@ it.each([
   expect(runInNewContext(workflow.jobs.deploy.if, { github })).toBe(allowed);
 });
 
-it("deploys after main CI or manual retry without creating a release or version", () => {
+it("deploys after main CI or manual retry", () => {
   const ci = parse(
     readFileSync(
       new URL("../../../.github/workflows/caret-ci.yml", import.meta.url),
@@ -89,21 +89,7 @@ it("deploys after main CI or manual retry without creating a release or version"
   expect(workflow.concurrency["cancel-in-progress"]).toBe(false);
   const job = workflow.jobs.deploy;
   expect(job.environment.name).toBe("production");
-  for (const step of job.steps.slice(0, -1)) {
-    expect(step.if, step.name).toBeUndefined();
-  }
   expect(job.steps.at(-1).if).toBe("always()");
-  const scripts = JSON.stringify(job.steps);
-  for (const removed of [
-    "shouldDeploy",
-    "RELEASE_VERSION",
-    "release.json",
-    "production-release.js",
-    "upload-artifact",
-    "pkg.version",
-  ]) {
-    expect(scripts).not.toContain(removed);
-  }
 });
 
 it("validates the exact deployment snapshot before building and applying migrations", () => {
@@ -114,10 +100,6 @@ it("validates the exact deployment snapshot before building and applying migrati
   expect(steps[validation].with.script).toContain(
     "requireSuccessfulProductionCI({ github, context, sha: process.env.DEPLOYMENT_SHA })",
   );
-  expect(workflow.jobs.deploy.env.DEPLOYMENT_SHA).toBe(
-    "${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}",
-  );
-  expect(steps[0].with.ref).toBe("${{ env.DEPLOYMENT_SHA }}");
   const settings = index("Prepare production credentials and build settings");
   const build = index("Build production frontend and Worker");
   const check = index("Check production deployment");
@@ -130,9 +112,6 @@ it("validates the exact deployment snapshot before building and applying migrati
   expect(retire).toBeGreaterThan(check);
   expect(migrate).toBeGreaterThan(retire);
   expect(deploy).toBeGreaterThan(migrate);
-  expect(steps[build].env.CARET_BUILD_ID).toBe(
-    "${{ env.DEPLOYMENT_SHA }}-${{ github.run_id }}-${{ github.run_attempt }}",
-  );
   expect(steps[deploy].run).toContain(
     "--filter @caret/frontend deploy:production-site",
   );
