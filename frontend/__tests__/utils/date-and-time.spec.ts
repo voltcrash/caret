@@ -23,10 +23,8 @@ describe("date-and-time", () => {
     });
 
     it("fallback to sunday for missing language", () => {
-      //GIVEN
       languageMock.mockReturnValue(null as any);
 
-      //WHEN / THEN
       expect(DateAndTime.getFirstDayOfTheWeek()).toEqual(0);
     });
 
@@ -42,13 +40,11 @@ describe("date-and-time", () => {
         expect(DateAndTime.getFirstDayOfTheWeek()).toBe(0);
       });
       it.for(testCases)(`$locale`, ({ locale, firstDayOfWeek }) => {
-        //GIVEN
         languageMock.mockReturnValue(locale);
         localeMock.mockImplementation(function (this: any) {
           return { weekInfo: { firstDay: firstDayOfWeek } };
         });
 
-        //WHEN/THEN
         expect(DateAndTime.getFirstDayOfTheWeek()).toEqual(firstDayOfWeek);
       });
     });
@@ -60,7 +56,6 @@ describe("date-and-time", () => {
           return { getWeekInfo: () => ({ firstDay: 1 }) };
         });
 
-        //WHEN/THEN
         expect(DateAndTime.getFirstDayOfTheWeek()).toEqual(1);
       });
       it("with getWeekInfo on sunday", () => {
@@ -69,7 +64,6 @@ describe("date-and-time", () => {
           return { getWeekInfo: () => ({ firstDay: 7 }) };
         });
 
-        //WHEN/THEN
         expect(DateAndTime.getFirstDayOfTheWeek()).toEqual(0);
       });
     });
@@ -84,10 +78,8 @@ describe("date-and-time", () => {
       it.for(testCases)(
         `$locale`,
         ({ locale, firstDayOfWeek, firefoxFirstDayOfWeek }) => {
-          //GIVEN
           languageMock.mockReturnValue(locale);
 
-          //WHEN/THEN
           expect(DateAndTime.getFirstDayOfTheWeek()).toEqual(
             firefoxFirstDayOfWeek ?? firstDayOfWeek,
           );

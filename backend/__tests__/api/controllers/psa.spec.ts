@@ -14,7 +14,6 @@ describe("Psa Controller", () => {
     });
 
     it("get psas without authorization", async () => {
-      //GIVEN
       const psaOne: PsaDal.DBPSA = {
         _id: newId(),
         message: "test2",
@@ -31,10 +30,8 @@ describe("Psa Controller", () => {
       };
       getPsaMock.mockResolvedValue([psaOne, psaTwo]);
 
-      //WHEN
       const { body } = await mockApp.get("/psas").expect(200);
 
-      //THEN
       expect(body).toEqual({
         message: "PSAs retrieved",
         data: [

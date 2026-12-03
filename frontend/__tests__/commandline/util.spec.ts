@@ -48,16 +48,13 @@ describe("CommandlineUtils", () => {
     });
     describe("type subgroup", () => {
       it("detects options for boolean schema", () => {
-        //GIVEN
         const schema = z.boolean();
 
-        //WHEN
         const cmd = buildCommand({
           cmdMeta: { subgroup: { options: "fromSchema" } },
           schema,
         });
 
-        //THEN
         expect(cmd.subgroup?.list.map((it) => it.id)).toEqual([
           "setFalse",
           "setTrue",
@@ -65,16 +62,13 @@ describe("CommandlineUtils", () => {
       });
 
       it("detects options for enum schema", () => {
-        //GIVEN
         const schema = z.enum(["one", "two", "three"]);
 
-        //WHEN
         const cmd = buildCommand({
           cmdMeta: { subgroup: { options: "fromSchema" } },
           schema,
         });
 
-        //THEN
         expect(cmd.subgroup?.list.map((it) => it.id)).toEqual([
           "setOne",
           "setTwo",
@@ -83,16 +77,13 @@ describe("CommandlineUtils", () => {
       });
 
       it("detects options for union schema of enum + literral", () => {
-        //GIVEN
         const schema = z.literal("default").or(z.enum(["one", "two", "three"]));
 
-        //WHEN
         const cmd = buildCommand({
           cmdMeta: { subgroup: { options: "fromSchema" } },
           schema,
         });
 
-        //THEN
         expect(cmd.subgroup?.list.map((it) => it.id)).toEqual([
           "setDefault",
           "setOne",
@@ -102,16 +93,13 @@ describe("CommandlineUtils", () => {
       });
 
       it("uses preset options over schema values", () => {
-        //GIVEN
         const schema = z.enum(["one", "two", "three"]);
 
-        //WHEN
         const cmd = buildCommand({
           cmdMeta: { subgroup: { options: ["one", "two"] } },
           schema,
         });
 
-        //THEN
         expect(cmd.subgroup?.list.map((it) => it.id)).toEqual([
           "setOne",
           "setTwo",
@@ -119,16 +107,13 @@ describe("CommandlineUtils", () => {
       });
 
       it("uses preset option  for number schema", () => {
-        //GIVEN
         const schema = z.number().int();
 
-        //WHEN
         const cmd = buildCommand({
           cmdMeta: { subgroup: { options: [0.25, 0.75] } },
           schema,
         });
 
-        //THEN
         expect(cmd.subgroup?.list.map((it) => it.id)).toEqual([
           "set0.25",
           "set0.75",
@@ -136,12 +121,10 @@ describe("CommandlineUtils", () => {
       });
 
       it("sets available", () => {
-        //GIVEN
         const schema = z.boolean();
         const isAvailable = (val: unknown): (() => true) | undefined =>
           Boolean(val) ? () => true : undefined;
 
-        //WHEN
         const cmd = buildCommand({
           cmdMeta: {
             subgroup: {
@@ -152,7 +135,6 @@ describe("CommandlineUtils", () => {
           schema,
         });
 
-        //THEN
         expect(cmd.subgroup?.list[0]?.available).toBeUndefined();
         expect(cmd.subgroup?.list[1]?.available?.()).toBe(true);
       });
@@ -160,11 +142,9 @@ describe("CommandlineUtils", () => {
 
     describe("type subgroupWithInput", () => {
       it("uses commandValues for number schema", () => {
-        //GIVEN
         const afterExec = (): string => "test";
         const schema = z.number().int();
 
-        //WHEN
         const cmd = buildCommand({
           key: "test" as any,
           cmdMeta: {
@@ -188,7 +168,6 @@ describe("CommandlineUtils", () => {
 
         const inputCmd = cmd.subgroup?.list[cmd.subgroup?.list.length - 1];
 
-        //THEN
         expect(cmd.subgroup?.list.map((it) => it.id)).toEqual([
           "setTest0.25",
           "setTest0.75",
@@ -227,10 +206,8 @@ describe("CommandlineUtils", () => {
       expect(afterExec).toHaveBeenCalledOnce();
     });
     it("has basic properties", () => {
-      //GIVEN
       const afterExec = (): string => "test";
       const schema = z.string();
-      //WHEN
       const cmd = buildCommand({
         key: "test" as any,
         cmdMeta: {
@@ -248,7 +225,6 @@ describe("CommandlineUtils", () => {
         schema,
       });
 
-      //THEN
       expect(cmd).toEqual(
         expect.objectContaining({
           id: "setTestCustom",
@@ -261,22 +237,15 @@ describe("CommandlineUtils", () => {
     });
 
     it("uses displayString from config for display ", () => {
-      //GIVEN
-
-      //WHEN
       const cmd = buildCommand({
         cmdMeta: { input: {} },
         configMeta: { displayString: "My Setting" },
       });
 
-      //THEN
       expect(cmd.display).toEqual("My Setting...");
     });
 
     it("uses input title from config metadata if provided", () => {
-      //GIVEN
-
-      //WHEN
       const cmd = buildCommand({
         cmdMeta: {
           input: {},
@@ -287,14 +256,10 @@ describe("CommandlineUtils", () => {
         },
       });
 
-      //THEN
       expect(cmd.display).toEqual("Input setting...");
     });
 
     it("display is custom... if part of subgroup (without display override)", () => {
-      //GIVEN
-
-      //WHEN
       const cmd = buildCommand({
         cmdMeta: {
           input: {},
@@ -305,14 +270,10 @@ describe("CommandlineUtils", () => {
         configMeta: { displayString: "My Setting" },
       });
 
-      //THEN
       expect(cmd.subgroup?.list[0]?.display).toEqual("custom...");
     });
 
     it("display is is using display override if part of subgroup", () => {
-      //GIVEN
-
-      //WHEN
       const cmd = buildCommand({
         cmdMeta: {
           input: {},
@@ -326,22 +287,18 @@ describe("CommandlineUtils", () => {
         },
       });
 
-      //THEN
       expect(cmd.subgroup?.list[0]?.display).toEqual("Input setting...");
     });
 
     it("uses inputValueConvert", () => {
-      //GIVEN
       const schema = z.number().int();
 
-      //WHEN
       const cmd = buildCommand({
         key: "test" as any,
         cmdMeta: { input: { inputValueConvert: Number } },
         schema,
       });
 
-      //THEN
       expect(cmd).toEqual(
         expect.objectContaining({
           inputValueConvert: Number,
@@ -350,10 +307,8 @@ describe("CommandlineUtils", () => {
     });
 
     it("uses validation from schema", () => {
-      //GIVEN
       const schema = z.enum(["on", "off"]);
 
-      //WHEN
       const cmd = buildCommand({
         key: "test" as any,
         cmdMeta: { input: { validation: { schema: true } } },
@@ -368,10 +323,8 @@ describe("CommandlineUtils", () => {
     });
 
     it("does not use validation if empty", () => {
-      //GIVEN
       const schema = z.enum(["on", "off"]);
 
-      //WHEN
       const cmd = buildCommand({
         key: "test" as any,
         cmdMeta: { input: { validation: {} } },
@@ -382,10 +335,8 @@ describe("CommandlineUtils", () => {
     });
 
     it("uses validation by default", () => {
-      //GIVEN
       const schema = z.enum(["on", "off"]);
 
-      //WHEN
       const cmd = buildCommand({
         key: "test" as any,
         cmdMeta: { input: {} },
@@ -400,12 +351,10 @@ describe("CommandlineUtils", () => {
     });
 
     it("uses validation with isValid", () => {
-      //GIVEN
       const schema = z.enum(["on", "off"]);
       const isValid = async (_val: any): Promise<boolean | string> =>
         Promise.resolve("error");
 
-      //WHEN
       const cmd = buildCommand({
         key: "test" as any,
         cmdMeta: { input: { validation: { isValid: isValid } } },
@@ -420,10 +369,8 @@ describe("CommandlineUtils", () => {
     });
 
     it("uses secondKey", () => {
-      //GIVEN
       const schema = z.enum(["on", "off"]);
 
-      //WHEN
       const cmd = buildCommand({
         key: "test" as any,
         cmdMeta: {

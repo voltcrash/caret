@@ -60,19 +60,15 @@ describe("result controller test", () => {
     });
 
     it("should get results", async () => {
-      //GIVEN
       const resultOne = givenDbResult(uid);
       const resultTwo = givenDbResult(uid);
       resultMock.mockResolvedValue([resultOne, resultTwo]);
 
-      //WHEN
       const { body } = await mockApp
         .get("/results")
         .set("Authorization", `Bearer ${uid}`)
         .send()
         .expect(200);
-
-      //THEN
 
       expect(body.message).toEqual("Results retrieved");
       expect(body.data).toEqual([
@@ -82,14 +78,12 @@ describe("result controller test", () => {
     });
 
     it("should get latest 1000 results for regular user", async () => {
-      //WHEN
       await mockApp
         .get("/results")
         .set("Authorization", `Bearer ${uid}`)
         .send()
         .expect(200);
 
-      //THEN
       expect(resultMock).toHaveBeenCalledWith(uid, {
         limit: 1000,
         offset: 0,
@@ -97,17 +91,13 @@ describe("result controller test", () => {
       });
     });
     it("should get results filter by onOrAfterTimestamp", async () => {
-      //GIVEN
       const now = Date.now();
-      //WHEN
       await mockApp
         .get("/results")
         .query({ onOrAfterTimestamp: now })
         .set("Authorization", `Bearer ${uid}`)
         .send()
         .expect(200);
-
-      //THEN
 
       expect(resultMock).toHaveBeenCalledWith(uid, {
         limit: 1000,
@@ -116,7 +106,6 @@ describe("result controller test", () => {
       });
     });
     it("should get with limit and offset", async () => {
-      //WHEN
       await mockApp
         .get("/results")
         .query({ limit: 250, offset: 500 })
@@ -124,7 +113,6 @@ describe("result controller test", () => {
         .send()
         .expect(200);
 
-      //THEN
       expect(resultMock).toHaveBeenCalledWith(uid, {
         limit: 250,
         offset: 500,
@@ -132,7 +120,6 @@ describe("result controller test", () => {
       });
     });
     it("should fail exceeding max limit for regular user", async () => {
-      //WHEN
       const { body } = await mockApp
         .get("/results")
         .query({ limit: 100, offset: 1000 })
@@ -140,7 +127,6 @@ describe("result controller test", () => {
         .send()
         .expect(422);
 
-      //THEN
       expect(body.message).toEqual(
         `Max results limit of ${
           (await configuration).results.limits.regularUser
@@ -148,18 +134,14 @@ describe("result controller test", () => {
       );
     });
     it("should get with higher max limit for premium user", async () => {
-      //GIVEN
       vi.spyOn(UserDal, "checkIfUserIsPremium").mockResolvedValue(true);
 
-      //WHEN
       await mockApp
         .get("/results")
         .query({ limit: 800, offset: 600 })
         .set("Authorization", `Bearer ${uid}`)
         .send()
         .expect(200);
-
-      //THEN
 
       expect(resultMock).toHaveBeenCalledWith(uid, {
         limit: 800,
@@ -168,15 +150,12 @@ describe("result controller test", () => {
       });
     });
     it("should get results if offset/limit is partly outside the max limit", async () => {
-      //WHEN
       await mockApp
         .get("/results")
         .query({ limit: 20, offset: 990 })
         .set("Authorization", `Bearer ${uid}`)
         .send()
         .expect(200);
-
-      //THEN
 
       expect(resultMock).toHaveBeenCalledWith(uid, {
         limit: 10, //limit is reduced to stay within max limit
@@ -185,10 +164,8 @@ describe("result controller test", () => {
       });
     });
     it("should fail exceeding 1k limit", async () => {
-      //GIVEN
       vi.spyOn(UserDal, "checkIfUserIsPremium").mockResolvedValue(false);
 
-      //WHEN
       const { body } = await mockApp
         .get("/results")
         .query({ limit: 2000 })
@@ -196,24 +173,20 @@ describe("result controller test", () => {
         .send()
         .expect(422);
 
-      //THEN
       expect(body).toEqual({
         message: "Invalid query schema",
         validationErrors: ['"limit" Number must be less than or equal to 1000'],
       });
     });
     it("should fail exceeding maxlimit for premium user", async () => {
-      //GIVEN
       vi.spyOn(UserDal, "checkIfUserIsPremium").mockResolvedValue(true);
 
-      //WHEN
       const { body } = await mockApp
         .get("/results")
         .query({ limit: 1000, offset: 25000 })
         .set("Authorization", `Bearer ${uid}`)
         .send()
         .expect(422);
-      //THEN
       expect(body.message).toEqual(
         `Max results limit of ${
           (await configuration).results.limits.premiumUser
@@ -221,11 +194,9 @@ describe("result controller test", () => {
       );
     });
     it("should get results within regular limits for premium users even if premium is globally disabled", async () => {
-      //GIVEN
       vi.spyOn(UserDal, "checkIfUserIsPremium").mockResolvedValue(true);
       await enablePremiumFeatures(false);
 
-      //WHEN
       await mockApp
         .get("/results")
         .query({ limit: 100, offset: 900 })
@@ -233,7 +204,6 @@ describe("result controller test", () => {
         .send()
         .expect(200);
 
-      //THEN
       expect(resultMock).toHaveBeenCalledWith(uid, {
         limit: 100,
         offset: 900,
@@ -241,11 +211,9 @@ describe("result controller test", () => {
       });
     });
     it("should fail exceeding max limit for premium user if premium is globally disabled", async () => {
-      //GIVEN
       vi.spyOn(UserDal, "checkIfUserIsPremium").mockResolvedValue(true);
       await enablePremiumFeatures(false);
 
-      //WHEN
       const { body } = await mockApp
         .get("/results")
         .query({ limit: 200, offset: 900 })
@@ -253,22 +221,18 @@ describe("result controller test", () => {
         .send()
         .expect(503);
 
-      //THEN
       expect(body.message).toEqual("Premium feature disabled.");
     });
     it("should get results with regular limit as default for premium users if premium is globally disabled", async () => {
-      //GIVEN
       vi.spyOn(UserDal, "checkIfUserIsPremium").mockResolvedValue(true);
       await enablePremiumFeatures(false);
 
-      //WHEN
       await mockApp
         .get("/results")
         .set("Authorization", `Bearer ${uid}`)
         .send()
         .expect(200);
 
-      //THEN
       expect(resultMock).toHaveBeenCalledWith(uid, {
         limit: 1000, //the default limit for regular users
         offset: 0,
@@ -276,7 +240,6 @@ describe("result controller test", () => {
       });
     });
     it("should fail with unknown query parameters", async () => {
-      //WHEN
       const { body } = await mockApp
         .get("/results")
         .query({ extra: "value" })
@@ -284,7 +247,6 @@ describe("result controller test", () => {
         .send()
         .expect(422);
 
-      //THEN
       expect(body).toEqual({
         message: "Invalid query schema",
         validationErrors: ["Unrecognized key(s) in object: 'extra'"],
@@ -304,18 +266,15 @@ describe("result controller test", () => {
     });
 
     it("should get result", async () => {
-      //GIVEN
       const result = givenDbResult(uid);
       getResultMock.mockResolvedValue(result);
 
-      //WHEN
       const { body } = await mockApp
         .get(`/results/id/${result._id}`)
         .set("Authorization", `Bearer ${uid}`)
         .send()
         .expect(200);
 
-      //THEN
       expect(body.message).toEqual("Result retrieved");
       expect(body.data).toEqual({ ...result, _id: result._id });
     });
@@ -328,18 +287,15 @@ describe("result controller test", () => {
     });
 
     it("should get last result", async () => {
-      //GIVEN
       const result = givenDbResult(uid);
       getLastResultMock.mockResolvedValue(result);
 
-      //WHEN
       const { body } = await mockApp
         .get("/results/last")
         .set("Authorization", `Bearer ${uid}`)
         .send()
         .expect(200);
 
-      //THEN
       expect(body.message).toEqual("Result retrieved");
       expect(body.data).toEqual({ ...result, _id: result._id });
     });
@@ -360,7 +316,6 @@ describe("result controller test", () => {
     });
 
     it("should update tags", async () => {
-      //GIVEN
       const result = givenDbResult(uid);
       const resultIdString = result._id;
       const tagIds = [newId(), newId()];
@@ -369,14 +324,12 @@ describe("result controller test", () => {
       getUserPartialMock.mockResolvedValue(partialUser as any);
       checkIfTagPbMock.mockResolvedValue([]);
 
-      //WHEN
       const { body } = await mockApp
         .patch("/results/tags")
         .set("Authorization", `Bearer ${uid}`)
         .send({ resultId: resultIdString, tagIds })
         .expect(200);
 
-      //THEN
       expect(body.message).toEqual("Result tags updated");
       expect(body.data).toEqual({
         tagPbs: [],
@@ -390,7 +343,6 @@ describe("result controller test", () => {
       expect(checkIfTagPbMock).toHaveBeenCalledWith(uid, partialUser, result);
     });
     it("should apply defaults on missing data", async () => {
-      //GIVEN
       const result = givenDbResult(uid);
       const partialResult = omit(result, [
         "difficulty",
@@ -408,14 +360,12 @@ describe("result controller test", () => {
       getUserPartialMock.mockResolvedValue(partialUser as any);
       checkIfTagPbMock.mockResolvedValue([]);
 
-      //WHEN
       const { body } = await mockApp
         .patch("/results/tags")
         .set("Authorization", `Bearer ${uid}`)
         .send({ resultId: resultIdString, tagIds })
         .expect(200);
 
-      //THEN
       expect(body.message).toEqual("Result tags updated");
       expect(body.data).toEqual({
         tagPbs: [],
@@ -438,32 +388,24 @@ describe("result controller test", () => {
       });
     });
     it("should fail with missing mandatory properties", async () => {
-      //GIVEN
-
-      //WHEN
       const { body } = await mockApp
         .patch("/results/tags")
         .set("Authorization", `Bearer ${uid}`)
         .send({})
         .expect(422);
 
-      //THEN
       expect(body).toEqual({
         message: "Invalid request data schema",
         validationErrors: ['"tagIds" Required', '"resultId" Required'],
       });
     });
     it("should fail with unknown properties", async () => {
-      //GIVEN
-
-      //WHEN
       const { body } = await mockApp
         .patch("/results/tags")
         .set("Authorization", `Bearer ${uid}`)
         .send({ extra: "value" })
         .expect(422);
 
-      //THEN
       expect(body).toEqual({
         message: "Invalid request data schema",
         validationErrors: [
@@ -558,12 +500,9 @@ describe("result controller test", () => {
     });
 
     it("should add result", async () => {
-      //GIVEN
-
       const completedEvent = buildCompletedEvent({
         funbox: ["58008", "read_ahead_hard"],
       });
-      //WHEN
       const { body } = await mockApp
         .post("/results")
         .set("Authorization", `Bearer ${uid}`)
@@ -643,17 +582,14 @@ describe("result controller test", () => {
       );
     });
     it("should fail if result saving is disabled", async () => {
-      //GIVEN
       await enableResultsSaving(false);
 
-      //WHEN
       const { body } = await mockApp
         .post("/results")
         .set("Authorization", `Bearer ${uid}`)
         .send({})
         .expect(503);
 
-      //THEN
       expect(body.message).toEqual("Results are not being saved at this time.");
     });
     it("fails closed when result history cannot be read", async () => {
@@ -752,25 +688,18 @@ describe("result controller test", () => {
       }
     });
     it("should fail without mandatory properties", async () => {
-      //GIVEN
-
-      //WHEN
       const { body } = await mockApp
         .post("/results")
         .set("Authorization", `Bearer ${uid}`)
         .send({})
         .expect(422);
 
-      //THEN
       expect(body).toEqual({
         message: "Invalid request data schema",
         validationErrors: ['"result" Required'],
       });
     });
     it("should fail with unknown properties", async () => {
-      //GIVEN
-
-      //WHEN
       const { body } = await mockApp
         .post("/results")
         .set("Authorization", `Bearer ${uid}`)
@@ -782,7 +711,6 @@ describe("result controller test", () => {
         })
         .expect(422);
 
-      //THEN
       expect(body).toEqual({
         message: "Invalid request data schema",
         validationErrors: [
@@ -793,9 +721,6 @@ describe("result controller test", () => {
     });
 
     it("should fail wit duplicate funboxes", async () => {
-      //GIVEN
-
-      //WHEN
       const { body } = await mockApp
         .post("/results")
         .set("Authorization", `Bearer ${uid}`)
@@ -806,12 +731,10 @@ describe("result controller test", () => {
         })
         .expect(400);
 
-      //THEN
       expect(body.message).toEqual("Duplicate funboxes");
     });
 
     it("should fail with invalid properties", async () => {
-      //WHEN
       const { body } = await mockApp
         .post("/results")
         .set("Authorization", `Bearer ${uid}`)
@@ -826,7 +749,6 @@ describe("result controller test", () => {
         })
         .expect(422);
 
-      //THEN
       expect(body).toEqual({
         message: "Invalid request data schema",
         validationErrors: [
@@ -840,51 +762,43 @@ describe("result controller test", () => {
       expect(resultAddMock).not.toHaveBeenCalled();
     });
     it("should fail if user needs to change name", async () => {
-      //GIVEN
       userGetMock.mockResolvedValue({
         name: "bob",
         needsToChangeName: true,
       } as any);
 
-      //WHEN
       const { body } = await mockApp
         .post("/results")
         .set("Authorization", `Bearer ${uid}`)
         .send({ result: buildCompletedEvent() })
         .expect(403);
 
-      //THEN
       expect(body.message).toEqual(
         "Please change your name before submitting a result",
       );
       expect(resultAddMock).not.toHaveBeenCalled();
     });
     it("should fail if test is too short", async () => {
-      //WHEN
       const { body } = await mockApp
         .post("/results")
         .set("Authorization", `Bearer ${uid}`)
         .send({ result: buildCompletedEvent({ mode2: "10" }) })
         .expect(460);
 
-      //THEN
       expect(body.message).toEqual("Test too short");
       expect(resultAddMock).not.toHaveBeenCalled();
     });
     it("should fail with too low accuracy", async () => {
-      //WHEN
       const { body } = await mockApp
         .post("/results")
         .set("Authorization", `Bearer ${uid}`)
         .send({ result: buildCompletedEvent({ acc: 74 }) })
         .expect(400);
 
-      //THEN
       expect(body.message).toEqual("Accuracy too low");
       expect(resultAddMock).not.toHaveBeenCalled();
     });
     it("should fail with impossible funbox combination", async () => {
-      //WHEN
       const { body } = await mockApp
         .post("/results")
         .set("Authorization", `Bearer ${uid}`)
@@ -893,12 +807,10 @@ describe("result controller test", () => {
         })
         .expect(400);
 
-      //THEN
       expect(body.message).toEqual("Impossible funbox combination");
       expect(resultAddMock).not.toHaveBeenCalled();
     });
     it("should fail with offline results older than 30 days", async () => {
-      //WHEN
       const { body } = await mockApp
         .post("/results")
         .set("Authorization", `Bearer ${uid}`)
@@ -910,24 +822,20 @@ describe("result controller test", () => {
         })
         .expect(400);
 
-      //THEN
       expect(body.message).toEqual(
         "Offline results must be within the last 30 days",
       );
       expect(resultAddMock).not.toHaveBeenCalled();
     });
     it("should fail with incorrect result hash", async () => {
-      //GIVEN
       await setResultsConfig({ objectHashCheckEnabled: true });
 
-      //WHEN
       const { body } = await mockApp
         .post("/results")
         .set("Authorization", `Bearer ${uid}`)
         .send({ result: buildCompletedEvent({ hash: "wrong" }) })
         .expect(461);
 
-      //THEN
       expect(body.message).toEqual("Incorrect result hash");
       expect(addLogMock).toHaveBeenCalledWith(
         "incorrect_result_hash",
@@ -942,29 +850,24 @@ describe("result controller test", () => {
       expect(resultAddMock).not.toHaveBeenCalled();
     });
     it("should accept a valid result hash", async () => {
-      //GIVEN
       await setResultsConfig({ objectHashCheckEnabled: true });
       const { hash: _hash, ...result } = buildCompletedEvent();
 
-      //WHEN
       await mockApp
         .post("/results")
         .set("Authorization", `Bearer ${uid}`)
         .send({ result: { ...result, hash: objectHash(result) } })
         .expect(200);
 
-      //THEN
       expect(resultAddMock).toHaveBeenCalled();
     });
     it("should not re-query hashes the duplicate acknowledgement checked", async () => {
-      //GIVEN
       await setResultsConfig({ objectHashCheckEnabled: true });
       const getBySubmissionHashMock = vi
         .spyOn(ResultDal, "getBySubmissionHash")
         .mockResolvedValue(undefined);
       const { hash: _hash, ...result } = buildCompletedEvent();
 
-      //WHEN
       await mockApp
         .post("/results")
         .set("Authorization", `Bearer ${uid}`)
@@ -974,24 +877,20 @@ describe("result controller test", () => {
         })
         .expect(200);
 
-      //THEN
       expect(getBySubmissionHashMock).toHaveBeenCalledOnce();
       expect(hasSubmissionHashMock).not.toHaveBeenCalled();
       expect(resultAddMock).toHaveBeenCalled();
       getBySubmissionHashMock.mockRestore();
     });
     it("should fail with duplicate submission", async () => {
-      //GIVEN
       hasSubmissionHashMock.mockResolvedValue(true);
 
-      //WHEN
       const { body } = await mockApp
         .post("/results")
         .set("Authorization", `Bearer ${uid}`)
         .send({ result: buildCompletedEvent() })
         .expect(466);
 
-      //THEN
       expect(body.message).toEqual("Duplicate result");
       expect(resultAddMock).not.toHaveBeenCalled();
       expect(userIncrementXpMock).not.toHaveBeenCalled();
@@ -999,14 +898,12 @@ describe("result controller test", () => {
 
     describe("personal bests", () => {
       it("should check pb with the saved result", async () => {
-        //WHEN
         await mockApp
           .post("/results")
           .set("Authorization", `Bearer ${uid}`)
           .send({ result: buildCompletedEvent() })
           .expect(200);
 
-        //THEN
         expect(userCheckIfPbMock).toHaveBeenCalledWith(
           uid,
           expect.objectContaining({ name: "bob" }),
@@ -1014,14 +911,12 @@ describe("result controller test", () => {
         );
       });
       it("should log a new pb", async () => {
-        //WHEN
         const { body } = await mockApp
           .post("/results")
           .set("Authorization", `Bearer ${uid}`)
           .send({ result: buildCompletedEvent() })
           .expect(200);
 
-        //THEN
         expect(body.data.isPb).toBe(true);
         expect(addLogMock).toHaveBeenCalledWith(
           "user_new_pb",
@@ -1030,17 +925,14 @@ describe("result controller test", () => {
         );
       });
       it("should not log when result is no pb", async () => {
-        //GIVEN
         userCheckIfPbMock.mockResolvedValue(false);
 
-        //WHEN
         const { body } = await mockApp
           .post("/results")
           .set("Authorization", `Bearer ${uid}`)
           .send({ result: buildCompletedEvent() })
           .expect(200);
 
-        //THEN
         expect(body.data.isPb).toBe(false);
         expect(resultAddMock).toHaveBeenCalledWith(
           uid,
@@ -1053,21 +945,18 @@ describe("result controller test", () => {
         );
       });
       it("should not check pb for bailed out results", async () => {
-        //WHEN
         const { body } = await mockApp
           .post("/results")
           .set("Authorization", `Bearer ${uid}`)
           .send({ result: buildCompletedEvent({ bailedOut: true }) })
           .expect(200);
 
-        //THEN
         expect(body.data).toMatchObject({ isPb: false, tagPbs: [] });
         expect(userCheckIfPbMock).not.toHaveBeenCalled();
         expect(userCheckIfTagPbMock).not.toHaveBeenCalled();
         expect(dailyAddResultMock).not.toHaveBeenCalled();
       });
       it("should not check pb for offline results", async () => {
-        //WHEN
         const { body } = await mockApp
           .post("/results")
           .set("Authorization", `Bearer ${uid}`)
@@ -1079,7 +968,6 @@ describe("result controller test", () => {
           })
           .expect(200);
 
-        //THEN
         expect(body.data).toMatchObject({ isPb: false, tagPbs: [], xp: 0 });
         expect(userCheckIfPbMock).not.toHaveBeenCalled();
         expect(userCheckIfTagPbMock).not.toHaveBeenCalled();
@@ -1088,17 +976,14 @@ describe("result controller test", () => {
 
     describe("tags", () => {
       it("should return tag pbs", async () => {
-        //GIVEN
         userCheckIfTagPbMock.mockResolvedValue(["tagOneId"]);
 
-        //WHEN
         const { body } = await mockApp
           .post("/results")
           .set("Authorization", `Bearer ${uid}`)
           .send({ result: buildCompletedEvent() })
           .expect(200);
 
-        //THEN
         expect(body.data.tagPbs).toEqual(["tagOneId"]);
         expect(userCheckIfTagPbMock).toHaveBeenCalledWith(
           uid,
@@ -1107,28 +992,24 @@ describe("result controller test", () => {
         );
       });
       it("should save the result tags", async () => {
-        //WHEN
         await mockApp
           .post("/results")
           .set("Authorization", `Bearer ${uid}`)
           .send({ result: buildCompletedEvent({ tags: ["tagTwoId"] }) })
           .expect(200);
 
-        //THEN
         expect(resultAddMock).toHaveBeenCalledWith(
           uid,
           expect.objectContaining({ tags: ["tagTwoId"] }),
         );
       });
       it("should omit empty tags", async () => {
-        //WHEN
         const { body } = await mockApp
           .post("/results")
           .set("Authorization", `Bearer ${uid}`)
           .send({ result: buildCompletedEvent({ tags: [] }) })
           .expect(200);
 
-        //THEN
         expect(body.data.tagPbs).toEqual([]);
         expect(resultAddMock).toHaveBeenCalledWith(
           uid,
@@ -1136,14 +1017,12 @@ describe("result controller test", () => {
         );
       });
       it("should fail with invalid tag ids", async () => {
-        //WHEN
         const { body } = await mockApp
           .post("/results")
           .set("Authorization", `Bearer ${uid}`)
           .send({ result: buildCompletedEvent({ tags: ["invalid id"] }) })
           .expect(422);
 
-        //THEN
         expect(body).toEqual({
           message: "Invalid request data schema",
           validationErrors: ['"result.tags.0" Invalid'],
@@ -1179,14 +1058,12 @@ describe("result controller test", () => {
       };
 
       it("should reject inconsistent scores", async () => {
-        //WHEN
         const { body } = await mockApp
           .post("/results")
           .set("Authorization", `Bearer ${uid}`)
           .send({ result: buildCompletedEvent({ wpm: 200 }) })
           .expect(463);
 
-        //THEN
         expect(body.message).toEqual("Result data doesn't make sense");
         expect(addImportantLogMock).toHaveBeenCalledWith(
           "anticheat_rejected",
@@ -1200,30 +1077,25 @@ describe("result controller test", () => {
         expectNoProgress();
       });
       it("should reject inconsistent key data", async () => {
-        //WHEN
         const { body } = await mockApp
           .post("/results")
           .set("Authorization", `Bearer ${uid}`)
           .send({ result: buildCompletedEvent({ keyDuration: [1, 2] }) })
           .expect(463);
 
-        //THEN
         expect(body.message).toEqual("Result data doesn't make sense");
         expectRejected("key-count-mismatch");
         expectNoProgress();
       });
       it("should reject invalid result spacing", async () => {
-        //GIVEN
         resultGetLastTimestampMock.mockResolvedValue(Date.now());
 
-        //WHEN
         const { body } = await mockApp
           .post("/results")
           .set("Authorization", `Bearer ${uid}`)
           .send({ result: buildCompletedEvent() })
           .expect(462);
 
-        //THEN
         expect(body.message).toEqual("Invalid result spacing");
         expect(addLogMock).toHaveBeenCalledWith(
           "invalid_result_spacing",
@@ -1240,7 +1112,6 @@ describe("result controller test", () => {
         });
 
         it("should reject missing key data", async () => {
-          //WHEN
           const { body } = await mockApp
             .post("/results")
             .set("Authorization", `Bearer ${uid}`)
@@ -1253,98 +1124,81 @@ describe("result controller test", () => {
             })
             .expect(464);
 
-          //THEN
           expect(body.message).toEqual("Missing key data");
           expectRejected("missing-key-data");
           expectNoProgress();
         });
         it("should reject fixed key timings", async () => {
-          //WHEN
           const { body } = await mockApp
             .post("/results")
             .set("Authorization", `Bearer ${uid}`)
             .send({ result: typedEvent(fixedTimings()) })
             .expect(465);
 
-          //THEN
           expect(body.message).toEqual("Possible bot detected");
           expectRejected("uniform-key-timing");
           expect(userRecordAutoBanEventMock).not.toHaveBeenCalled();
           expectNoProgress();
         });
         it("should record a strike without banning", async () => {
-          //GIVEN
           await setAutoBanConfig({ enabled: true, maxCount: 5, maxHours: 1 });
 
-          //WHEN
           await mockApp
             .post("/results")
             .set("Authorization", `Bearer ${uid}`)
             .send({ result: typedEvent(fixedTimings()) })
             .expect(465);
 
-          //THEN
           expect(userRecordAutoBanEventMock).toHaveBeenCalledWith(uid, 5, 1);
           expect(purgeDailyMock).not.toHaveBeenCalled();
           expect(purgeWeeklyMock).not.toHaveBeenCalled();
         });
         it("should auto ban after too many strikes", async () => {
-          //GIVEN
           await setAutoBanConfig({ enabled: true, maxCount: 5, maxHours: 1 });
           userRecordAutoBanEventMock.mockResolvedValue(true);
 
-          //WHEN
           await mockApp
             .post("/results")
             .set("Authorization", `Bearer ${uid}`)
             .send({ result: typedEvent(fixedTimings()) })
             .expect(465);
 
-          //THEN
           expect(purgeDailyMock).toHaveBeenCalledWith(uid, expect.anything());
           expect(purgeWeeklyMock).toHaveBeenCalledWith(uid, expect.anything());
           expectNoProgress();
         });
         it("should save varied key timings", async () => {
-          //WHEN
           await mockApp
             .post("/results")
             .set("Authorization", `Bearer ${uid}`)
             .send({ result: typedEvent() })
             .expect(200);
 
-          //THEN
           expect(resultAddMock).toHaveBeenCalled();
         });
         it.for([
           { name: "verified", user: { verified: true } },
           { name: "leaderboard opt out", user: { lbOptOut: true } },
         ])("should exempt $name users", async ({ user }) => {
-          //GIVEN
           userGetMock.mockResolvedValue({ name: "bob", ...user } as any);
 
-          //WHEN
           await mockApp
             .post("/results")
             .set("Authorization", `Bearer ${uid}`)
             .send({ result: typedEvent(fixedTimings()) })
             .expect(200);
 
-          //THEN
           expect(resultAddMock).toHaveBeenCalled();
         });
         it("should skip results below the minimum wpm", async () => {
-          //GIVEN
           await setAnticheatConfig({ botCheckMinWpm: 130 });
 
-          //WHEN
           await mockApp
             .post("/results")
             .set("Authorization", `Bearer ${uid}`)
             .send({ result: typedEvent(fixedTimings()) })
             .expect(200);
 
-          //THEN
           expect(resultAddMock).toHaveBeenCalled();
         });
       });
@@ -1443,14 +1297,12 @@ describe("result controller test", () => {
           );
         });
         it("should reject metrics the event log does not produce", async () => {
-          //WHEN
           const { body } = await mockApp
             .post("/results")
             .set("Authorization", `Bearer ${uid}`)
             .send({ result: edited(), eventLog: eventLog() })
             .expect(463);
 
-          //THEN
           expect(body.message).toEqual(
             "Result data doesn't match its event log",
           );
@@ -1503,21 +1355,18 @@ describe("result controller test", () => {
       });
       describe("replay check", () => {
         it("should reject replayed key timings", async () => {
-          //GIVEN
           const result = typedEvent();
           userGetMock.mockResolvedValue({
             name: "bob",
             lastTimingHashes: [getTimingFingerprint(result)],
           } as any);
 
-          //WHEN
           const { body } = await mockApp
             .post("/results")
             .set("Authorization", `Bearer ${uid}`)
             .send({ result: { ...result, timestamp: 2000, punctuation: true } })
             .expect(466);
 
-          //THEN
           expect(body.message).toEqual("Duplicate result");
           expectRejected("replayed-key-timing");
           expect(userRecordAutoBanEventMock).not.toHaveBeenCalled();
@@ -1525,7 +1374,6 @@ describe("result controller test", () => {
           expectNoProgress();
         });
         it("should store new fingerprints", async () => {
-          //GIVEN
           await setAnticheatConfig({
             replayCheck: { enabled: true, maxFingerprints: 2 },
           });
@@ -1535,21 +1383,18 @@ describe("result controller test", () => {
             lastTimingHashes: ["a", "b"],
           } as any);
 
-          //WHEN
           await mockApp
             .post("/results")
             .set("Authorization", `Bearer ${uid}`)
             .send({ result })
             .expect(200);
 
-          //THEN
           expect(userUpdateLastTimingHashesMock).toHaveBeenCalledWith(uid, [
             getTimingFingerprint(result),
             "a",
           ]);
         });
         it("should not check when disabled", async () => {
-          //GIVEN
           await setAnticheatConfig({
             replayCheck: { enabled: false, maxFingerprints: 50 },
           });
@@ -1559,14 +1404,12 @@ describe("result controller test", () => {
             lastTimingHashes: [getTimingFingerprint(result)],
           } as any);
 
-          //WHEN
           await mockApp
             .post("/results")
             .set("Authorization", `Bearer ${uid}`)
             .send({ result })
             .expect(200);
 
-          //THEN
           expect(userUpdateLastTimingHashesMock).not.toHaveBeenCalled();
         });
       });

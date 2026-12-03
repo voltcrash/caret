@@ -59,13 +59,10 @@ describe("PresetController", () => {
     });
 
     it("should apply for full preset", async () => {
-      //GIVEN
       const preset = givenPreset({ config: { punctuation: true } });
 
-      //WHEN
       await PresetController.apply(preset._id);
 
-      //THEN
       expect(configApplyMock).toHaveBeenCalledWith(
         preset.config,
         expect.objectContaining({ assertCurrent: expect.any(Function) }),
@@ -79,15 +76,12 @@ describe("PresetController", () => {
     });
 
     it("should apply for full preset with tags", async () => {
-      //GIVEN
       const preset = givenPreset({
         config: { tags: ["tagOne", "tagTwo"] },
       });
 
-      //WHEN
       await PresetController.apply(preset._id);
 
-      //THEN
       expect(tagsClearMock).toHaveBeenCalled();
       expect(tagsSetMock).toHaveBeenNthCalledWith(1, {
         tagId: "tagOne",
@@ -101,18 +95,14 @@ describe("PresetController", () => {
     });
 
     it("should ignore unknown preset", async () => {
-      //GIVEN
       getPresetMock.mockReturnValue(undefined);
 
-      //WHEN
       await PresetController.apply("unknown");
-      //THEN
       expect(notificationAddMock).not.toHaveBeenCalled();
       expect(configApplyMock).not.toHaveBeenCalled();
     });
 
     it("should apply for partial preset", async () => {
-      //GIVEN
       const preset = givenPreset({
         config: { punctuation: true },
         settingGroups: ["test"],
@@ -121,10 +111,8 @@ describe("PresetController", () => {
       setConfig("numbers", true);
       const oldConfig = structuredClone(peekConfig());
 
-      //WHEN
       await PresetController.apply(preset._id);
 
-      //THEN
       expect(configApplyMock).toHaveBeenCalledWith(
         {
           ...oldConfig,
@@ -141,16 +129,13 @@ describe("PresetController", () => {
     });
 
     it("should apply for partial preset with tags", async () => {
-      //GIVEN
       const preset = givenPreset({
         config: { tags: ["tagOne", "tagTwo"] },
         settingGroups: ["test", "behavior"],
       });
 
-      //WHEN
       await PresetController.apply(preset._id);
 
-      //THEN
       expect(tagsClearMock).toHaveBeenCalled();
       expect(tagsSetMock).toHaveBeenNthCalledWith(1, {
         tagId: "tagOne",

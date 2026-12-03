@@ -7,7 +7,6 @@ const mergeConfigurations = Configurations.__testing.mergeConfigurations;
 describe("configurations", () => {
   describe("mergeConfigurations", () => {
     it("should merge configurations correctly", () => {
-      //GIVEN
       const baseConfig: Configuration = {
         maintenance: false,
         dev: {
@@ -31,10 +30,8 @@ describe("configurations", () => {
         } as any,
       };
 
-      //WHEN
       mergeConfigurations(baseConfig, liveConfig);
 
-      //THEN
       expect(baseConfig).toEqual({
         maintenance: true,
         dev: {

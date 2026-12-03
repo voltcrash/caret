@@ -47,25 +47,19 @@ describe("url-handler", () => {
     });
 
     it("handles null", () => {
-      //GIVEN
       findGetParameterMock.mockReturnValue("null");
 
-      //WHEN
       loadTestSettingsFromUrl("");
 
-      //THEN
       expect(setConfigMock).not.toHaveBeenCalled();
     });
     it("handles mode2 as number", () => {
-      //GIVEN
       findGetParameterMock.mockReturnValue(
         urlData({ mode: "time", mode2: 60 }),
       );
 
-      //WHEN
       loadTestSettingsFromUrl("");
 
-      //THEN
       expect(setConfigMock).toHaveBeenCalledWith("mode", "time", {
         nosave: true,
       });
@@ -75,15 +69,12 @@ describe("url-handler", () => {
       expect(restartTestMock).toHaveBeenCalled();
     });
     it("sets time", () => {
-      //GIVEN
       findGetParameterMock.mockReturnValue(
         urlData({ mode: "time", mode2: "30" }),
       );
 
-      //WHEN
       loadTestSettingsFromUrl("");
 
-      //THEN
       expect(setConfigMock).toHaveBeenCalledWith("mode", "time", {
         nosave: true,
       });
@@ -93,15 +84,12 @@ describe("url-handler", () => {
       expect(restartTestMock).toHaveBeenCalled();
     });
     it("sets word count", () => {
-      //GIVEN
       findGetParameterMock.mockReturnValue(
         urlData({ mode: "words", mode2: "50" }),
       );
 
-      //WHEN
       loadTestSettingsFromUrl("");
 
-      //THEN
       expect(setConfigMock).toHaveBeenCalledWith("mode", "words", {
         nosave: true,
       });
@@ -111,15 +99,12 @@ describe("url-handler", () => {
       expect(restartTestMock).toHaveBeenCalled();
     });
     it("sets quote length", () => {
-      //GIVEN
       findGetParameterMock.mockReturnValue(
         urlData({ mode: "quote", mode2: "512" }),
       );
 
-      //WHEN
       loadTestSettingsFromUrl("");
 
-      //THEN
       expect(setConfigMock).toHaveBeenCalledWith("mode", "quote", {
         nosave: true,
       });
@@ -130,67 +115,52 @@ describe("url-handler", () => {
       expect(restartTestMock).toHaveBeenCalled();
     });
     it("sets punctuation", () => {
-      //GIVEN
       findGetParameterMock.mockReturnValue(urlData({ punctuation: true }));
 
-      //WHEN
       loadTestSettingsFromUrl("");
 
-      //THEN
       expect(setConfigMock).toHaveBeenCalledWith("punctuation", true, {
         nosave: true,
       });
       expect(restartTestMock).toHaveBeenCalled();
     });
     it("sets numbers", () => {
-      //GIVEN
       findGetParameterMock.mockReturnValue(urlData({ numbers: false }));
 
-      //WHEN
       loadTestSettingsFromUrl("");
 
-      //THEN
       expect(setConfigMock).toHaveBeenCalledWith("numbers", false, {
         nosave: true,
       });
       expect(restartTestMock).toHaveBeenCalled();
     });
     it("sets language", () => {
-      //GIVEN
       findGetParameterMock.mockReturnValue(urlData({ language: "english" }));
 
-      //WHEN
       loadTestSettingsFromUrl("");
 
-      //THEN
       expect(setConfigMock).toHaveBeenCalledWith("language", "english", {
         nosave: true,
       });
       expect(restartTestMock).toHaveBeenCalled();
     });
     it("sets difficulty", () => {
-      //GIVEN
       findGetParameterMock.mockReturnValue(urlData({ difficulty: "master" }));
 
-      //WHEN
       loadTestSettingsFromUrl("");
 
-      //THEN
       expect(setConfigMock).toHaveBeenCalledWith("difficulty", "master", {
         nosave: true,
       });
       expect(restartTestMock).toHaveBeenCalled();
     });
     it("sets funbox", () => {
-      //GIVEN
       findGetParameterMock.mockReturnValue(
         urlData({ funbox: ["crt", "choo_choo"] }),
       );
 
-      //WHEN
       loadTestSettingsFromUrl("");
 
-      //THEN
       expect(setConfigMock).toHaveBeenCalledWith(
         "funbox",
         ["crt", "choo_choo"],
@@ -201,15 +171,12 @@ describe("url-handler", () => {
       expect(restartTestMock).toHaveBeenCalled();
     });
     it("sets funbox legacy", () => {
-      //GIVEN
       findGetParameterMock.mockReturnValue(
         urlData({ funbox: "crt#choo_choo" }),
       );
 
-      //WHEN
       loadTestSettingsFromUrl("");
 
-      //THEN
       expect(setConfigMock).toHaveBeenCalledWith(
         "funbox",
         ["crt", "choo_choo"],
@@ -220,7 +187,6 @@ describe("url-handler", () => {
       expect(restartTestMock).toHaveBeenCalled();
     });
     it("adds notification", () => {
-      //GIVEN
       findGetParameterMock.mockReturnValue(
         urlData({
           mode: "time",
@@ -239,10 +205,8 @@ describe("url-handler", () => {
         }),
       );
 
-      //WHEN
       loadTestSettingsFromUrl("");
 
-      //THEN
       expect(notifySuccessMock).toHaveBeenCalledWith(
         expect.arrayContaining([
           "Settings applied from URL:",
@@ -256,7 +220,6 @@ describe("url-handler", () => {
       );
     });
     it("rejects invalid values", () => {
-      //GIVEN
       findGetParameterMock.mockReturnValue(
         urlData({
           mode: "invalidMode",
@@ -275,10 +238,8 @@ describe("url-handler", () => {
         } as any),
       );
 
-      //WHEN
       loadTestSettingsFromUrl("");
 
-      //THEN
       expect(notifyMock).toHaveBeenCalledWith(
         `Failed to load test settings from URL: JSON does not match schema: "0" invalid enum value. expected 'time' | 'words' | 'quote' | 'custom' | 'zen', received 'invalidmode', "1" needs to be a number or a number represented as a string e.g. "10"., "2.mode" invalid enum value. expected 'repeat' | 'random' | 'shuffle', received 'invalid', "2.pipeDelimiter" expected boolean, received string, "2.limit" expected object, received string, "2.text" expected array, received string, "3" expected boolean, received string, "4" expected boolean, received string, "6" invalid enum value. expected 'normal' | 'expert' | 'master', received 'invalid'`,
       );

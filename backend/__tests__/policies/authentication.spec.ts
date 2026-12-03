@@ -81,32 +81,25 @@ describe("policies/authentication", () => {
       },
     );
     it("should fail if token is not fresh", async () => {
-      //GIVEN
       Date.now = vi.fn(() => 60001);
       const expectedError = new ApiError(
         401,
         "Unauthorized\nStack: This endpoint requires a fresh token",
       );
 
-      //WHEN
       await expect(async () =>
         authenticate({}, { requireFreshToken: true }),
       ).rejects.toMatchApiError(expectedError);
-
-      //THEN
 
       expect(nextFunction).toHaveBeenLastCalledWith(
         expect.toMatchApiError(expectedError),
       );
     });
     it("should allow the request if token is fresh", async () => {
-      //GIVEN
       Date.now = vi.fn(() => 10000);
 
-      //WHEN
       const result = await authenticate({}, { requireFreshToken: true });
 
-      //THEN
       const decodedToken = result.decodedToken;
       expect(decodedToken?.type).toBe("Bearer");
       expect(decodedToken?.email).toBe(mockDecodedToken.email);
@@ -115,10 +108,8 @@ describe("policies/authentication", () => {
     });
 
     it("should allow the request with authentation on public endpoint", async () => {
-      //WHEN
       const result = await authenticate({}, { isPublic: true });
 
-      //THEN
       const decodedToken = result.decodedToken;
       expect(decodedToken?.type).toBe("Bearer");
       expect(decodedToken?.email).toBe(mockDecodedToken.email);
@@ -176,10 +167,8 @@ describe("policies/authentication", () => {
       ).rejects.toThrow("This endpoint requires a fresh token");
     });
     it("should allow the request without authentication on public endpoint", async () => {
-      //WHEN
       const result = await authenticate({ headers: {} }, { isPublic: true });
 
-      //THEN
       const decodedToken = result.decodedToken;
       expect(decodedToken?.type).toBe("None");
       expect(decodedToken?.email).toBe("");
@@ -188,12 +177,10 @@ describe("policies/authentication", () => {
     });
 
     it("should allow request with Uid on dev", async () => {
-      //WHEN
       const result = await authenticate({
         headers: { authorization: "Uid 123" },
       });
 
-      //THEN
       const decodedToken = result.decodedToken;
       expect(decodedToken?.type).toBe("Bearer");
       expect(decodedToken?.email).toBe("");
@@ -205,7 +192,6 @@ describe("policies/authentication", () => {
         headers: { authorization: "Uid 123|test@example.com" },
       });
 
-      //THEN
       const decodedToken = result.decodedToken;
       expect(decodedToken?.type).toBe("Bearer");
       expect(decodedToken?.email).toBe("test@example.com");
@@ -213,10 +199,8 @@ describe("policies/authentication", () => {
       expect(nextFunction).toHaveBeenCalledTimes(1);
     });
     it("should fail request with Uid on non-dev", async () => {
-      //GIVEN
       isDevModeMock.mockReturnValue(false);
 
-      //WHEN / THEN
       await expect(async () =>
         authenticate({ headers: { authorization: "Uid 123" } }),
       ).rejects.toMatchApiError(
@@ -259,10 +243,8 @@ describe("policies/authentication", () => {
     });
 
     it("should allow the request with authentation on dev public endpoint", async () => {
-      //WHEN
       const result = await authenticate({}, { isPublicOnDev: true });
 
-      //THEN
       const decodedToken = result.decodedToken;
       expect(decodedToken?.type).toBe("Bearer");
       expect(decodedToken?.email).toBe(mockDecodedToken.email);
@@ -270,13 +252,11 @@ describe("policies/authentication", () => {
       expect(nextFunction).toHaveBeenCalledTimes(1);
     });
     it("should allow the request without authentication on dev public endpoint", async () => {
-      //WHEN
       const result = await authenticate(
         { headers: {} },
         { isPublicOnDev: true },
       );
 
-      //THEN
       const decodedToken = result.decodedToken;
       expect(decodedToken?.type).toBe("None");
       expect(decodedToken?.email).toBe("");
@@ -285,11 +265,9 @@ describe("policies/authentication", () => {
     });
 
     it("should allow the request with authentation on dev public endpoint in production", async () => {
-      //WHEN
       isDevModeMock.mockReturnValue(false);
       const result = await authenticate({}, { isPublicOnDev: true });
 
-      //THEN
       const decodedToken = result.decodedToken;
       expect(decodedToken?.type).toBe("Bearer");
       expect(decodedToken?.email).toBe(mockDecodedToken.email);
@@ -297,10 +275,8 @@ describe("policies/authentication", () => {
       expect(nextFunction).toHaveBeenCalledTimes(1);
     });
     it("should fail without authentication on dev public endpoint in production", async () => {
-      //WHEN
       isDevModeMock.mockReturnValue(false);
 
-      //THEN
       await expect(async () =>
         authenticate({ headers: {} }, { isPublicOnDev: true }),
       ).rejects.toThrow("Unauthorized");

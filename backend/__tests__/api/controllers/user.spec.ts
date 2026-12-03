@@ -49,7 +49,6 @@ describe("user controller test", () => {
     });
 
     it("should fail if blocklisted", async () => {
-      //GIVEN
       blocklistContainsMock.mockResolvedValue(true);
       authDeleteUserMock.mockResolvedValue();
 
@@ -60,14 +59,12 @@ describe("user controller test", () => {
         captcha: "captcha",
       };
 
-      //WHEN
       const result = await mockApp
         .post("/users/signup")
         .set("Authorization", `Bearer ${uid}`)
         .send(newUser)
         .expect(409);
 
-      //THEN
       expect(result.body.message).toEqual("Username or email blocked");
       expect(blocklistContainsMock).toHaveBeenCalledWith({
         name: "NewUser",
@@ -81,7 +78,6 @@ describe("user controller test", () => {
 
     it("should fail if domain is blacklisted", async () => {
       for (const domain of ["tidal.lol", "selfbot.cc"]) {
-        //GIVEN
         authDeleteUserMock.mockResolvedValue();
         mockAuth.modifyToken({
           email: `newuser@${domain}`,
@@ -94,7 +90,6 @@ describe("user controller test", () => {
           captcha: "captcha",
         };
 
-        //WHEN
         const result = await mockApp
           .post("/users/signup")
           .set("Authorization", `Bearer ${uid}`)
@@ -104,7 +99,6 @@ describe("user controller test", () => {
           })
           .expect(400);
 
-        //THEN
         expect(result.body.message).toEqual("Invalid domain");
 
         // Preserve the authenticated identity for a corrected onboarding request.
@@ -113,7 +107,6 @@ describe("user controller test", () => {
     });
 
     it("should fail if username is taken", async () => {
-      //GIVEN
       usernameAvailableMock.mockResolvedValue(false);
       authDeleteUserMock.mockResolvedValue();
 
@@ -124,14 +117,12 @@ describe("user controller test", () => {
         captcha: "captcha",
       };
 
-      //WHEN
       const result = await mockApp
         .post("/users/signup")
         .set("Authorization", `Bearer ${uid}`)
         .send(newUser)
         .expect(409);
 
-      //THEN
       expect(result.body.message).toEqual("Username unavailable");
       expect(usernameAvailableMock).toHaveBeenCalledWith("NewUser", uid);
 
@@ -139,7 +130,6 @@ describe("user controller test", () => {
       expect(authDeleteUserMock).not.toHaveBeenCalled();
     });
     it("should fail if capture is invalid", async () => {
-      //GIVEN
       verifyCaptchaMock.mockResolvedValue(false);
 
       const newUser = {
@@ -149,14 +139,12 @@ describe("user controller test", () => {
         captcha: "captcha",
       };
 
-      //WHEN
       const { body } = await mockApp
         .post("/users/signup")
         .set("Authorization", `Bearer ${uid}`)
         .send(newUser)
         .expect(422);
 
-      //THEN
       expect(body.message).toEqual("Captcha challenge failed");
       expect(authDeleteUserMock).not.toHaveBeenCalled();
     });
@@ -171,21 +159,18 @@ describe("user controller test", () => {
       expect(authDeleteUserMock).not.toHaveBeenCalled();
     });
     it("should fail if username too long", async () => {
-      //GIVEN
       const newUser = {
         uid: uid,
         email: "newuser@mail.com",
         captcha: "captcha",
       };
 
-      //WHEN
       const { body } = await mockApp
         .post("/users/signup")
         .set("Authorization", `Bearer ${uid}`)
         .send({ ...newUser, name: new Array(17).fill("x").join("") })
         .expect(422);
 
-      //THEN
       expect(body).toEqual({
         message: "Invalid request data schema",
         validationErrors: [
@@ -194,21 +179,18 @@ describe("user controller test", () => {
       });
     });
     it("should fail if username contains disallowed word", async () => {
-      //GIVEN
       const newUser = {
         uid: uid,
         email: "newuser@mail.com",
         captcha: "captcha",
       };
 
-      //WHEN
       const { body } = await mockApp
         .post("/users/signup")
         .set("Authorization", `Bearer ${uid}`)
         .send({ ...newUser, name: "bitly" })
         .expect(422);
 
-      //THEN
       expect(body).toEqual({
         message: "Invalid request data schema",
         validationErrors: [
@@ -225,16 +207,13 @@ describe("user controller test", () => {
     });
 
     it("returns available if name is available", async () => {
-      //GIVEN
       userIsNameAvailableMock.mockResolvedValue(true);
 
-      //WHEN
       const { body } = await mockApp
         .get("/users/checkName/bob")
         //no authentication required
         .expect(200);
 
-      //THEN
       expect(body).toEqual({
         message: "Check username",
         data: { available: true },
@@ -243,16 +222,13 @@ describe("user controller test", () => {
     });
 
     it("returns taken if name is not available", async () => {
-      //GIVEN
       userIsNameAvailableMock.mockResolvedValue(false);
 
-      //WHEN
       const { body } = await mockApp
         .get("/users/checkName/bob")
         //no authentication required
         .expect(200);
 
-      //THEN
       expect(body).toEqual({
         message: "Check username",
         data: { available: false },
@@ -261,16 +237,13 @@ describe("user controller test", () => {
       expect(userIsNameAvailableMock).toHaveBeenCalledWith("bob", "");
     });
     it("returns ok if name is our own", async () => {
-      //GIVEN
       userIsNameAvailableMock.mockResolvedValue(true);
 
-      //WHEN
       const { body } = await mockApp
         .get("/users/checkName/bob")
         .set("Authorization", `Bearer ${uid}`)
         .expect(200);
 
-      //THEN
       expect(body).toEqual({
         message: "Check username",
         data: { available: true },
@@ -290,12 +263,10 @@ describe("user controller test", () => {
       getUserMock.mockClear();
     });
     it("should return 503 for non premium users", async () => {
-      //given
       getUserMock.mockResolvedValue({
         testActivity: { "2023": [1, 2, 3], "2024": [4, 5, 6] },
       } as Partial<UserDal.DBUser> as UserDal.DBUser);
 
-      //when
       await mockApp
         .get("/users/testActivity")
         .set("Authorization", `Bearer ${uid}`)
@@ -303,14 +274,12 @@ describe("user controller test", () => {
         .expect(503);
     });
     it("should send data for premium users", async () => {
-      //given
       getUserMock.mockResolvedValue({
         testActivity: { "2023": [1, 2, 3], "2024": [4, 5, 6] },
       } as Partial<UserDal.DBUser> as UserDal.DBUser);
       vi.spyOn(UserDal, "checkIfUserIsPremium").mockResolvedValue(true);
       await enablePremiumFeatures(true);
 
-      //when
       const response = await mockApp
         .get("/users/testActivity")
         .set("Authorization", `Bearer ${uid}`)
@@ -332,15 +301,12 @@ describe("user controller test", () => {
       expect(generateCurrentTestActivity(undefined)).toBeUndefined();
     });
     it("with current year only", () => {
-      //given
       const data = {
         "2024": fillYearWithDay(94).map((it) => 2024000 + it),
       };
 
-      //when
       const testActivity = generateCurrentTestActivity(data);
 
-      //then
       expect(testActivity?.lastDay).toEqual(1712102400000);
 
       const testsByDays = testActivity?.testsByDays ?? [];
@@ -351,16 +317,13 @@ describe("user controller test", () => {
       expect(testsByDays[371]).toEqual(2024094); //2024-01
     });
     it("with current and last year", () => {
-      //given
       const data = {
         "2023": fillYearWithDay(365).map((it) => 2023000 + it),
         "2024": fillYearWithDay(94).map((it) => 2024000 + it),
       };
 
-      //when
       const testActivity = generateCurrentTestActivity(data);
 
-      //then
       expect(testActivity?.lastDay).toEqual(1712102400000);
 
       const testsByDays = testActivity?.testsByDays ?? [];
@@ -371,16 +334,13 @@ describe("user controller test", () => {
       expect(testsByDays[371]).toEqual(2024094); //2024-01
     });
     it("with current and missing days of last year", () => {
-      //given
       const data = {
         "2023": fillYearWithDay(20).map((it) => 2023000 + it),
         "2024": fillYearWithDay(94).map((it) => 2024000 + it),
       };
 
-      //when
       const testActivity = generateCurrentTestActivity(data);
 
-      //then
       expect(testActivity?.lastDay).toEqual(1712102400000);
 
       expect(data["2023"]).toHaveLength(20);
@@ -443,16 +403,13 @@ describe("user controller test", () => {
       expect(resetUserMock).toHaveBeenCalledWith(uid);
     });
     it("should fail resetting a banned user", async () => {
-      //GIVEN
       getPartialUserMock.mockResolvedValue({ banned: true } as any);
 
-      //WHEN
       const { body } = await mockApp
         .patch("/users/reset")
         .set("Authorization", `Bearer ${uid}`)
         .expect(403);
 
-      //THEN
       expect(body.message).toEqual("Banned users cannot reset their account");
     });
   });
@@ -474,19 +431,16 @@ describe("user controller test", () => {
     });
 
     it("should update the username", async () => {
-      //GIVEN
       getPartialUserMock.mockResolvedValue({
         name: "Bob",
         lastNameChange: 1000,
       } as any);
-      //WHEN
       const { body } = await mockApp
         .patch("/users/name")
         .set("Authorization", `Bearer ${uid}`)
         .send({ name: "newName" })
         .expect(200);
 
-      //THEN
       expect(body).toEqual({
         message: "User's name updated",
         data: null,
@@ -501,70 +455,58 @@ describe("user controller test", () => {
     });
 
     it("should fail if username is blocked", async () => {
-      //GIVEN
       blocklistContainsMock.mockResolvedValue(true);
 
-      //WHEN
       const { body } = await mockApp
         .patch("/users/name")
         .set("Authorization", `Bearer ${uid}`)
         .send({ name: "newName" })
         .expect(409);
 
-      //THEN
       expect(body.message).toEqual("Username blocked");
       expect(updateNameMock).not.toHaveBeenCalled();
     });
 
     it("should fail for banned users", async () => {
-      //GIVEN
       getPartialUserMock.mockResolvedValue({ banned: true } as any);
 
-      //WHEN
       const { body } = await mockApp
         .patch("/users/name")
         .set("Authorization", `Bearer ${uid}`)
         .send({ name: "newName" })
         .expect(403);
 
-      //THEN
       expect(body.message).toEqual("Banned users cannot change their name");
       expect(updateNameMock).not.toHaveBeenCalled();
     });
     it("should fail changing name within last 30 days", async () => {
-      //GIVEN
       getPartialUserMock.mockResolvedValue({
         lastNameChange: Date.now().valueOf() - 60_000,
       } as any);
 
-      //WHEN
       const { body } = await mockApp
         .patch("/users/name")
         .set("Authorization", `Bearer ${uid}`)
         .send({ name: "newName" })
         .expect(409);
 
-      //THEN
       expect(body.message).toEqual(
         "You can change your name once every 30 days",
       );
       expect(updateNameMock).not.toHaveBeenCalled();
     });
     it("should update the username within 30 days if user needs to change", async () => {
-      //GIVEN
       getPartialUserMock.mockResolvedValue({
         name: "Bob",
         lastNameChange: Date.now().valueOf() - 60_000,
         needsToChangeName: true,
       } as any);
-      //WHEN
       const { body } = await mockApp
         .patch("/users/name")
         .set("Authorization", `Bearer ${uid}`)
         .send({ name: "newName" })
         .expect(200);
 
-      //THEN
       expect(body).toEqual({
         message: "User's name updated",
         data: null,
@@ -573,41 +515,35 @@ describe("user controller test", () => {
       expect(updateNameMock).toHaveBeenCalledWith(uid, "newName", "Bob");
     });
     it("should fail without mandatory properties", async () => {
-      //WHEN
       const { body } = await mockApp
         .patch("/users/name")
         .set("Authorization", `Bearer ${uid}`)
         .expect(422);
 
-      //THEN
       expect(body).toEqual({
         message: "Invalid request data schema",
         validationErrors: ['"name" Required'],
       });
     });
     it("should fail without unknown properties", async () => {
-      //WHEN
       const { body } = await mockApp
         .patch("/users/name")
         .set("Authorization", `Bearer ${uid}`)
         .send({ name: "newName", extra: "value" })
         .expect(422);
 
-      //THEN
       expect(body).toEqual({
         message: "Invalid request data schema",
         validationErrors: ["Unrecognized key(s) in object: 'extra'"],
       });
     });
     it("should fail if username contains disallowed word", async () => {
-      //WHEN
       const { body } = await mockApp
         .patch("/users/name")
         .set("Authorization", `Bearer ${uid}`)
         .send({ name: "bitly" })
         .expect(422);
 
-      //THEN
       expect(body).toEqual({
         message: "Invalid request data schema",
         validationErrors: [
@@ -633,15 +569,11 @@ describe("user controller test", () => {
     });
 
     it("should clear pb", async () => {
-      //GIVEN
-
-      //WHEN
       const { body } = await mockApp
         .delete("/users/personalBests")
         .set("Authorization", `Bearer ${uid}`)
         .expect(200);
 
-      //THEN
       expect(body).toEqual({
         message: "User's PB cleared",
         data: null,
@@ -675,15 +607,11 @@ describe("user controller test", () => {
       ].forEach((it) => it.mockClear().mockResolvedValue());
     });
     it("should opt out", async () => {
-      //GIVEN
-
-      //WHEN
       const { body } = await mockApp
         .post("/users/optOutOfLeaderboards")
         .set("Authorization", `Bearer ${uid}`)
         .expect(200);
 
-      //THEN
       expect(body).toEqual({
         message: "User opted out of leaderboards",
         data: null,
@@ -703,14 +631,12 @@ describe("user controller test", () => {
     it("should ignore a request body", async () => {
       //GIVEN no body is declared, so the body is not validated
 
-      //WHEN
       const { body } = await mockApp
         .post("/users/optOutOfLeaderboards")
         .set("Authorization", `Bearer ${uid}`)
         .send({ extra: "value" })
         .expect(200);
 
-      //THEN
       expect(body).toEqual({
         message: "User opted out of leaderboards",
         data: null,
@@ -788,16 +714,12 @@ describe("user controller test", () => {
       await enableResultFilterPresets(true);
     });
     it("should add", async () => {
-      //GIVEN
-
-      //WHEN
       const { body } = await mockApp
         .post("/users/resultFilterPresets")
         .set("Authorization", `Bearer ${uid}`)
         .send(validPreset)
         .expect(200);
 
-      //THEN
       expect(body).toEqual({
         message: "Result filter preset created",
         data: generatedId,
@@ -811,13 +733,11 @@ describe("user controller test", () => {
       );
     });
     it("should fail without mandatory properties", async () => {
-      //WHEN
       const { body } = await mockApp
         .post("/users/resultFilterPresets")
         .set("Authorization", `Bearer ${uid}`)
         .expect(422);
 
-      //THEN
       expect(body).toEqual({
         message: "Invalid request data schema",
         validationErrors: [
@@ -839,30 +759,25 @@ describe("user controller test", () => {
       });
     });
     it("should fail with unknown properties", async () => {
-      //WHEN
       const { body } = await mockApp
         .post("/users/resultFilterPresets")
         .set("Authorization", `Bearer ${uid}`)
         .send({ ...validPreset, extra: "value" })
         .expect(422);
 
-      //THEN
       expect(body).toEqual({
         message: "Invalid request data schema",
         validationErrors: ["Unrecognized key(s) in object: 'extra'"],
       });
     });
     it("should fail if feature is disabled", async () => {
-      //GIVEN
       await enableResultFilterPresets(false);
-      //WHEN
       const { body } = await mockApp
         .post("/users/resultFilterPresets")
         .set("Authorization", `Bearer ${uid}`)
         .send({ validPreset })
         .expect(503);
 
-      //THEN
       expect(body.message).toEqual(
         "Result filter presets are not available at this time.",
       );
@@ -880,13 +795,11 @@ describe("user controller test", () => {
     });
 
     it("should remove filter preset", async () => {
-      //WHEN
       const { body } = await mockApp
         .delete("/users/resultFilterPresets/myId")
         .set("Authorization", `Bearer ${uid}`)
         .expect(200);
 
-      //THEN
       expect(body).toEqual({
         message: "Result filter preset deleted",
         data: null,
@@ -894,16 +807,13 @@ describe("user controller test", () => {
       expect(removeResultFilterPresetMock).toHaveBeenCalledWith(uid, "myId");
     });
     it("should fail if feature is disabled", async () => {
-      //GIVEN
       await enableResultFilterPresets(false);
 
-      //WHEN
       const { body } = await mockApp
         .delete("/users/resultFilterPresets/myId")
         .set("Authorization", `Bearer ${uid}`)
         .expect(503);
 
-      //THEN
       expect(body.message).toEqual(
         "Result filter presets are not available at this time.",
       );
@@ -928,16 +838,12 @@ describe("user controller test", () => {
     });
 
     it("should add tag", async () => {
-      //GIVEN
-
-      //WHEN
       const { body } = await mockApp
         .post("/users/tags")
         .send({ tagName: "tagName" })
         .set("Authorization", `Bearer ${uid}`)
         .expect(200);
 
-      //THEN
       expect(body).toEqual({
         message: "Tag updated",
         data: { ...newTag, _id: newTag._id },
@@ -945,31 +851,23 @@ describe("user controller test", () => {
       expect(addTagMock).toHaveBeenCalledWith(uid, "tagName");
     });
     it("should fail without mandatory properties", async () => {
-      //GIVEN
-
-      //WHEN
       const { body } = await mockApp
         .post("/users/tags")
         .set("Authorization", `Bearer ${uid}`)
         .expect(422);
 
-      //THEN
       expect(body).toEqual({
         message: "Invalid request data schema",
         validationErrors: ['"tagName" Required'],
       });
     });
     it("should fail with unknown properties", async () => {
-      //GIVEN
-
-      //WHEN
       const { body } = await mockApp
         .post("/users/tags")
         .set("Authorization", `Bearer ${uid}`)
         .send({ tagName: "tagName", extra: "value" })
         .expect(422);
 
-      //THEN
       expect(body).toEqual({
         message: "Invalid request data schema",
         validationErrors: ["Unrecognized key(s) in object: 'extra'"],
@@ -984,15 +882,12 @@ describe("user controller test", () => {
     });
 
     it("should clear tag pb", async () => {
-      //GIVEN
       const tagId = newId();
-      //WHEN
       const { body } = await mockApp
         .delete(`/users/tags/${tagId}/personalBest`)
         .set("Authorization", `Bearer ${uid}`)
         .expect(200);
 
-      //THEN
       expect(body).toEqual({
         message: "Tag PB cleared",
         data: null,
@@ -1008,17 +903,14 @@ describe("user controller test", () => {
     });
 
     it("should update tag", async () => {
-      //GIVEN
       const tagId = newId();
 
-      //WHEN
       const { body } = await mockApp
         .patch(`/users/tags`)
         .set("Authorization", `Bearer ${uid}`)
         .send({ tagId, newName: "newName" })
         .expect(200);
 
-      //THEN
       expect(body).toEqual({
         message: "Tag updated",
         data: null,
@@ -1026,20 +918,17 @@ describe("user controller test", () => {
       expect(editTagMock).toHaveBeenCalledWith(uid, tagId, "newName");
     });
     it("should fail without mandatory properties", async () => {
-      //WHEN
       const { body } = await mockApp
         .patch(`/users/tags`)
         .set("Authorization", `Bearer ${uid}`)
         .expect(422);
 
-      //THEN
       expect(body).toEqual({
         message: "Invalid request data schema",
         validationErrors: ['"tagId" Required', '"newName" Required'],
       });
     });
     it("should fail with unknown properties", async () => {
-      //WHEN
       const { body } = await mockApp
         .patch(`/users/tags`)
         .set("Authorization", `Bearer ${uid}`)
@@ -1050,7 +939,6 @@ describe("user controller test", () => {
         })
         .expect(422);
 
-      //THEN
       expect(body).toEqual({
         message: "Invalid request data schema",
         validationErrors: ["Unrecognized key(s) in object: 'extra'"],
@@ -1065,16 +953,13 @@ describe("user controller test", () => {
     });
 
     it("should remove tag", async () => {
-      //GIVEN
       const tagId = newId();
 
-      //WHEN
       const { body } = await mockApp
         .delete(`/users/tags/${tagId}`)
         .set("Authorization", `Bearer ${uid}`)
         .expect(200);
 
-      //THEN
       expect(body).toEqual({
         message: "Tag deleted",
         data: null,
@@ -1091,7 +976,6 @@ describe("user controller test", () => {
     });
 
     it("should get tags", async () => {
-      //GIVEN
       const tagOne: UserDal.DBUserTag = {
         _id: newId(),
         name: "tagOne",
@@ -1105,13 +989,11 @@ describe("user controller test", () => {
 
       getTagsMock.mockResolvedValue([tagOne, tagTwo]);
 
-      //WHEN
       const { body } = await mockApp
         .get("/users/tags")
         .set("Authorization", `Bearer ${uid}`)
         .expect(200);
 
-      //THEN
       expect(body).toEqual({
         message: "Tags retrieved",
         data: [
@@ -1129,7 +1011,6 @@ describe("user controller test", () => {
     });
 
     it("should update lb", async () => {
-      //WHEN
       const { body } = await mockApp
         .patch("/users/leaderboardMemory")
         .send({
@@ -1141,7 +1022,6 @@ describe("user controller test", () => {
         .set("Authorization", `Bearer ${uid}`)
         .expect(200);
 
-      //THEN
       expect(body).toEqual({
         message: "Leaderboard memory updated",
         data: null,
@@ -1158,13 +1038,11 @@ describe("user controller test", () => {
     });
 
     it("should fail without mandatory properties", async () => {
-      //WHEN
       const { body } = await mockApp
         .patch("/users/leaderboardMemory")
         .set("Authorization", `Bearer ${uid}`)
         .expect(422);
 
-      //THEN
       expect(body).toEqual({
         message: "Invalid request data schema",
         validationErrors: [
@@ -1176,7 +1054,6 @@ describe("user controller test", () => {
       });
     });
     it("should fail with unknown properties", async () => {
-      //WHEN
       const { body } = await mockApp
         .patch("/users/leaderboardMemory")
         .set("Authorization", `Bearer ${uid}`)
@@ -1189,7 +1066,6 @@ describe("user controller test", () => {
         })
         .expect(422);
 
-      //THEN
       expect(body).toEqual({
         message: "Invalid request data schema",
         validationErrors: ["Unrecognized key(s) in object: 'extra'"],
@@ -1202,7 +1078,6 @@ describe("user controller test", () => {
       getThemesMock.mockClear();
     });
     it("should get custom themes", async () => {
-      //GIVEN
       const themeOne: UserDal.DBCustomTheme = {
         _id: newId(),
         name: "themeOne",
@@ -1215,13 +1090,11 @@ describe("user controller test", () => {
       };
       getThemesMock.mockResolvedValue([themeOne, themeTwo]);
 
-      //WHEN
       const { body } = await mockApp
         .get("/users/customThemes")
         .set("Authorization", `Bearer ${uid}`)
         .expect(200);
 
-      //THEN
       expect(body).toEqual({
         message: "Custom themes retrieved",
         data: [
@@ -1238,7 +1111,6 @@ describe("user controller test", () => {
     });
 
     it("should add", async () => {
-      //GIVEN
       const addedTheme: UserDal.DBCustomTheme = {
         _id: newId(),
         name: "custom",
@@ -1246,7 +1118,6 @@ describe("user controller test", () => {
       };
       addThemeMock.mockResolvedValue(addedTheme);
 
-      //WHEN
       const { body } = await mockApp
         .post("/users/customThemes")
         .set("Authorization", `Bearer ${uid}`)
@@ -1256,7 +1127,6 @@ describe("user controller test", () => {
         })
         .expect(200);
 
-      //THEN
       expect(body).toEqual({
         message: "Custom theme added",
         data: { ...addedTheme, _id: addedTheme._id },
@@ -1267,20 +1137,17 @@ describe("user controller test", () => {
       });
     });
     it("should fail without mandatory properties", async () => {
-      //WHEN
       const { body } = await mockApp
         .post("/users/customThemes")
         .set("Authorization", `Bearer ${uid}`)
         .expect(422);
 
-      //THEN
       expect(body).toEqual({
         message: "Invalid request data schema",
         validationErrors: ['"name" Required', '"colors" Required'],
       });
     });
     it("should fail with unknown properties", async () => {
-      //WHEN
       const { body } = await mockApp
         .post("/users/customThemes")
         .set("Authorization", `Bearer ${uid}`)
@@ -1291,14 +1158,12 @@ describe("user controller test", () => {
         })
         .expect(422);
 
-      //THEN
       expect(body).toEqual({
         message: "Invalid request data schema",
         validationErrors: ["Unrecognized key(s) in object: 'extra'"],
       });
     });
     it("should fail with invalid properties", async () => {
-      //WHEN
       const { body } = await mockApp
         .post("/users/customThemes")
         .set("Authorization", `Bearer ${uid}`)
@@ -1308,7 +1173,6 @@ describe("user controller test", () => {
         })
         .expect(422);
 
-      //THEN
       expect(body).toEqual({
         message: "Invalid request data schema",
         validationErrors: [
@@ -1326,17 +1190,14 @@ describe("user controller test", () => {
     });
 
     it("should remove theme", async () => {
-      //GIVEN
       const themeId = newId();
 
-      //WHEN
       const { body } = await mockApp
         .delete("/users/customThemes")
         .set("Authorization", `Bearer ${uid}`)
         .send({ themeId })
         .expect(200);
 
-      //THEN
       expect(body).toEqual({
         message: "Custom theme removed",
         data: null,
@@ -1344,27 +1205,23 @@ describe("user controller test", () => {
       expect(removeThemeMock).toHaveBeenCalledWith(uid, themeId);
     });
     it("should fail without mandatory properties", async () => {
-      //WHEN
       const { body } = await mockApp
         .delete("/users/customThemes")
         .set("Authorization", `Bearer ${uid}`)
         .expect(422);
 
-      //THEN
       expect(body).toEqual({
         message: "Invalid request data schema",
         validationErrors: ['"themeId" Required'],
       });
     });
     it("should fail with unknown properties", async () => {
-      //WHEN
       const { body } = await mockApp
         .delete("/users/customThemes")
         .set("Authorization", `Bearer ${uid}`)
         .send({ themeId: newId(), extra: "value" })
         .expect(422);
 
-      //THEN
       expect(body).toEqual({
         message: "Invalid request data schema",
         validationErrors: ["Unrecognized key(s) in object: 'extra'"],
@@ -1378,14 +1235,12 @@ describe("user controller test", () => {
     });
 
     it("should edit custom theme", async () => {
-      //GIVEN
       const themeId = newId();
       const theme = {
         name: "newName",
         colors: new Array(10).fill("#000000") as any,
       };
 
-      //WHEN
       const { body } = await mockApp
         .patch("/users/customThemes")
         .set("Authorization", `Bearer ${uid}`)
@@ -1395,7 +1250,6 @@ describe("user controller test", () => {
         })
         .expect(200);
 
-      //THEN
       expect(body).toEqual({
         message: "Custom theme updated",
         data: null,
@@ -1403,20 +1257,17 @@ describe("user controller test", () => {
       expect(editThemeMock).toHaveBeenCalledWith(uid, themeId, theme);
     });
     it("should fail without mandatory properties", async () => {
-      //WHEN
       const { body } = await mockApp
         .patch("/users/customThemes")
         .set("Authorization", `Bearer ${uid}`)
         .expect(422);
 
-      //THEN
       expect(body).toEqual({
         message: "Invalid request data schema",
         validationErrors: ['"themeId" Required', '"theme" Required'],
       });
     });
     it("should fail with unknown properties", async () => {
-      //WHEN
       const { body } = await mockApp
         .patch("/users/customThemes")
         .set("Authorization", `Bearer ${uid}`)
@@ -1431,7 +1282,6 @@ describe("user controller test", () => {
         })
         .expect(422);
 
-      //THEN
       expect(body).toEqual({
         message: "Invalid request data schema",
         validationErrors: [
@@ -1448,18 +1298,15 @@ describe("user controller test", () => {
     });
 
     it("should get pbs", async () => {
-      //GIVEN
       const personalBest: PersonalBest = pb(15);
       getPBMock.mockResolvedValue(personalBest);
 
-      //WHEN
       const { body } = await mockApp
         .get("/users/personalBests")
         .set("Authorization", `Bearer ${uid}`)
         .query({ mode: "time", mode2: "15" })
         .expect(200);
 
-      //THEN
       expect(body).toEqual({
         message: "Personal bests retrieved",
         data: personalBest,
@@ -1468,34 +1315,29 @@ describe("user controller test", () => {
     });
 
     it("should fail without mandatory query parameters", async () => {
-      //WHEN
       const { body } = await mockApp
         .get("/users/personalBests")
         .set("Authorization", `Bearer ${uid}`)
         .expect(422);
 
-      //THEN
       expect(body).toEqual({
         message: "Invalid query schema",
         validationErrors: ['"mode" Required'],
       });
     });
     it("should fail with unknown query parameters", async () => {
-      //WHEN
       const { body } = await mockApp
         .get("/users/personalBests")
         .set("Authorization", `Bearer ${uid}`)
         .query({ mode: "time", mode2: "15", extra: "value" })
         .expect(422);
 
-      //THEN
       expect(body).toEqual({
         message: "Invalid query schema",
         validationErrors: ["Unrecognized key(s) in object: 'extra'"],
       });
     });
     it("should fail with invalid query parameters", async () => {
-      //WHEN
       const { body } = await mockApp
         .get("/users/personalBests")
         .set("Authorization", `Bearer ${uid}`)
@@ -1503,7 +1345,6 @@ describe("user controller test", () => {
 
         .expect(422);
 
-      //THEN
       expect(body).toEqual({
         message: "Invalid query schema",
         validationErrors: [
@@ -1520,7 +1361,6 @@ describe("user controller test", () => {
     });
 
     it("should get stats", async () => {
-      //GIVEN
       const stats: Pick<
         UserDal.DBUser,
         "startedTests" | "completedTests" | "timeTyping"
@@ -1531,13 +1371,11 @@ describe("user controller test", () => {
       };
       getStatsMock.mockResolvedValue(stats);
 
-      //WHEN
       const { body } = await mockApp
         .get("/users/stats")
         .set("Authorization", `Bearer ${uid}`)
         .expect(200);
 
-      //THEN
       expect(body).toEqual({
         message: "Personal stats retrieved",
         data: stats,
@@ -1553,20 +1391,17 @@ describe("user controller test", () => {
     });
 
     it("should get favorite quites", async () => {
-      //GIVEN
       const favoriteQuotes = {
         english: ["1", "2"],
         german: ["1", "3"],
       };
       getFavoriteQuotesMock.mockResolvedValue(favoriteQuotes);
 
-      //WHEN
       const { body } = await mockApp
         .get("/users/favoriteQuotes")
         .set("Authorization", `Bearer ${uid}`)
         .expect(200);
 
-      //THEN
       expect(body).toEqual({
         message: "Favorite quotes retrieved",
         data: favoriteQuotes,
@@ -1580,14 +1415,12 @@ describe("user controller test", () => {
       addFavoriteQuoteMock.mockClear().mockResolvedValue();
     });
     it("should add", async () => {
-      //WHEN
       const { body } = await mockApp
         .post("/users/favoriteQuotes")
         .set("Authorization", `Bearer ${uid}`)
         .send({ language: "english", quoteId: "7" })
         .expect(200);
 
-      //THEN
       expect(body).toEqual({
         message: "Quote added to favorites",
         data: null,
@@ -1600,27 +1433,23 @@ describe("user controller test", () => {
       );
     });
     it("should fail without mandatory properties", async () => {
-      //WHEN
       const { body } = await mockApp
         .post("/users/favoriteQuotes")
         .set("Authorization", `Bearer ${uid}`)
         .expect(422);
 
-      //THEN
       expect(body).toEqual({
         message: "Invalid request data schema",
         validationErrors: ['"language" Required', '"quoteId" Invalid input'],
       });
     });
     it("should fail unknown properties", async () => {
-      //WHEN
       const { body } = await mockApp
         .post("/users/favoriteQuotes")
         .set("Authorization", `Bearer ${uid}`)
         .send({ language: "english", quoteId: "7", extra: "value" })
         .expect(422);
 
-      //THEN
       expect(body).toEqual({
         message: "Invalid request data schema",
         validationErrors: ["Unrecognized key(s) in object: 'extra'"],
@@ -1634,14 +1463,12 @@ describe("user controller test", () => {
     });
 
     it("should remove quote", async () => {
-      //WHEN
       const { body } = await mockApp
         .delete("/users/favoriteQuotes")
         .set("Authorization", `Bearer ${uid}`)
         .send({ language: "english", quoteId: "7" })
         .expect(200);
 
-      //THEN
       expect(body).toEqual({
         message: "Quote removed from favorites",
         data: null,
@@ -1649,27 +1476,23 @@ describe("user controller test", () => {
       expect(removeFavoriteQuoteMock).toHaveBeenCalledWith(uid, "english", "7");
     });
     it("should fail without mandatory properties", async () => {
-      //WHEN
       const { body } = await mockApp
         .delete("/users/favoriteQuotes")
         .set("Authorization", `Bearer ${uid}`)
         .expect(422);
 
-      //THEN
       expect(body).toEqual({
         message: "Invalid request data schema",
         validationErrors: ['"language" Required', '"quoteId" Invalid input'],
       });
     });
     it("should fail unknown properties", async () => {
-      //WHEN
       const { body } = await mockApp
         .delete("/users/favoriteQuotes")
         .set("Authorization", `Bearer ${uid}`)
         .send({ language: "english", quoteId: "7", extra: "value" })
         .expect(422);
 
-      //THEN
       expect(body).toEqual({
         message: "Invalid request data schema",
         validationErrors: ["Unrecognized key(s) in object: 'extra'"],
@@ -1743,14 +1566,10 @@ describe("user controller test", () => {
     });
 
     it("should get by name without authentication", async () => {
-      //GIVEN
-
       getUserByNameMock.mockResolvedValue(foundUser as any);
 
-      //WHEN
       const { body } = await mockApp.get("/users/bob/profile").expect(200);
 
-      //THEN
       expect(body).toEqual({
         message: "Profile retrieved",
         data: {
@@ -1801,17 +1620,14 @@ describe("user controller test", () => {
       expect(getUserMock).not.toHaveBeenCalled();
     });
     it("should get testActivity if enabled", async () => {
-      //GIVEN
       vi.useFakeTimers({ toFake: ["Date"] }).setSystemTime(1712102400000);
       getUserByNameMock.mockResolvedValue({
         ...foundUser,
         profileDetails: { showActivityOnPublicProfile: true },
       } as any);
 
-      //WHEN
       const { body } = await mockApp.get("/users/bob/profile").expect(200);
 
-      //THEN
       expect(body.data.testActivity).toEqual(
         expect.objectContaining({
           lastDay: 1712102400000,
@@ -1820,31 +1636,25 @@ describe("user controller test", () => {
       );
     });
     it("should not get testActivity if disabled", async () => {
-      //GIVEN
       vi.useFakeTimers({ toFake: ["Date"] }).setSystemTime(1712102400000);
       getUserByNameMock.mockResolvedValue({
         ...foundUser,
         profileDetails: { showActivityOnPublicProfile: false },
       } as any);
 
-      //WHEN
       const { body } = await mockApp.get("/users/bob/profile").expect(200);
 
-      //THEN
       expect(body.data.testActivity).toBeUndefined();
     });
 
     it("should get base profile for banned user", async () => {
-      //GIVEN
       getUserByNameMock.mockResolvedValue({
         ...foundUser,
         banned: true,
       } as any);
 
-      //WHEN
       const { body } = await mockApp.get("/users/bob/profile").expect(200);
 
-      //THEN
       expect(body).toEqual({
         message: "Profile retrived: banned user",
         data: {
@@ -1886,17 +1696,14 @@ describe("user controller test", () => {
       expect(getUserMock).not.toHaveBeenCalled();
     });
     it("should get by uid without authentication", async () => {
-      //GIVEN
       const uid = foundUser.uid;
       getUserMock.mockResolvedValue(foundUser as any);
 
-      //WHEN
       const { body } = await mockApp
         .get(`/users/${uid}/profile`)
         .query({ isUid: "" })
         .expect(200);
 
-      //THEN
       expect(body).toEqual({
         message: "Profile retrieved",
         data: expect.objectContaining({
@@ -1911,17 +1718,14 @@ describe("user controller test", () => {
       );
     });
     it("should get by uid with json query flag", async () => {
-      //GIVEN
       const uid = foundUser.uid;
       getUserMock.mockResolvedValue(foundUser as any);
 
-      //WHEN
       await mockApp
         .get(`/users/${uid}/profile`)
         .query({ isUid: true })
         .expect(200);
 
-      //THEN
       expect(getUserByNameMock).not.toHaveBeenCalled();
       expect(getUserMock).toHaveBeenCalledWith(
         uid,
@@ -1930,16 +1734,13 @@ describe("user controller test", () => {
       );
     });
     it("should get by name with json query flag false", async () => {
-      //GIVEN
       getUserByNameMock.mockResolvedValue(foundUser as any);
 
-      //WHEN
       await mockApp
         .get(`/users/bob/profile`)
         .query({ isUid: false })
         .expect(200);
 
-      //THEN
       expect(getUserByNameMock).toHaveBeenCalledWith(
         "bob",
         "get user profile",
@@ -1948,25 +1749,20 @@ describe("user controller test", () => {
       expect(getUserMock).not.toHaveBeenCalled();
     });
     it("should fail with invalid isUid", async () => {
-      //WHEN
       const { body } = await mockApp
         .get(`/users/bob/profile`)
         .query({ isUid: "yes" })
         .expect(422);
 
-      //THEN
       expect(body.message).toEqual("Invalid query schema");
       expect(getUserByNameMock).not.toHaveBeenCalled();
       expect(getUserMock).not.toHaveBeenCalled();
     });
     it("should fail if feature is disabled", async () => {
-      //GIVEN
       await enableProfiles(false);
 
-      //WHEN
       const { body } = await mockApp.get(`/users/bob/profile`).expect(503);
 
-      //THEN
       expect(body.message).toEqual("Profiles are not available at this time");
     });
   });
@@ -1985,7 +1781,6 @@ describe("user controller test", () => {
     });
 
     it("should update", async () => {
-      //GIVEN
       const newProfile = {
         bio: "newBio",
         keyboard: "newKeyboard",
@@ -1998,7 +1793,6 @@ describe("user controller test", () => {
         showActivityOnPublicProfile: false,
       };
 
-      //WHEN
       const { body } = await mockApp
         .patch("/users/profile")
         .set("Authorization", `Bearer ${uid}`)
@@ -2008,7 +1802,6 @@ describe("user controller test", () => {
         })
         .expect(200);
 
-      //THEN
       expect(body).toEqual({
         message: "Profile updated",
         data: newProfile,
@@ -2031,7 +1824,6 @@ describe("user controller test", () => {
       );
     });
     it("should update with empty strings", async () => {
-      //GIVEN
       const newProfile = {
         bio: "",
         keyboard: "",
@@ -2043,14 +1835,12 @@ describe("user controller test", () => {
         },
       };
 
-      //WHEN
       const { body } = await mockApp
         .patch("/users/profile")
         .set("Authorization", `Bearer ${uid}`)
         .send(newProfile)
         .expect(200);
 
-      //THEN
       expect(body).toEqual({
         message: "Profile updated",
         data: newProfile,
@@ -2072,14 +1862,12 @@ describe("user controller test", () => {
       );
     });
     it("should fail with the legacy no badge sentinel", async () => {
-      //WHEN
       const { body } = await mockApp
         .patch("/users/profile")
         .set("Authorization", `Bearer ${uid}`)
         .send({ selectedBadgeId: -1 })
         .expect(422);
 
-      //THEN
       expect(body).toEqual({
         message: "Invalid request data schema",
         validationErrors: [
@@ -2089,7 +1877,6 @@ describe("user controller test", () => {
       expect(updateProfileMock).not.toHaveBeenCalled();
     });
     it("should fail with unknown properties", async () => {
-      //WHEN
       const { body } = await mockApp
         .patch("/users/profile")
         .set("Authorization", `Bearer ${uid}`)
@@ -2101,7 +1888,6 @@ describe("user controller test", () => {
         })
         .expect(422);
 
-      //THEN
       expect(body).toEqual({
         message: "Invalid request data schema",
         validationErrors: [
@@ -2111,7 +1897,6 @@ describe("user controller test", () => {
       });
     });
     it("should sanitize inputs", async () => {
-      //WHEN
       await mockApp
         .patch("/users/profile")
         .set("Authorization", `Bearer ${uid}`)
@@ -2121,7 +1906,6 @@ describe("user controller test", () => {
         })
         .expect(200);
 
-      //THEN
       expect(updateProfileMock).toHaveBeenCalledWith(
         uid,
         {
@@ -2133,7 +1917,6 @@ describe("user controller test", () => {
       );
     });
     it("should fail with disallowed word", async () => {
-      //WHEN
       const { body } = await mockApp
         .patch("/users/profile")
         .set("Authorization", `Bearer ${uid}`)
@@ -2148,7 +1931,6 @@ describe("user controller test", () => {
         })
         .expect(422);
 
-      //THEN
       expect(body).toEqual({
         message: "Invalid request data schema",
         validationErrors: [
@@ -2161,7 +1943,6 @@ describe("user controller test", () => {
       });
     });
     it("should fail with properties exceeding max lengths", async () => {
-      //WHEN
       const { body } = await mockApp
         .patch("/users/profile")
         .set("Authorization", `Bearer ${uid}`)
@@ -2178,7 +1959,6 @@ describe("user controller test", () => {
         })
         .expect(422);
 
-      //THEN
       expect(body).toEqual({
         message: "Invalid request data schema",
         validationErrors: [
@@ -2191,7 +1971,6 @@ describe("user controller test", () => {
       });
     });
     it("should fail with website not using https", async () => {
-      //WHEN
       const { body } = await mockApp
         .patch("/users/profile")
         .set("Authorization", `Bearer ${uid}`)
@@ -2202,7 +1981,6 @@ describe("user controller test", () => {
         })
         .expect(422);
 
-      //THEN
       expect(body).toEqual({
         message: "Invalid request data schema",
         validationErrors: [
@@ -2211,17 +1989,14 @@ describe("user controller test", () => {
       });
     });
     it("should fail if feature is disabled", async () => {
-      //GIVEN
       await enableProfiles(false);
 
-      //WHEN
       const { body } = await mockApp
         .patch("/users/profile")
         .set("Authorization", `Bearer ${uid}`)
         .send({})
         .expect(503);
 
-      //THEN
       expect(body.message).toEqual("Profiles are not available at this time");
     });
   });
@@ -2243,7 +2018,6 @@ describe("user controller test", () => {
     });
 
     it("should report", async () => {
-      //WHEN
       const uidToReport = newId();
 
       const { body } = await mockApp
@@ -2257,7 +2031,6 @@ describe("user controller test", () => {
         })
         .expect(200);
 
-      //THEN
       expect(body).toEqual({
         message: "User reported",
         data: null,
@@ -2279,13 +2052,11 @@ describe("user controller test", () => {
       expect(verifyCaptchaMock).toHaveBeenCalledWith("captcha", "user-report");
     });
     it("should fail without mandatory properties", async () => {
-      //WHEN
       const { body } = await mockApp
         .post("/users/report")
         .set("Authorization", `Bearer ${uid}`)
         .expect(422);
 
-      //THEN
       expect(body).toEqual({
         message: "Invalid request data schema",
         validationErrors: [
@@ -2296,7 +2067,6 @@ describe("user controller test", () => {
       });
     });
     it("should fail with unknown properties", async () => {
-      //WHEN
       const { body } = await mockApp
         .post("/users/report")
         .set("Authorization", `Bearer ${uid}`)
@@ -2309,17 +2079,14 @@ describe("user controller test", () => {
         })
         .expect(422);
 
-      //THEN
       expect(body).toEqual({
         message: "Invalid request data schema",
         validationErrors: ["Unrecognized key(s) in object: 'extra'"],
       });
     });
     it("should fail with invalid captcha", async () => {
-      //GIVEN
       verifyCaptchaMock.mockResolvedValue(false);
 
-      //WHEN
       const { body } = await mockApp
         .post("/users/report")
         .set("Authorization", `Bearer ${uid}`)
@@ -2331,7 +2098,6 @@ describe("user controller test", () => {
         })
         .expect(422);
 
-      //THEN
       expect(body).toEqual({
         message: "Captcha challenge failed",
         data: { uid },
@@ -2340,7 +2106,6 @@ describe("user controller test", () => {
       expect(createReportMock).not.toHaveBeenCalled();
     });
     it("should fail with invalid properties", async () => {
-      //WHEN
       const { body } = await mockApp
         .post("/users/report")
         .set("Authorization", `Bearer ${uid}`)
@@ -2352,7 +2117,6 @@ describe("user controller test", () => {
         })
         .expect(422);
 
-      //THEN
       expect(body).toEqual({
         message: "Invalid request data schema",
         validationErrors: [
@@ -2362,10 +2126,8 @@ describe("user controller test", () => {
       });
     });
     it("should fail if user can not report", async () => {
-      //GIVEN
       getPartialUserMock.mockResolvedValue({ canReport: false } as any);
 
-      //WHEN
       const { body } = await mockApp
         .post("/users/report")
         .set("Authorization", `Bearer ${uid}`)
@@ -2377,14 +2139,11 @@ describe("user controller test", () => {
         })
         .expect(403);
 
-      //THEN
       expect(body.message).toEqual("You don't have permission to do this.");
     });
     it("should fail if feature is disabled", async () => {
-      //GIVEN
       await enableReporting(false);
 
-      //WHEN
       const { body } = await mockApp
         .post("/users/report")
         .set("Authorization", `Bearer ${uid}`)
@@ -2396,7 +2155,6 @@ describe("user controller test", () => {
         })
         .expect(503);
 
-      //THEN
       expect(body.message).toEqual("User reporting is unavailable.");
     });
   });
@@ -2412,14 +2170,12 @@ describe("user controller test", () => {
     });
 
     it("should set", async () => {
-      //WHEN
       const { body } = await mockApp
         .post("/users/setStreakHourOffset")
         .set("Authorization", `Bearer ${uid}`)
         .send({ hourOffset: -2 })
         .expect(200);
 
-      //THEN
       expect(body).toEqual({
         message: "Streak hour offset set",
         data: null,
@@ -2433,31 +2189,26 @@ describe("user controller test", () => {
       );
     });
     it("should fail if offset already set", async () => {
-      //GIVEN
       getPartialUserMock.mockResolvedValue({
         streak: { hourOffset: -2 },
       } as any);
 
-      //WHEN
       const { body } = await mockApp
         .post("/users/setStreakHourOffset")
         .set("Authorization", `Bearer ${uid}`)
         .send({ hourOffset: -2 })
         .expect(403);
 
-      //THEN
       expect(body.message).toEqual("Streak hour offset already set");
       expect(setStreakHourOffsetMock).not.toHaveBeenCalled();
       expect(addImportantLogMock).not.toHaveBeenCalled();
     });
     it("should fail without mandatory properties", async () => {
-      //WHEN
       const { body } = await mockApp
         .post("/users/setStreakHourOffset")
         .set("Authorization", `Bearer ${uid}`)
         .expect(422);
 
-      //THEN
       expect(body).toEqual({
         message: "Invalid request data schema",
         validationErrors: ['"hourOffset" Required'],
@@ -2492,13 +2243,11 @@ describe("user controller test", () => {
       addImportantLogMock.mockClear().mockResolvedValue();
     });
     it("should revoke all tokens", async () => {
-      //WHEN
       const { body } = await mockApp
         .post("/users/revokeAllTokens")
         .set("Authorization", `Bearer ${uid}`)
         .expect(200);
 
-      //THEN
       expect(body).toEqual({
         message: "All tokens revoked",
         data: null,
@@ -2518,7 +2267,6 @@ describe("user controller test", () => {
       getUserMock.mockClear();
     });
     it("gets", async () => {
-      //GIVEN
       vi.useFakeTimers({ toFake: ["Date"] }).setSystemTime(1712102400000);
       const user = {
         uid: uid,
@@ -2528,14 +2276,12 @@ describe("user controller test", () => {
       } as Partial<UserDal.DBUser> as UserDal.DBUser;
       getUserMock.mockResolvedValue(user);
 
-      //WHEN
       const result = await mockApp
         .get("/users/currentTestActivity")
         .set("Authorization", `Bearer ${uid}`)
         .send()
         .expect(200);
 
-      //THEN
       expect(result.body.data.lastDay).toEqual(1712102400000);
       const testsByDays = result.body.data.testsByDays;
       expect(testsByDays).toHaveLength(372);
@@ -2552,7 +2298,6 @@ describe("user controller test", () => {
       getUserMock.mockClear();
     });
     it("gets", async () => {
-      //GIVEN
       const user = {
         uid: uid,
         streak: {
@@ -2564,14 +2309,12 @@ describe("user controller test", () => {
       } as Partial<UserDal.DBUser> as UserDal.DBUser;
       getUserMock.mockResolvedValue(user);
 
-      //WHEN
       const result = await mockApp
         .get("/users/streak")
         .set("Authorization", `Bearer ${uid}`)
         .send()
         .expect(200);
 
-      //THEN
       const streak: UserStreak = result.body.data;
       expect(streak).toEqual({
         lastResultTimestamp: 1712102400000,

@@ -177,8 +177,6 @@ describe("config migration", () => {
           expected: { timerStyle: "mini" },
         },
       ])(`$given`, ({ given, expected }) => {
-        //WHEN
-
         const description = `given: ${JSON.stringify(
           given,
         )}, expected: ${JSON.stringify(expected)} `;

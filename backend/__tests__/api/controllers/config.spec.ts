@@ -14,20 +14,17 @@ describe("ConfigController", () => {
     });
 
     it("should get the users config", async () => {
-      //GIVEN
       getConfigMock.mockResolvedValue({
         _id: newId(),
         uid: uid,
         config: { language: "english" },
       });
 
-      //WHEN
       const { body } = await mockApp
         .get("/configs")
         .set("Authorization", `Bearer ${uid}`)
         .expect(200);
 
-      //THEN
       expect(body).toStrictEqual({
         message: "Configuration retrieved",
         data: { language: "english" },
@@ -84,10 +81,8 @@ describe("ConfigController", () => {
     });
 
     it("should update the users config", async () => {
-      //GIVEN
       saveConfigMock.mockResolvedValue({} as any);
 
-      //WHEN
       const { body } = await mockApp
         .patch("/configs")
         .set("Authorization", `Bearer ${uid}`)
@@ -95,7 +90,6 @@ describe("ConfigController", () => {
         .send({ language: "english" })
         .expect(200);
 
-      //THEN
       expect(body).toStrictEqual({
         message: "Config updated",
         data: null,
@@ -120,7 +114,6 @@ describe("ConfigController", () => {
     );
 
     it("should fail with unknown config", async () => {
-      //WHEN
       const { body } = await mockApp
         .patch("/configs")
         .set("Authorization", `Bearer ${uid}`)
@@ -128,7 +121,6 @@ describe("ConfigController", () => {
         .send({ unknownValue: "unknown" })
         .expect(422);
 
-      //THEN
       expect(body).toStrictEqual({
         message: "Invalid request data schema",
         validationErrors: [`Unrecognized key(s) in object: 'unknownValue'`],
@@ -137,7 +129,6 @@ describe("ConfigController", () => {
       expect(saveConfigMock).not.toHaveBeenCalled();
     });
     it("should fail with invalid configs", async () => {
-      //WHEN
       const { body } = await mockApp
         .patch("/configs")
         .set("Authorization", `Bearer ${uid}`)
@@ -145,7 +136,6 @@ describe("ConfigController", () => {
         .send({ autoSwitchTheme: "yes", confidenceMode: "pretty" })
         .expect(422);
 
-      //THEN
       expect(body).toStrictEqual({
         message: "Invalid request data schema",
         validationErrors: [
@@ -165,17 +155,13 @@ describe("ConfigController", () => {
     });
 
     it("should delete the users config", async () => {
-      //GIVEN
       deleteConfigMock.mockResolvedValue();
-
-      //WHEN
 
       const { body } = await mockApp
         .delete("/configs")
         .set("Authorization", `Bearer ${uid}`)
         .expect(200);
 
-      //THEN
       expect(body).toStrictEqual({
         message: "Config deleted",
         data: null,
