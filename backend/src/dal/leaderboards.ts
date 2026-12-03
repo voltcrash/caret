@@ -1,4 +1,3 @@
-import type { Client } from "@caret/schemas/shared";
 import type { LeaderboardEntry } from "@caret/schemas/leaderboards";
 import { newId } from "../utils/id";
 import { statement } from "../db/client";
@@ -8,12 +7,7 @@ import { isDevEnvironment, omit } from "../utils/misc";
 export type DBLeaderboardEntry = Omit<LeaderboardEntry, "_id"> & {
   _id: string;
 };
-function board(
-  mode: string,
-  mode2: string,
-  language: string,
-  _client: Client = "web",
-): string {
+function board(mode: string, mode2: string, language: string): string {
   return `${language}_${mode}_${mode2}`;
 }
 function unpack(row: {
@@ -36,12 +30,11 @@ export async function get(
   page: number,
   pageSize: number,
   premium = false,
-  client: Client = "web",
 ): Promise<DBLeaderboardEntry[]> {
   if (page < 0 || pageSize < 0) throw new Error("Invalid page or pageSize");
   const rows = await statement(
     `SELECT s.uid,s.rank,s.data::text AS data ${snapshot} ORDER BY s.rank LIMIT ? OFFSET ?`,
-    board(mode, mode2, language, client),
+    board(mode, mode2, language),
     Math.min(pageSize, 1000),
     page * pageSize,
   ).all<{ uid: string; rank: number; data: string }>();
@@ -53,13 +46,12 @@ export async function getCount(
   mode: string,
   mode2: string,
   language: string,
-  client: Client = "web",
 ): Promise<number> {
   return (
     (await statement(
       // Manually seeded generations may omit the published entry count.
       "SELECT coalesce(g.entries,(SELECT count(*)::integer FROM leaderboard_snapshots s WHERE s.board=g.board AND s.generation=g.generation)) AS count FROM leaderboard_generations g WHERE g.board=?",
-      board(mode, mode2, language, client),
+      board(mode, mode2, language),
     ).first<number>("count")) ?? 0
   );
 }
@@ -68,11 +60,10 @@ export async function getRank(
   mode2: string,
   language: string,
   uid: string,
-  client: Client = "web",
 ): Promise<DBLeaderboardEntry | null> {
   const row = await statement(
     `SELECT s.uid,s.rank,s.data::text AS data ${snapshot} AND s.uid=?`,
-    board(mode, mode2, language, client),
+    board(mode, mode2, language),
     uid,
   ).first<{ uid: string; rank: number; data: string }>();
   return row ? unpack(row) : null;
@@ -101,9 +92,8 @@ export async function update(
   mode: string,
   mode2: string,
   language: string,
-  client: Client = "web",
 ): Promise<{ message: string; rank?: number }> {
-  const key = board(mode, mode2, language, client),
+  const key = board(mode, mode2, language),
     generation = newId();
   const minimum = isDevEnvironment()
     ? 0

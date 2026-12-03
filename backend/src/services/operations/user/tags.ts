@@ -27,7 +27,7 @@ export async function clearTagPb(
   const { uid } = context.actor;
   const { tagId } = input.params;
 
-  await UserDAL.removeTagPb(uid, tagId, input.query?.client);
+  await UserDAL.removeTagPb(uid, tagId);
   return new ApiResponse("Tag PB cleared", null);
 }
 export async function editTag(
@@ -52,10 +52,9 @@ export async function removeTag(
 }
 export async function getTags(
   context: ServiceContext,
-  input: OperationInput<ClientQuery>,
 ): Promise<GetTagsResponse> {
   const { uid } = context.actor;
 
-  const tags = await UserDAL.getTags(uid, input.query?.client);
+  const tags = await UserDAL.getTags(uid);
   return new ApiResponse("Tags retrieved", tags);
 }

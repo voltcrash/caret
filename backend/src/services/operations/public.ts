@@ -1,4 +1,3 @@
-import type { ClientQuery } from "@caret/schemas/shared";
 import {
   GetSpeedHistogramQuery,
   GetSpeedHistogramResponse,
@@ -13,19 +12,13 @@ export async function getSpeedHistogram(
   input: OperationInput<GetSpeedHistogramQuery>,
 ): Promise<GetSpeedHistogramResponse> {
   const { language, mode, mode2 } = input.query;
-  const data = await PublicDAL.getSpeedHistogram(
-    language,
-    mode,
-    mode2,
-    input.query.client,
-  );
+  const data = await PublicDAL.getSpeedHistogram(language, mode, mode2);
   return new ApiResponse("Public speed histogram retrieved", data);
 }
 
 export async function getTypingStats(
   _context: ServiceContext,
-  input: OperationInput<ClientQuery>,
 ): Promise<GetTypingStatsResponse> {
-  const data = await PublicDAL.getTypingStats(input.query?.client);
+  const data = await PublicDAL.getTypingStats();
   return new ApiResponse("Public typing stats retrieved", data);
 }

@@ -120,14 +120,12 @@ describe("Loaderboard Controller", () => {
         0,
         50,
         false,
-        undefined,
       );
 
       expect(getLeaderboardCountMock).toHaveBeenCalledWith(
         "time",
         "60",
         "english",
-        undefined,
       );
     });
 
@@ -164,7 +162,6 @@ describe("Loaderboard Controller", () => {
         page,
         pageSize,
         false,
-        undefined,
       );
     });
 
@@ -306,7 +303,6 @@ describe("Loaderboard Controller", () => {
         "60",
         "english",
         uid,
-        undefined,
       );
     });
     it("should get null if no rank", async () => {
@@ -327,7 +323,6 @@ describe("Loaderboard Controller", () => {
         "60",
         "english",
         uid,
-        undefined,
       );
       expect(body).toEqual({
         message: "Rank retrieved",

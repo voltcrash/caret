@@ -42,12 +42,7 @@ export async function getLeaderboard(
     throw new ApiError(404, "There is no leaderboard for this mode");
   }
 
-  const count = await LeaderboardsDAL.getCount(
-    mode,
-    mode2,
-    language,
-    input.query.client,
-  );
+  const count = await LeaderboardsDAL.getCount(mode, mode2, language);
   // Pages past the last entry are empty; skip the deep OFFSET scan.
   const leaderboard =
     page === 0 || page * pageSize < count
@@ -58,7 +53,6 @@ export async function getLeaderboard(
           page,
           pageSize,
           context.configuration.users.premium.enabled,
-          input.query.client,
         )
       : [];
   const normalizedLeaderboard = leaderboard.map((it) => omit(it, ["_id"]));
@@ -77,13 +71,7 @@ export async function getRankFromLeaderboard(
   const { language, mode, mode2 } = input.query;
   const { uid } = context.actor;
 
-  const data = await LeaderboardsDAL.getRank(
-    mode,
-    mode2,
-    language,
-    uid,
-    input.query.client,
-  );
+  const data = await LeaderboardsDAL.getRank(mode, mode2, language, uid);
 
   if (data === null) {
     return new ApiResponse("Rank retrieved", null);

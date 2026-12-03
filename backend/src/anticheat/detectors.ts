@@ -45,7 +45,7 @@ export function detect(
   maxFingerprints = 50,
 ): Verdict[] {
   const seen: string[] = [];
-  return samples.map(({ keySpacing, keyDuration, client = "web" }) => {
+  return samples.map(({ keySpacing, keyDuration }) => {
     const applicable: Detector[] = [];
     const flagged: Detector[] = [];
     const gaps = interior(keySpacing).length;
@@ -56,12 +56,12 @@ export function detect(
       keyDuration.slice(1, -1).length >= MIN_BOT_TIMING_SAMPLES
     ) {
       applicable.push("fixed-timing");
-      if (hasFixedTimingSignature(keySpacing, keyDuration, client)) {
+      if (hasFixedTimingSignature(keySpacing, keyDuration)) {
         flagged.push("fixed-timing");
       }
     }
 
-    const fingerprint = timingFingerprint(keySpacing, keyDuration, client);
+    const fingerprint = timingFingerprint(keySpacing, keyDuration);
     if (fingerprint !== undefined) {
       applicable.push("replayed-timing");
       if (matchesTimingFingerprint(fingerprint, seen)) {

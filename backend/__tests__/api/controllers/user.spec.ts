@@ -578,11 +578,10 @@ describe("user controller test", () => {
         message: "User's PB cleared",
         data: null,
       });
-      expect(clearPbMock).toHaveBeenCalledWith(uid, undefined);
+      expect(clearPbMock).toHaveBeenCalledWith(uid);
       expect(purgeUserFromDailyLeaderboardsMock).toHaveBeenCalledWith(
         uid,
         (await Configuration.getLiveConfiguration()).dailyLeaderboards,
-        "web",
       );
       expect(addImportantLogMock).toHaveBeenCalledWith(
         "user_cleared_pbs",
@@ -892,7 +891,7 @@ describe("user controller test", () => {
         message: "Tag PB cleared",
         data: null,
       });
-      expect(removeTagPbMock).toHaveBeenLastCalledWith(uid, tagId, undefined);
+      expect(removeTagPbMock).toHaveBeenLastCalledWith(uid, tagId);
     });
   });
 
@@ -1001,7 +1000,7 @@ describe("user controller test", () => {
           { ...tagTwo, _id: tagTwo._id },
         ],
       });
-      expect(getTagsMock).toHaveBeenCalledWith(uid, undefined);
+      expect(getTagsMock).toHaveBeenCalledWith(uid);
     });
   });
   describe("update lb memory", () => {
@@ -1033,7 +1032,6 @@ describe("user controller test", () => {
         "60",
         "english",
         7,
-        undefined,
       );
     });
 
@@ -1311,7 +1309,7 @@ describe("user controller test", () => {
         message: "Personal bests retrieved",
         data: personalBest,
       });
-      expect(getPBMock).toHaveBeenCalledWith(uid, "time", "15", undefined);
+      expect(getPBMock).toHaveBeenCalledWith(uid, "time", "15");
     });
 
     it("should fail without mandatory query parameters", async () => {
@@ -1381,7 +1379,7 @@ describe("user controller test", () => {
         data: stats,
       });
 
-      expect(getStatsMock).toHaveBeenCalledWith(uid, undefined);
+      expect(getStatsMock).toHaveBeenCalledWith(uid);
     });
   });
   describe("get favorite quotes", () => {
@@ -1612,11 +1610,7 @@ describe("user controller test", () => {
           details: foundUser.profileDetails,
         },
       });
-      expect(getUserByNameMock).toHaveBeenCalledWith(
-        "bob",
-        "get user profile",
-        undefined,
-      );
+      expect(getUserByNameMock).toHaveBeenCalledWith("bob", "get user profile");
       expect(getUserMock).not.toHaveBeenCalled();
     });
     it("should get testActivity if enabled", async () => {
@@ -1688,11 +1682,7 @@ describe("user controller test", () => {
           isPremium: true,
         },
       });
-      expect(getUserByNameMock).toHaveBeenCalledWith(
-        "bob",
-        "get user profile",
-        undefined,
-      );
+      expect(getUserByNameMock).toHaveBeenCalledWith("bob", "get user profile");
       expect(getUserMock).not.toHaveBeenCalled();
     });
     it("should get by uid without authentication", async () => {
@@ -1711,11 +1701,7 @@ describe("user controller test", () => {
         }),
       });
       expect(getUserByNameMock).not.toHaveBeenCalled();
-      expect(getUserMock).toHaveBeenCalledWith(
-        uid,
-        "get user profile",
-        undefined,
-      );
+      expect(getUserMock).toHaveBeenCalledWith(uid, "get user profile");
     });
     it("should get by uid with json query flag", async () => {
       const uid = foundUser.uid;
@@ -1727,11 +1713,7 @@ describe("user controller test", () => {
         .expect(200);
 
       expect(getUserByNameMock).not.toHaveBeenCalled();
-      expect(getUserMock).toHaveBeenCalledWith(
-        uid,
-        "get user profile",
-        undefined,
-      );
+      expect(getUserMock).toHaveBeenCalledWith(uid, "get user profile");
     });
     it("should get by name with json query flag false", async () => {
       getUserByNameMock.mockResolvedValue(foundUser as any);
@@ -1741,11 +1723,7 @@ describe("user controller test", () => {
         .query({ isUid: false })
         .expect(200);
 
-      expect(getUserByNameMock).toHaveBeenCalledWith(
-        "bob",
-        "get user profile",
-        undefined,
-      );
+      expect(getUserByNameMock).toHaveBeenCalledWith("bob", "get user profile");
       expect(getUserMock).not.toHaveBeenCalled();
     });
     it("should fail with invalid isUid", async () => {
@@ -2181,7 +2159,7 @@ describe("user controller test", () => {
         data: null,
       });
 
-      expect(setStreakHourOffsetMock).toHaveBeenCalledWith(uid, -2, undefined);
+      expect(setStreakHourOffsetMock).toHaveBeenCalledWith(uid, -2);
       expect(addImportantLogMock).toHaveBeenCalledWith(
         "user_streak_hour_offset_set",
         { hourOffset: -2 },

@@ -23,12 +23,9 @@ export async function setStreakHourOffset(
   const { hourOffset } = input.body;
 
   await atomicUser(uid, async () => {
-    const user = await UserDAL.getPartialUser(
-      uid,
-      "update user profile",
-      ["streak"],
-      input.query?.client,
-    );
+    const user = await UserDAL.getPartialUser(uid, "update user profile", [
+      "streak",
+    ]);
 
     if (
       user.streak?.hourOffset !== undefined &&
@@ -37,7 +34,7 @@ export async function setStreakHourOffset(
       throw new ApiError(403, "Streak hour offset already set");
     }
 
-    await UserDAL.setStreakHourOffset(uid, hourOffset, input.query?.client);
+    await UserDAL.setStreakHourOffset(uid, hourOffset);
 
     await addImportantLog("user_streak_hour_offset_set", { hourOffset }, uid);
   });
@@ -82,16 +79,13 @@ export function generateCurrentTestActivity(
 }
 export async function getTestActivity(
   context: ServiceContext,
-  input: OperationInput<ClientQuery>,
 ): Promise<GetTestActivityResponse> {
   const { uid } = context.actor;
   const premiumFeaturesEnabled = context.configuration.users.premium.enabled;
-  const user = await UserDAL.getPartialUser(
-    uid,
+  const user = await UserDAL.getPartialUser(uid, "testActivity", [
     "testActivity",
-    ["testActivity", "premium"],
-    input.query?.client,
-  );
+    "premium",
+  ]);
   const userHasPremium = await UserDAL.checkIfUserIsPremium(uid, user);
 
   if (!premiumFeaturesEnabled) {
@@ -109,31 +103,21 @@ export async function getTestActivity(
 }
 export async function getCurrentTestActivity(
   context: ServiceContext,
-  input: OperationInput<ClientQuery>,
 ): Promise<GetCurrentTestActivityResponse> {
   const { uid } = context.actor;
 
-  const user = await UserDAL.getPartialUser(
-    uid,
-    "current test activity",
-    ["testActivity"],
-    input.query?.client,
-  );
+  const user = await UserDAL.getPartialUser(uid, "current test activity", [
+    "testActivity",
+  ]);
   const data = generateCurrentTestActivity(user.testActivity);
   return new ApiResponse("Current test activity data retrieved", data ?? null);
 }
 export async function getStreak(
   context: ServiceContext,
-  input: OperationInput<ClientQuery>,
 ): Promise<GetStreakResponse> {
   const { uid } = context.actor;
 
-  const user = await UserDAL.getPartialUser(
-    uid,
-    "streak",
-    ["streak"],
-    input.query?.client,
-  );
+  const user = await UserDAL.getPartialUser(uid, "streak", ["streak"]);
 
   return new ApiResponse("Streak data retrieved", user.streak ?? null);
 }

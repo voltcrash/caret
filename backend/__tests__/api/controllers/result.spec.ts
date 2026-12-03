@@ -564,12 +564,8 @@ describe("result controller test", () => {
         }),
       );
 
-      expect(publicUpdateStatsMock).toHaveBeenCalledWith(
-        4,
-        15.1 + 10 - 5, //duration + incompleteTestSeconds-afk
-        "web",
-      );
-      expect(userIncrementXpMock).toHaveBeenCalledWith(uid, 177, "web");
+      expect(publicUpdateStatsMock).toHaveBeenCalledWith(4, 15.1 + 10 - 5);
+      expect(userIncrementXpMock).toHaveBeenCalledWith(uid, 177);
       expect(weeklyXpAddResultMock).toHaveBeenCalledWith(
         expect.objectContaining({ enabled: true }),
         expect.objectContaining({ xpGained: 177 }),
@@ -577,8 +573,7 @@ describe("result controller test", () => {
       expect(userUpdateTypingStatsMock).toHaveBeenCalledWith(
         uid,
         4,
-        15.1 + 10 - 5, //duration + incompleteTestSeconds-afk
-        "web",
+        15.1 + 10 - 5,
       );
     });
     it("should fail if result saving is disabled", async () => {
@@ -613,12 +608,7 @@ describe("result controller test", () => {
         .set("Authorization", `Bearer ${uid}`)
         .send({ result: buildCompletedEvent() })
         .expect(200);
-      expect(userUpdateTypingStatsMock).toHaveBeenCalledWith(
-        uid,
-        4,
-        10.1,
-        "web",
-      );
+      expect(userUpdateTypingStatsMock).toHaveBeenCalledWith(uid, 4, 10.1);
     });
     it("adds english time 15 results to the daily leaderboard by default", async () => {
       await mockApp

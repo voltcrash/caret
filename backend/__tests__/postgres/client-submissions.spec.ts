@@ -106,7 +106,7 @@ describe("web and offline result submissions", () => {
   it("saves offline history and stats without PBs, XP or leaderboard entries", async () => {
     const before = await withRuntime(
       test.env,
-      async () => await Users.getUser(uid, "test", "web"),
+      async () => await Users.getUser(uid, "test"),
     );
     const counts = await test.db
       .prepare(
@@ -138,7 +138,7 @@ describe("web and offline result submissions", () => {
     await withRuntime(test.env, async () => {
       const saved = await Results.getResult(uid, data.data.insertedId);
       expect(saved).toMatchObject({ client: "web", offline: true, timestamp });
-      const after = await Users.getUser(uid, "test", "web");
+      const after = await Users.getUser(uid, "test");
       expect(after.completedTests).toBe((before.completedTests ?? 0) + 1);
       expect(after.timeTyping).toBe((before.timeTyping ?? 0) + 30);
       expect(after.xp).toBe(before.xp);
@@ -248,7 +248,7 @@ describe("web and offline result submissions", () => {
     expect(first.status, await first.clone().text()).toBe(200);
     const afterFirst = await withRuntime(
       test.env,
-      async () => await Users.getUser(capUid, "test", "web"),
+      async () => await Users.getUser(capUid, "test"),
     );
     expect(afterFirst.streak).toBeUndefined();
     expect(afterFirst.timeTyping).toBe(30);
@@ -285,7 +285,7 @@ describe("web and offline result submissions", () => {
       }
       const before = await withRuntime(
         test.env,
-        async () => await Users.getUser(uid, "before retry", "web"),
+        async () => await Users.getUser(uid, "before retry"),
       );
       const count = await test.db
         .prepare("SELECT count(*) AS n FROM results WHERE uid=?")
@@ -301,7 +301,7 @@ describe("web and offline result submissions", () => {
       ).toBe(count);
       const after = await withRuntime(
         test.env,
-        async () => await Users.getUser(uid, "after retry", "web"),
+        async () => await Users.getUser(uid, "after retry"),
       );
       for (const field of [
         "completedTests",

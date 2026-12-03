@@ -65,11 +65,7 @@ export async function applyProgression(
     completedEvent.mode === "time" &&
     completedEvent.mode2 === "60"
   ) {
-    await UserDAL.incrementBananas(
-      uid,
-      completedEvent.wpm,
-      completedEvent.client,
-    );
+    await UserDAL.incrementBananas(uid, completedEvent.wpm);
   }
 
   delete completedEvent.challenge;
@@ -81,7 +77,6 @@ export async function applyProgression(
     uid,
     completedEvent.restartCount,
     totalDurationTypedSeconds,
-    completedEvent.client,
   );
 
   const dailyLeaderboardsConfig = context.configuration.dailyLeaderboards;
@@ -138,11 +133,7 @@ export async function applyProgression(
 
   const streak = offline
     ? (profile.streak?.length ?? 0)
-    : await UserDAL.updateStreak(
-        uid,
-        completedEvent.timestamp,
-        completedEvent.client,
-      );
+    : await UserDAL.updateStreak(uid, completedEvent.timestamp);
 
   const xpGained: XpResult = offline
     ? { xp: 0 }
@@ -231,12 +222,8 @@ export async function applyProgression(
     context.configuration.anticheat,
   );
 
-  await UserDAL.incrementXp(uid, xpGained.xp, completedEvent.client);
-  await UserDAL.incrementTestActivity(
-    user,
-    completedEvent.timestamp,
-    completedEvent.client,
-  );
+  await UserDAL.incrementXp(uid, xpGained.xp);
+  await UserDAL.incrementTestActivity(user, completedEvent.timestamp);
 
   if (isPb) {
     await addLog(

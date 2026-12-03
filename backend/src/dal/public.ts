@@ -1,4 +1,3 @@
-import type { Client } from "@caret/schemas/shared";
 import { eq } from "drizzle-orm";
 import { roundTo2 } from "@caret/util/numbers";
 import { database, statement } from "../db/client";
@@ -9,7 +8,6 @@ export type PublicTypingStatsDB = TypingStats & { _id: "stats" };
 export async function updateStats(
   restartCount: number,
   time: number,
-  _client: Client = "web",
 ): Promise<boolean> {
   await stage(
     statement(
@@ -25,7 +23,6 @@ export async function getSpeedHistogram(
   language: string,
   mode: string,
   mode2: string,
-  _client: Client = "web",
 ): Promise<SpeedHistogram> {
   const rows = await database()
     .select()
@@ -33,9 +30,7 @@ export async function getSpeedHistogram(
     .where(eq(speedHistograms.board, `${language}_${mode}_${mode2}`));
   return Object.fromEntries(rows.map((row) => [row.bucket, row.count]));
 }
-export async function getTypingStats(
-  _client: Client = "web",
-): Promise<PublicTypingStatsDB> {
+export async function getTypingStats(): Promise<PublicTypingStatsDB> {
   const row = (
     await database()
       .select()

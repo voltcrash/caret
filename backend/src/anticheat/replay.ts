@@ -18,14 +18,13 @@ export function getTimingFingerprint(
 ): string | undefined {
   const { keySpacing, keyDuration } = result;
   if (keySpacing === "toolong" || keyDuration === "toolong") return undefined;
-  return timingFingerprint(keySpacing, keyDuration, result.client);
+  return timingFingerprint(keySpacing, keyDuration);
 }
 
 /** The fingerprint of bare arrays, as stored in timing samples. */
 export function timingFingerprint(
   keySpacing: number[],
   keyDuration: number[],
-  _client: CompletedEvent["client"],
 ): string | undefined {
   const gaps = keySpacing.map(Math.round);
   if (

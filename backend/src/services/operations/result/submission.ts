@@ -134,11 +134,7 @@ export async function addResult(
     // Best-effort post-commit increment (no write receipt) so the global counter
     // neither double-counts on retry nor adds cross-user row locks to user commits.
     context.background(
-      PublicDAL.updateStats(
-        publicStats.restartCount,
-        publicStats.time,
-        publicStats.client,
-      ),
+      PublicDAL.updateStats(publicStats.restartCount, publicStats.time),
     );
   }
   if (reads !== undefined) {

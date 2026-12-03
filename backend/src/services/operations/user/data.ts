@@ -1,6 +1,5 @@
 import { generateCurrentTestActivity } from "./activity";
 import { getAllTimeLbs } from "./leaderboards";
-import type { ClientQuery } from "@caret/schemas/shared";
 import * as UserDAL from "../../../dal/user";
 import { ApiResponse } from "../../../utils/api-response";
 import { buildAgentLog, omit } from "../../../utils/misc";
@@ -43,17 +42,16 @@ function getRelevantUserInfo(user: UserDAL.DBUser): RelevantUserInfo {
 }
 export async function getUser(
   context: ServiceContext,
-  input: OperationInput<ClientQuery>,
 ): Promise<GetUserResponse> {
   const { uid } = context.actor;
 
   // Leaderboard ranks do not depend on the profile row; read both at once.
-  const allTimeLbsRead = getAllTimeLbs(uid, input.query?.client);
+  const allTimeLbsRead = getAllTimeLbs(uid);
   // Awaited after the profile; a missing profile reports its own error.
   void allTimeLbsRead.catch(() => undefined);
   // Social sign-in creates the authentication account before username/captcha
   // onboarding creates its application profile. Preserve the session on 404.
-  const userInfo = await UserDAL.getUser(uid, "get user", input.query?.client);
+  const userInfo = await UserDAL.getUser(uid, "get user");
 
   userInfo.personalBests ??= {
     time: {},
@@ -121,17 +119,14 @@ export async function getPersonalBests(
   const { uid } = context.actor;
   const { mode, mode2 } = input.query;
 
-  const data =
-    (await UserDAL.getPersonalBests(uid, mode, mode2, input.query.client)) ??
-    null;
+  const data = (await UserDAL.getPersonalBests(uid, mode, mode2)) ?? null;
   return new ApiResponse("Personal bests retrieved", data);
 }
 export async function getStats(
   context: ServiceContext,
-  input: OperationInput<ClientQuery>,
 ): Promise<GetStatsResponse> {
   const { uid } = context.actor;
 
-  const data = (await UserDAL.getStats(uid, input.query?.client)) ?? null;
+  const data = (await UserDAL.getStats(uid)) ?? null;
   return new ApiResponse("Personal stats retrieved", data);
 }
