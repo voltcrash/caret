@@ -383,6 +383,7 @@ describe("user controller test", () => {
       //then
       expect(testActivity?.lastDay).toEqual(1712102400000);
 
+      expect(data["2023"]).toHaveLength(20);
       const testsByDays = testActivity?.testsByDays ?? [];
       expect(testsByDays).toHaveLength(372);
       expect(testsByDays[6]).toEqual(undefined); //2023-04-04

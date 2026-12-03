@@ -60,13 +60,13 @@ export function generateCurrentTestActivity(
   lastYearData = lastYearData ?? [];
   thisYearData = thisYearData ?? [];
 
-  //make sure lastYearData covers the full year
-  if (lastYearData.length < Dates.getDaysInYear(lastYear)) {
-    lastYearData.push(
-      ...(new Array(Dates.getDaysInYear(lastYear) - lastYearData.length).fill(
-        undefined,
-      ) as (number | null)[]),
-    );
+  // Pad a copy so lastYearData covers the full year without mutating the user.
+  const missingDays = Dates.getDaysInYear(lastYear) - lastYearData.length;
+  if (missingDays > 0) {
+    lastYearData = [
+      ...lastYearData,
+      ...(new Array(missingDays).fill(undefined) as (number | null)[]),
+    ];
   }
   //use enough days of the last year to have 372 days in total to always fill the first week of the graph
   lastYearData = lastYearData.slice(-372 + thisYearData.length);
