@@ -23,7 +23,7 @@ function encode(value: unknown): string | undefined {
   return JSON.stringify(value);
 }
 
-export function toSearchParams(search: SearchRecord): URLSearchParams {
+function toSearchParams(search: SearchRecord): URLSearchParams {
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(search)) {
     const encoded = encode(value);
