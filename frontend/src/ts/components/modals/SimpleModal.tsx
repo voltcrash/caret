@@ -337,23 +337,8 @@ export function SimpleModal(): JSXElement {
 }
 
 /**
- * Creates a converter function that transforms raw user input
- * (typically a string or boolean from UI components)
- * into the correct runtime type expected by a given Zod schema.
- *
- * The returned function:
- *   - normalizes the raw value (string → number, string → boolean, etc.)
- *   - applies optional `input.preprocess`
- *   - validates the result using the provided Zod schema
- *   - returns the parsed value as type `T`
- *
- * @template T The final inferred type after Zod parsing.
- *
- * @param input - A SimpleModalInput<T> describing preprocessing behavior.
- * @param schema - A Zod schema whose type determines how the value is converted.
- *
- * @returns A function that accepts a raw value (string | boolean)
- *          and returns a validated value of type `T`.
+ * Converts raw form input to the schema's runtime type, applying
+ * `input.preprocess`. Values the schema rejects pass through unparsed.
  */
 export function convertFn<T>(
   input: SimpleModalInput<T>,
