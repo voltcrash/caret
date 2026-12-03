@@ -6,7 +6,6 @@ import { capitalizeFirstLetterOfEachWord } from "../../utils/strings";
 import * as ThemeController from "../../controllers/theme-controller";
 import { Command, CommandsSubgroup } from "../types";
 import { ThemesList, ThemeWithName } from "@caret/web-shared/themes";
-import { not } from "@caret/util/predicates";
 import { configEvent } from "../../events/config";
 import * as getErrorMessage from "../../utils/error";
 
@@ -43,7 +42,7 @@ const createThemeCommand = (theme: ThemeWithName): Command => {
 
 const sortThemesByFavorite = (themes: ThemeWithName[]): ThemeWithName[] => [
   ...themes.filter(isFavorite),
-  ...themes.filter(not(isFavorite)),
+  ...themes.filter((theme) => !isFavorite(theme)),
 ];
 
 const getSubgroup = createAccountOwned<CommandsSubgroup>(() => ({
