@@ -304,6 +304,7 @@ describe("static files", () => {
 
 it.each([
   ["docs/rust-engine/reference-manifest.json", ["packages"]],
+  ["frontend/package.json", [...appJobs.slice(0, -1), "packages", "code"]],
   [
     "docs/rust-engine/performance-budgets.json",
     ["typing-smoke", "packages", "engine"],
