@@ -21,13 +21,6 @@ import { DBResult } from "../../utils/result";
 import { LbPersonalBests } from "../../utils/pb";
 import { Language } from "@caret/schemas/languages";
 
-const CREATE_RESULT_DEFAULT_OPTIONS = {
-  firstTestTimestamp: DateUtils.startOfDay(new UTCDate(Date.now())).valueOf(),
-  lastTestTimestamp: DateUtils.endOfDay(new UTCDate(Date.now())).valueOf(),
-  minTestsPerDay: 0,
-  maxTestsPerDay: 50,
-};
-
 export async function createTestData(
   _context: ServiceContext,
   input: OperationInput<undefined, GenerateDataRequest>,
@@ -49,8 +42,12 @@ async function createTestResults(
   user: UserDal.DBUser,
   configOptions: GenerateDataRequest,
 ): Promise<void> {
+  const today = new UTCDate(Date.now());
   const config = {
-    ...CREATE_RESULT_DEFAULT_OPTIONS,
+    firstTestTimestamp: DateUtils.startOfDay(today).valueOf(),
+    lastTestTimestamp: DateUtils.endOfDay(today).valueOf(),
+    minTestsPerDay: 0,
+    maxTestsPerDay: 50,
     ...configOptions,
   };
   const start = toDate(config.firstTestTimestamp);
@@ -201,9 +198,8 @@ async function updateUser(uid: string): Promise<void> {
       const group = (timeBests[mode.mode2] ??= {});
       group[mode.language] = entry;
     }
-
-    await updateTestActivity(uid);
   }
+  if (stats.length > 0) await updateTestActivity(uid);
 
   await mutateUser(uid, (user) => {
     Object.assign(user, {

@@ -223,6 +223,14 @@ describe("config migration", () => {
           expected: { liveSpeedStyle: "mini" },
         },
         {
+          given: { showLiveWpm: true },
+          expected: { liveSpeedStyle: "mini" },
+        },
+        {
+          given: { showLiveWpm: true, timerStyle: "flash_text" },
+          expected: { liveSpeedStyle: "mini" },
+        },
+        {
           given: { showLiveBurst: true, timerStyle: "text" },
           expected: { liveBurstStyle: "text" },
         },

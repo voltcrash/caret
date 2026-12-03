@@ -112,34 +112,18 @@ function replaceLegacyValues(config: object): LegacyConfig {
     configObj.timerStyle = "off";
   }
 
-  if (
-    configObj.showLiveWpm === true &&
-    configObj.liveSpeedStyle === undefined
-  ) {
-    let val: ConfigSchemas.LiveSpeedAccBurstStyle = "mini";
-    if (configObj.timerStyle !== "bar" && configObj.timerStyle !== "off") {
-      val = configObj.timerStyle as ConfigSchemas.LiveSpeedAccBurstStyle;
+  // Live stats used to share the timer's style; only text and mini apply to them.
+  const liveStyle: ConfigSchemas.LiveSpeedAccBurstStyle =
+    configObj.timerStyle === "text" ? "text" : "mini";
+  const live = [
+    ["showLiveWpm", "liveSpeedStyle"],
+    ["showLiveBurst", "liveBurstStyle"],
+    ["showLiveAcc", "liveAccStyle"],
+  ] as const;
+  for (const [shown, style] of live) {
+    if (configObj[shown] === true && configObj[style] === undefined) {
+      configObj[style] = liveStyle;
     }
-    configObj.liveSpeedStyle = val;
-  }
-
-  if (
-    configObj.showLiveBurst === true &&
-    configObj.liveBurstStyle === undefined
-  ) {
-    let val: ConfigSchemas.LiveSpeedAccBurstStyle = "mini";
-    if (configObj.timerStyle !== "bar" && configObj.timerStyle !== "off") {
-      val = configObj.timerStyle as ConfigSchemas.LiveSpeedAccBurstStyle;
-    }
-    configObj.liveBurstStyle = val;
-  }
-
-  if (configObj.showLiveAcc === true && configObj.liveAccStyle === undefined) {
-    let val: ConfigSchemas.LiveSpeedAccBurstStyle = "mini";
-    if (configObj.timerStyle !== "bar" && configObj.timerStyle !== "off") {
-      val = configObj.timerStyle as ConfigSchemas.LiveSpeedAccBurstStyle;
-    }
-    configObj.liveAccStyle = val;
   }
 
   if (typeof configObj.soundVolume === "string") {

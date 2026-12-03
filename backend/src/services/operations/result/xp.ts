@@ -129,7 +129,7 @@ export async function calculateXp(
     breakdown.incomplete = incompleteXp;
   }
 
-  const accuracyModifier = (acc - 50) / 50;
+  const accuracyModifier = Math.max(0, (acc - 50) / 50);
 
   let dailyBonus = 0;
   if (isSafeNumber(lastResultTimestamp)) {

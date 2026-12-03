@@ -34,7 +34,7 @@ export function cleanTypographySymbols(textToClean: string): string {
     "„": '"', // &bdquo;	&#8222;
     "’": "'", // &lsquo;	&#8216;
     "‘": "'", // &rsquo;	&#8217;
-    ",": ",", // &sbquo;	&#8218;
+    "\u201A": ",", // &sbquo;	&#8218;
     "—": "-", // &mdash;  &#8212;
     "…": "...", // &hellip; &#8230;
     "«": "<<",
@@ -46,7 +46,7 @@ export function cleanTypographySymbols(textToClean: string): string {
     "᾽": "'",
   };
   return textToClean.replace(
-    /[“”’‘—,…«»–\u2007\u202F\u00A0]/g,
+    /[“”„’‘\u201A—…«»–\u2007\u202F\u00A0᾽]/g,
     (char) => specials[char as keyof typeof specials] || "",
   );
 }
