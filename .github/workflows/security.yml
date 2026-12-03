@@ -33,10 +33,11 @@ jobs:
           run-install: false
 
       - name: Audit production dependencies
+        id: audit
         run: vp pm audit -- --prod
 
       - name: Report all workspace advisories
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.audit.outcome != 'skipped' }}
         run: |
           vp pm audit --json > dependency-audit.json || true
           node --input-type=module <<'NODE'

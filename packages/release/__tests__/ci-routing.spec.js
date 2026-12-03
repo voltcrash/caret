@@ -220,8 +220,11 @@ describe("test-only changes", () => {
     expect(selected([file])).toEqual([...expected, "code"]);
   });
 
-  it("runs every suite booting the PostgreSQL fixture for its database helper", () => {
-    expect(selected(["backend/__tests__/postgres/database.ts"])).toEqual([
+  it.each([
+    "backend/__tests__/postgres/database.ts",
+    "backend/__tests__/postgres/socket-server.ts",
+  ])("runs every suite booting the PostgreSQL fixture for %s", (file) => {
+    expect(selected([file])).toEqual([
       "backend-lint",
       "backend-test",
       "frontend-lint",
@@ -308,17 +311,6 @@ it.each([
   ["scripts/fonts/output.json", ["frontend-test", "code"]],
   ["docs/font-evidence/after-inventory.json", ["frontend-test"]],
   ["frontend/static/webfonts/Inter-latin.woff2", ["frontend-test", "assets"]],
-  [
-    "backend/__tests__/postgres/socket-server.ts",
-    [
-      "backend-lint",
-      "backend-test",
-      "start-browser",
-      "typing-smoke",
-      "start-updates",
-      "code",
-    ],
-  ],
   ["packages/release/src/production-validation.js", ["packages", "code"]],
   [
     "packages/oxlint-config/config.ts",

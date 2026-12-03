@@ -89,6 +89,10 @@ it("deploys after main CI or manual retry", () => {
   expect(workflow.concurrency["cancel-in-progress"]).toBe(false);
   const job = workflow.jobs.deploy;
   expect(job.environment.name).toBe("production");
+  // Every step but cleanup must stop at the first failure.
+  for (const step of job.steps.slice(0, -1)) {
+    expect(step.if, step.name).toBeUndefined();
+  }
   expect(job.steps.at(-1).if).toBe("always()");
 });
 
