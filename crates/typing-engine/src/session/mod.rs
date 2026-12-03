@@ -589,8 +589,10 @@ impl Session {
                 self.custom_limit = Some(crate::results::Limit { mode, value });
             }
             Command::Bailout { now, date } => {
-                self.run.bailed_out = true;
-                self.finish(now, date, None);
+                if matches!(self.run.state, RunState::Running { .. }) {
+                    self.run.bailed_out = true;
+                    self.finish(now, date, None);
+                }
             }
             Command::Start { now, date } => self.start(now, date),
             Command::Finish { now, date, reason } => self.finish(now, date, reason),
