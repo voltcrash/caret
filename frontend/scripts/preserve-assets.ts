@@ -8,15 +8,27 @@ const safePath =
   /^\/(?:assets|js|css|webfonts)\/[\w.-]+\.(?:js|css|woff2|wasm)$/;
 const legacyHashed =
   /^\/(?:js|css|webfonts)\/[\w.-]+\.[\w-]{8}\.(?:js|css|woff2|wasm)$/;
+// Tabs older than this many deployments get the stale-build reload prompt.
+export const retainedDeployments = 20;
 const historySchema = z.object({
   files: z.record(
     z.string().regex(safePath),
     z.string().regex(/^[a-f0-9]{64}$/),
   ),
+  // Ledgers written before retention lack these and fall back to the live graph.
+  deployment: z.number().int().nonnegative().optional(),
+  shipped: z
+    .record(z.string().regex(safePath), z.number().int().nonnegative())
+    .optional(),
 });
 const digest = (bytes: Uint8Array): string =>
   createHash("sha256").update(bytes).digest("hex");
-export type PreviousAssets = Map<string, Uint8Array>;
+export type PreviousAssets = {
+  /** The live deployment's number; the next build ships as this plus one. */
+  deployment: number;
+  /** Retained files with the last deployment that shipped each. */
+  files: Map<string, { bytes: Uint8Array; shipped: number }>;
+};
 
 /** Capture only public content-addressed files, never documents, RPCs or sessions. */
 export async function snapshotAssets(
@@ -39,22 +51,34 @@ export async function snapshotAssets(
   };
   const before = await version();
   const history = await get(historyPath);
-  const files: PreviousAssets = new Map();
-  const expected = history.ok
-    ? historySchema.parse(await history.json()).files
-    : undefined;
   if (!history.ok && history.status !== 404) {
     throw new Error("Cannot read previous public asset history");
   }
-  const pending = Object.keys(expected ?? {});
-  if (expected === undefined) {
+  const ledger = history.ok
+    ? historySchema.parse(await history.json())
+    : undefined;
+  const deployment = ledger?.deployment ?? 0;
+  // A numbered ledger says what to retain. Otherwise crawl the live graph,
+  // limited to files an older ledger verifies when there is one.
+  const retained = ledger?.deployment === undefined ? undefined : ledger;
+  const known = ledger?.files;
+  const crawl = (source: string, base: string): string[] =>
+    references(source, base, origin).filter(
+      (path) => known === undefined || path in known,
+    );
+  const files: PreviousAssets["files"] = new Map();
+  const pending = Object.keys(retained?.files ?? {}).filter(
+    (path) =>
+      deployment - (retained?.shipped?.[path] ?? 0) < retainedDeployments,
+  );
+  if (retained === undefined) {
     const html = await get("/");
     if (!html.ok) {
       throw new Error(
         "Cannot capture the legacy document's public asset references",
       );
     }
-    pending.push(...references(await html.text(), origin, origin));
+    pending.push(...crawl(await html.text(), origin));
     if (pending.length === 0) {
       throw new Error("Previous legacy asset graph is empty");
     }
@@ -75,21 +99,20 @@ export async function snapshotAssets(
           throw new Error(`Previous asset unavailable: ${path}`);
         }
         const bytes = new Uint8Array(await response.arrayBuffer());
-        if (expected !== undefined && digest(bytes) !== expected[path]) {
+        if (known !== undefined && digest(bytes) !== known[path]) {
           throw new Error(`Previous asset changed: ${path}`);
         }
         return { path, bytes };
       }),
     );
     for (const { path, bytes } of batch) {
-      files.set(path, bytes);
-      if (expected === undefined && /\.(?:js|css)$/.test(path)) {
+      files.set(path, {
+        bytes,
+        shipped: retained?.shipped?.[path] ?? deployment,
+      });
+      if (retained === undefined && /\.(?:js|css)$/.test(path)) {
         pending.push(
-          ...references(
-            new TextDecoder().decode(bytes),
-            new URL(path, origin).href,
-            origin,
-          ),
+          ...crawl(new TextDecoder().decode(bytes), new URL(path, origin).href),
         );
       }
     }
@@ -97,7 +120,7 @@ export async function snapshotAssets(
   if ((await version()) !== before) {
     throw new Error("Deployment changed during asset capture; rebuild");
   }
-  return files;
+  return { deployment, files };
 }
 
 function references(source: string, base: string, origin: string): string[] {
@@ -120,12 +143,13 @@ function references(source: string, base: string, origin: string): string[] {
     });
 }
 
-/** Append previous hashes to the new artifact and publish their integrity index. */
+/** Append retained previous files to the new artifact and publish their integrity index. */
 export async function preserveAssets(
   directory: string,
   previous: PreviousAssets,
 ): Promise<void> {
-  for (const [path, bytes] of previous) {
+  const deployment = previous.deployment + 1;
+  for (const [path, { bytes }] of previous.files) {
     if (!safePath.test(path)) {
       throw new Error("Unsafe public compatibility asset path");
     }
@@ -141,17 +165,22 @@ export async function preserveAssets(
       await writeFile(target, bytes);
     }
   }
-  const paths = new Set(previous.keys());
+  const latest = new Map(
+    [...previous.files].map(([path, file]) => [path, file.shipped]),
+  );
   for (const name of await readdir(resolve(directory, "assets"))) {
-    if (/\.(?:js|css|woff2|wasm)$/.test(name)) paths.add(`/assets/${name}`);
+    if (/\.(?:js|css|woff2|wasm)$/.test(name)) {
+      latest.set(`/assets/${name}`, deployment);
+    }
   }
   const files: Record<string, string> = {};
-  for (const path of [...paths].sort()) {
+  const shipped: Record<string, number> = {};
+  for (const path of [...latest.keys()].sort()) {
     files[path] = digest(await readFile(resolve(directory, `.${path}`)));
+    shipped[path] = latest.get(path) as number;
   }
-  // Removal requires the ledger's compatibility/traffic gate, never build age.
   await writeFile(
     resolve(directory, `.${historyPath}`),
-    `${JSON.stringify({ files })}\n`,
+    `${JSON.stringify({ deployment, files, shipped })}\n`,
   );
 }

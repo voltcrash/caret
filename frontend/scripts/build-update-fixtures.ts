@@ -5,8 +5,8 @@ import { preserveAssets, type PreviousAssets } from "./preserve-assets";
 
 async function main(): Promise<void> {
   const root = resolve(import.meta.dirname, "..");
-  let previous: PreviousAssets = new Map();
-  for (const build of ["update-a", "update-b"]) {
+  let previous: PreviousAssets = { deployment: 0, files: new Map() };
+  for (const [index, build] of ["update-a", "update-b"].entries()) {
     const env: NodeJS.ProcessEnv = {
       ...process.env,
       CARET_BUILD_ID: build,
@@ -28,16 +28,29 @@ async function main(): Promise<void> {
     await cp(resolve(root, "dist/start"), target, { recursive: true });
     const client = resolve(target, "client");
     await preserveAssets(client, previous);
-    previous = new Map(
-      await Promise.all(
-        (await readdir(resolve(client, "assets")))
-          .filter((name) => /\.(?:js|css|woff2|wasm)$/.test(name))
-          .map(async (name): Promise<[string, Uint8Array]> => [
-            `/assets/${name}`,
-            new Uint8Array(await readFile(resolve(client, "assets", name))),
-          ]),
+    const deployment = index + 1;
+    previous = {
+      deployment,
+      files: new Map(
+        await Promise.all(
+          (await readdir(resolve(client, "assets")))
+            .filter((name) => /\.(?:js|css|woff2|wasm)$/.test(name))
+            .map(
+              async (
+                name,
+              ): Promise<[string, { bytes: Uint8Array; shipped: number }]> => [
+                `/assets/${name}`,
+                {
+                  bytes: new Uint8Array(
+                    await readFile(resolve(client, "assets", name)),
+                  ),
+                  shipped: deployment,
+                },
+              ],
+            ),
+        ),
       ),
-    );
+    };
   }
 }
 void main().catch((error: unknown) => {
