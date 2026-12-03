@@ -31,8 +31,9 @@ under their contracts; their lifetime is independent of this window.
 
 During the window, Start server routes implement old request/response policies
 over the same services as new functions. Keep no second router/business code,
-no dual result submission, and no global fallback to the old SPA. The [operation inventory](operations.json)
-names which web-only adapters can retire. Cache-safe old hashed assets must remain
+no dual result submission, and no global fallback to the old SPA. The `compatibilityOnly` set in
+[`retention.ts`](../../backend/src/http/retention.ts) names the web-only
+adapters that can retire. Cache-safe old hashed assets must remain
 available for supported old tabs; user-independent offline documents must not
 cache private HTML or function responses.
 

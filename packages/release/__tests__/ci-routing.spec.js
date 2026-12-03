@@ -154,7 +154,7 @@ it.each([
 });
 
 describe("application sources", () => {
-  it("rebuilds the frontend, Start and inventory spec for frontend source", () => {
+  it("rebuilds the frontend and Start for frontend source", () => {
     expect(selected(["frontend/src/ts/test/result.ts"])).toEqual(appJobs);
   });
 

@@ -31,8 +31,7 @@
     "anticheat:calibrate": "vpx ./scripts/anticheat-calibrate.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "vpx ./scripts/migrate.ts",
-    "db:bootstrap:production": "vpx ./scripts/bootstrap.ts production",
-    "migration-inventory": "vpx ./scripts/migration-inventory.ts"
+    "db:bootstrap:production": "vpx ./scripts/bootstrap.ts production"
   },
   "dependencies": {
     "@better-auth/drizzle-adapter": "1.7.29",
