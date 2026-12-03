@@ -29,31 +29,19 @@ async function main(): Promise<void> {
       ),
     ];
     if (files.length === 0) throw new Error("No Start entry/preload JS found");
-    const runs = Array.from({ length: 5 }, () => {
-      const entries = files.map((file) => {
-        const bytes = readFileSync(
-          resolve(import.meta.dirname, "../dist/start/client", `.${file}`),
-        );
-        return { file, raw: bytes.length, gzip: gzipSync(bytes).length };
-      });
-      return {
-        files: entries.length,
-        raw: entries.reduce((n, entry) => n + entry.raw, 0),
-        gzip: entries.reduce((n, entry) => n + entry.gzip, 0),
-        entries,
-      };
+    const entries = files.map((file) => {
+      const bytes = readFileSync(
+        resolve(import.meta.dirname, "../dist/start/client", `.${file}`),
+      );
+      return { file, raw: bytes.length, gzip: gzipSync(bytes).length };
     });
-    const output = `${JSON.stringify(
-      {
-        definition:
-          "Start document entry scripts and explicit modulepreloads; lazy chunks excluded, matching Stage 0",
-        runs,
-      },
-      null,
-      2,
-    )}\n`;
-    if (path !== undefined) writeFileSync(path, output);
-    else if (!check) console.log(output);
+    const raw = entries.reduce((n, entry) => n + entry.raw, 0);
+    const gzip = entries.reduce((n, entry) => n + entry.gzip, 0);
+    if (!check || path !== undefined) {
+      const output = `${JSON.stringify({ files: entries.length, raw, gzip, entries }, null, 2)}\n`;
+      if (path !== undefined) writeFileSync(path, output);
+      else console.log(output);
+    }
     if (check) {
       const budget = Budget.parse(
         JSON.parse(
@@ -63,7 +51,6 @@ async function main(): Promise<void> {
           ),
         ),
       );
-      const { raw, gzip } = runs[0] as (typeof runs)[number];
       const failures = (["raw", "gzip"] as const).filter(
         (key) => ({ raw, gzip })[key] > budget[key],
       );
