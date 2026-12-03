@@ -52,7 +52,7 @@ type ChallengeParameter =
       );
     }
   | { type: "other" };
-export type ChallengeSettings = {
+type ChallengeSettings = {
   message?: string;
   requirements?: {
     wpm?: { min: number } | { exact: number };

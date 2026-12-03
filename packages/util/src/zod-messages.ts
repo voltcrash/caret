@@ -97,7 +97,7 @@ const formatNames: Record<string, string> = {
   cidrv6: "cidr",
 };
 
-export const zod3Messages: z.core.$ZodErrorMap = (issue) => {
+const zod3Messages: z.core.$ZodErrorMap = (issue) => {
   switch (issue.code) {
     case "invalid_type": {
       if (issue.input === undefined) return "Required";

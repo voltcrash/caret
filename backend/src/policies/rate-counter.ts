@@ -17,12 +17,12 @@ export type RateTier = { period: 10 | 60; limit: number };
  * D1 limiter allowed a window's budget at once, and a signed-in page load
  * reads several low-volume operations together.
  */
-export const BURST = 4;
-export const MIN_BURST = 30;
+const BURST = 4;
+const MIN_BURST = 30;
 
 const WINDOWS = { second: 1000, minute: 60000, hour: 3600000, day: 86400000 };
 
-export function windowMs(options: RateLimitOptions): number {
+function windowMs(options: RateLimitOptions): number {
   return typeof options.window === "number"
     ? options.window
     : WINDOWS[options.window];

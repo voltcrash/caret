@@ -1,6 +1,6 @@
 import { roundTo2 } from "./numbers";
 
-export const MILISECONDS_IN_HOUR = 3600000;
+const MILLISECONDS_IN_HOUR = 3600000;
 export const MILLISECONDS_IN_DAY = 86400000;
 
 export function getStartOfDayTimestamp(
@@ -11,13 +11,13 @@ export function getStartOfDayTimestamp(
 }
 
 export function getCurrentDayTimestamp(hourOffset = 0): number {
-  const offsetMilis = hourOffset * MILISECONDS_IN_HOUR;
+  const offsetMilis = hourOffset * MILLISECONDS_IN_HOUR;
   const currentTime = Date.now();
   return getStartOfDayTimestamp(currentTime, offsetMilis);
 }
 
 export function isYesterday(timestamp: number, hourOffset = 0): boolean {
-  const offsetMilis = hourOffset * MILISECONDS_IN_HOUR;
+  const offsetMilis = hourOffset * MILLISECONDS_IN_HOUR;
   const yesterday = getStartOfDayTimestamp(
     Date.now() - MILLISECONDS_IN_DAY,
     offsetMilis,
@@ -28,7 +28,7 @@ export function isYesterday(timestamp: number, hourOffset = 0): boolean {
 }
 
 export function isToday(timestamp: number, hourOffset = 0): boolean {
-  const offsetMilis = hourOffset * MILISECONDS_IN_HOUR;
+  const offsetMilis = hourOffset * MILLISECONDS_IN_HOUR;
   const today = getStartOfDayTimestamp(Date.now(), offsetMilis);
   const date = getStartOfDayTimestamp(timestamp, offsetMilis);
 
