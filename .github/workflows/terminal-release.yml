@@ -2,7 +2,7 @@ name: Terminal binaries
 
 on:
   pull_request:
-    branches: [main, "stack/**", "t3/rust-engine-migration"]
+    branches: [main, "stack/**"]
     paths:
       - "crates/typing-engine/**"
       - "crates/caret-tui/**"
