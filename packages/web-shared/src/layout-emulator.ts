@@ -4,7 +4,6 @@ export type LayoutModifiers = {
   shift: boolean;
   altGr: boolean;
   capsLock: boolean;
-  key?: string;
 };
 const punctuationOrSymbol = /[\p{P}\p{S}]/u;
 

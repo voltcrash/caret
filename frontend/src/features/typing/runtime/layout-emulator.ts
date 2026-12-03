@@ -20,7 +20,6 @@ function emulateFromLayout(
     shift: event.shiftKey,
     altGr: altGr.pressed,
     capsLock: isCapsLockOn(),
-    key: event.key,
   });
 }
 
