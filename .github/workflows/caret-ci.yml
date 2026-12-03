@@ -271,22 +271,9 @@ jobs:
         if: needs.changes.outputs.code == 'true'
         run: vp run knip
 
-      # Each asset check takes a few seconds, so run them all whenever assets change.
-      - name: Lint JSON
+      - name: Validate assets
         if: needs.changes.outputs.assets == 'true'
-        run: vp run check-assets-json
-
-      - name: Validate language assets
-        if: needs.changes.outputs.assets == 'true'
-        run: vp run check-assets-languages
-
-      - name: Validate quote assets
-        if: needs.changes.outputs.assets == 'true'
-        run: vp run check-assets-quotes
-
-      - name: Validate other assets
-        if: needs.changes.outputs.assets == 'true'
-        run: vp run check-assets-others
+        run: vp run check-assets
 
   ci-be:
     name: ci-be
