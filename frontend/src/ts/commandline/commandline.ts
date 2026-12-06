@@ -37,7 +37,6 @@ import {
   runActiveCommand,
   updateInput,
 } from "./actions";
-export { show } from "./open";
 export {
   afterHideCommandline,
   onCommandlineBeforeHide,

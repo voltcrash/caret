@@ -18,7 +18,7 @@ const errorText =
   "Turnstile verification unavailable. Please refresh the page and check that Cloudflare challenges are allowed by your browser.";
 const scriptId = "turnstile-api";
 
-export type TurnstileOptions = {
+type TurnstileOptions = {
   sitekey: string;
   action: CaptchaAction;
   theme: "auto";
@@ -29,7 +29,7 @@ export type TurnstileOptions = {
   "timeout-callback": () => void;
   "error-callback": () => void;
 };
-export type TurnstileApi = {
+type TurnstileApi = {
   render: (element: HTMLElement, options: TurnstileOptions) => string;
   reset: (widgetId: string) => void;
   remove: (widgetId: string) => void;

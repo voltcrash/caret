@@ -1,6 +1,6 @@
 export type MetricKind = "spacing" | "duration";
 
-export const STAT_DEFINITIONS = {
+const STAT_DEFINITIONS = {
   n: "Sample size. Shape estimates get noisy below roughly 100 values, so a short test is much weaker evidence than a long one.",
   percentiles:
     "The 10th, 50th (median) and 90th percentiles - the three markers drawn on the chart. The median is the typical value; the gap up to p90 is the tail.",
@@ -27,7 +27,7 @@ export type StatKey = keyof typeof STAT_DEFINITIONS;
 
 // rough reference ranges, meant for eyeballing a trace in this viewer rather
 // than as thresholds
-export const STAT_EXAMPLES: Record<MetricKind, Record<StatKey, string>> = {
+const STAT_EXAMPLES: Record<MetricKind, Record<StatKey, string>> = {
   spacing: {
     n: "A 60s test at 100wpm gives around 500 intervals, a 15s test around 125.",
     percentiles:
@@ -126,7 +126,7 @@ export function statBalloon(stat: StatKey, kind: MetricKind): string {
   return `${STAT_DEFINITIONS[stat]} ${STAT_EXAMPLES[kind][stat]}${flagNote(stat, kind)}`;
 }
 
-export function flagNote(stat: StatKey, kind: MetricKind): string {
+function flagNote(stat: StatKey, kind: MetricKind): string {
   const limits = SUSPICIOUS[kind];
   switch (stat) {
     case "cv":

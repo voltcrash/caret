@@ -126,18 +126,6 @@ function renderLiveWord(
   return { hintIndices, newlineafter };
 }
 
-export function buildLiveWordNodes(options: LiveWordOptions): LiveWordResult & {
-  nodes: DocumentFragment;
-} {
-  const nodes = document.createDocumentFragment();
-  const result = renderLiveWord(options, (content, classes, opacity = "") => {
-    const letter = createLetter(content, classes);
-    if (opacity !== "") letter.style.opacity = opacity;
-    nodes.append(letter);
-  });
-  return { nodes, ...result };
-}
-
 /** Keep unchanged letters in place; edits usually change just one class. */
 export function updateLiveWordNodes(
   word: HTMLElement,

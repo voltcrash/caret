@@ -74,7 +74,7 @@ type Children<T extends Record<string, unknown>> =
   | DeferredChildren<T>
   | EagerChildren<T>;
 
-export type Props<T extends Record<string, unknown>> = BaseProps &
+type Props<T extends Record<string, unknown>> = BaseProps &
   Source<T> &
   Children<T>;
 

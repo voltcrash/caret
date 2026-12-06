@@ -4,12 +4,12 @@ import type { TestEventNoMs, TestEventType } from "@caret/typing-engine/text";
 import { EVENT_TYPES } from "../../state/event-log-viewer";
 
 export const TIMELINE_TRACK_HEIGHT = 8;
-export const TIMELINE_TRACK_GAP = 2;
+const TIMELINE_TRACK_GAP = 2;
 export const TIMELINE_LANE_GAP = 6;
-export const TIMELINE_PADDING_MS = 125;
+const TIMELINE_PADDING_MS = 125;
 // enough to separate events a fraction of a millisecond apart - a 60s test at
 // this zoom is roughly 0.06ms per pixel
-export const TIMELINE_MAX_ZOOM = 1000;
+const TIMELINE_MAX_ZOOM = 1000;
 
 export type TimelineSegment = {
   start: number;

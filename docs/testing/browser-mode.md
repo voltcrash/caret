@@ -21,7 +21,7 @@ From the repository root:
 vp run test-fe
 
 # One component test.
-vp -C frontend test run __tests__/components/common/Button.spec.tsx
+vp -C frontend test run __tests__/features/auth/OAuthCallback.spec.tsx
 
 # All browser tests, or only Node tests.
 vp -C frontend test run --project browser

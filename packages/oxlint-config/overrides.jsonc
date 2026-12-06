@@ -30,8 +30,6 @@
         "**/src/ts/auth-client.ts",
         "**/src/api/client.ts",
         "**/createCustomTextController.ts",
-        "**/__tests__/collections/reader.spec.ts",
-        "**/__tests__/collections/client-history.spec.ts",
       ],
       "rules": { "typescript/explicit-function-return-type": "off" },
     },

@@ -142,11 +142,6 @@ export function getCustomThemes(): CustomThemeItem[] {
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
-/** Reactive. */
-export function getCustomTheme(id: string): CustomThemeItem | undefined {
-  return customThemesReader.get(id);
-}
-
 /** Account loading starts this sync eagerly; themes apply before first use. */
 export function startCustomThemesSync(): void {
   bindCustomThemesReader(getCustomThemes);

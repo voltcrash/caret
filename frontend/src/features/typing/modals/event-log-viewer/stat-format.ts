@@ -1,7 +1,7 @@
 import type { QuantumFit, Significant } from "@caret/typing-engine/audit";
 
 /** placeholder shown for any stat that could not be computed */
-export const MISSING_STAT = "-";
+const MISSING_STAT = "-";
 
 /** correlation with its significance, e.g. "0.42 (3.1σ)" */
 export function formatSignificant(value: Significant | null): string {

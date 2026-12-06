@@ -2,7 +2,7 @@ import { JSXElement, splitProps } from "solid-js";
 
 import { Button, ButtonProps } from "../../common/Button";
 
-export type FormStateSlice = {
+type FormStateSlice = {
   canSubmit: boolean;
   isSubmitting: boolean;
   isValid: boolean;
