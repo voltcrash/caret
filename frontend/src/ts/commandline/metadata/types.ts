@@ -63,7 +63,7 @@ type SecondaryInputProps<T extends keyof ConfigSchemas.Config> = {
   secondKey: T;
 } & InputProps<T>;
 
-export type CommandlineConfigMetadata<
+type CommandlineConfigMetadata<
   T extends keyof ConfigSchemas.Config,
   T2 extends keyof ConfigSchemas.Config,
 > = {

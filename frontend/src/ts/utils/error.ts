@@ -1,4 +1,4 @@
-export function getErrorMessage(error: unknown): string | undefined {
+function getErrorMessage(error: unknown): string | undefined {
   let message = "";
 
   if (error instanceof Error) {

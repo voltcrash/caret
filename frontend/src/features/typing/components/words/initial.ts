@@ -12,16 +12,6 @@ export function clearWordTemplates(): void {
   wordTemplates.clear();
 }
 
-export function buildInitialWordNodes(
-  word: string,
-  wordIndex: number,
-  renderer?: WordNodeRenderer,
-): DocumentFragment {
-  const nodes = document.createDocumentFragment();
-  appendInitialWordNodes(nodes, word, wordIndex, renderer);
-  return nodes;
-}
-
 export function appendInitialWordNodes(
   parent: HTMLElement | DocumentFragment,
   word: string,

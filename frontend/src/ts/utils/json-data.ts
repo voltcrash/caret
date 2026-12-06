@@ -50,7 +50,7 @@ export async function getLanguageHash(
  * Content-addressed in production so the service worker can serve repeat
  * visits from cache without a network round trip.
  */
-export function getLanguageUrl(lang: Language, hash?: string): string {
+function getLanguageUrl(lang: Language, hash?: string): string {
   const resolved = hash ?? (lang === "english" ? englishHash : undefined);
   const url = `/languages/${lang}.json`;
   return resolved === undefined ? url : `${url}?v=${resolved.slice(0, 16)}`;

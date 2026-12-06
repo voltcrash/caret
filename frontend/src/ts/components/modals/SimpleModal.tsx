@@ -340,15 +340,15 @@ export function SimpleModal(): JSXElement {
  * Converts raw form input to the schema's runtime type, applying
  * `input.preprocess`. Values the schema rejects pass through unparsed.
  */
-export function convertFn<T>(
+function convertFn<T>(
   input: SimpleModalInput<T>,
   rawSchema: z.ZodType,
 ): (val: string | boolean) => T | undefined;
-export function convertFn(
+function convertFn(
   input: GenericSimpleModalInput,
   rawSchema: z.ZodType,
 ): (val: string | boolean) => unknown;
-export function convertFn<T>(
+function convertFn<T>(
   input: SimpleModalInput<T> | GenericSimpleModalInput,
   rawSchema: z.ZodType,
 ): (val: string | boolean) => T | undefined {

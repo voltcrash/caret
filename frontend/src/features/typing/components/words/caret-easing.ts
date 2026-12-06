@@ -22,7 +22,7 @@ function round(value: number): number {
 }
 
 /** CSS `cubic-bezier()`, solved the same way browsers solve it. */
-export function cubicBezier(
+function cubicBezier(
   x1: number,
   y1: number,
   x2: number,

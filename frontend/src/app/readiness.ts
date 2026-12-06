@@ -14,7 +14,7 @@ export type Readiness = {
   start: (task: () => Promise<void>) => Promise<void>;
 };
 
-export function createReadiness(): Readiness {
+function createReadiness(): Readiness {
   const [state, setState] = createSignal<ReadinessState>({ status: "idle" });
   const waiters = new Set<{
     resolve: () => void;

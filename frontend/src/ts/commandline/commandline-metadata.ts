@@ -11,7 +11,6 @@ import { CommandlineConfigMetadataObject } from "./metadata/types";
 export {
   type CommandlineConfigMetadataObject,
   type InputProps,
-  type CommandlineConfigMetadata,
   type SubgroupProps,
 } from "./metadata/types";
 

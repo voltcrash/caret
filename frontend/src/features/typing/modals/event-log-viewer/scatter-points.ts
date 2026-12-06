@@ -78,7 +78,7 @@ const KEY_LABELS: Record<string, string> = {
   Backquote: "`",
 };
 
-export function keyLabel(code: string): string {
+function keyLabel(code: string): string {
   if (code.startsWith("Key")) return code.slice(3);
   if (code.startsWith("Digit")) return code.slice(5);
   return KEY_LABELS[code] ?? code;

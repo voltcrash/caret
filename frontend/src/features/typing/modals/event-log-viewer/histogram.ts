@@ -62,7 +62,7 @@ export function bucketRangeMs(
   return `${lower.toFixed(0)} - ${(upper * medianMs).toFixed(0)}ms`;
 }
 
-export function bucketIndex(spec: BucketSpec, value: number): number {
+function bucketIndex(spec: BucketSpec, value: number): number {
   for (let i = spec.edges.length - 1; i >= 0; i--) {
     if (value >= (spec.edges[i] as number)) return i;
   }
