@@ -23,6 +23,7 @@
   "[typing-parity] > e2e/engine-input-observations.spec.ts": 4.58,
   "[typing-parity] > e2e/external-content.spec.ts": 6.39,
   "[typing-parity] > e2e/header-startup.spec.ts": 5.61,
+  "[typing-parity] > e2e/migration-characterization.spec.ts": 2.48,
   "[typing-parity] > e2e/modals.spec.ts": 12.6,
   "[typing-parity] > e2e/paragraph-reload.spec.ts": 11.27,
   "[typing-parity] > e2e/practice-history.spec.ts": 15.0,

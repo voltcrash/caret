@@ -9,7 +9,7 @@ import { QuoteWithTextSplit } from "@caret/web-shared/quotes";
 import { clearTimeouts } from "../utils/misc";
 
 // Test state that shared code reads. Typing-only state lives in
-// features/typing/state (enforced by shared-test-state.spec.ts).
+// features/typing/state.
 export {
   isTestActive,
   isTestRestarting,

@@ -54,8 +54,7 @@ modules in `typing-public-surface.json`, which also only shrinks. Shared code
 triggers typing (restart, blur, hints, pace caret) and reads route activity
 through `src/ts/typing-host.ts`, which the typing route binds while mounted.
 `src/ts/states/test.ts` keeps only the test state that shared code reads (focus,
-lifecycle, line-break flags, current quote); `shared-test-state.spec.ts`
-rejects an export there that no code outside typing imports.
+lifecycle, line-break flags, current quote).
 
 Typing feature (`frontend/src/features/typing/`):
 
