@@ -45,7 +45,7 @@ export function CookiesModal(): JSXElement {
       id="Cookies"
       nonBlocking={true}
       modalClass={cn(
-        "max-w-[420px] shadow-xl sm:p-5",
+        "max-w-[460px] shadow-xl sm:p-5",
         getFocus() && "pointer-events-none",
       )}
       wrapperClass={cn(
