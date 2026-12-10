@@ -52,8 +52,9 @@ export function CookiesModal(): JSXElement {
       <AnimatedModal
         id="Cookies"
         nonBlocking={true}
-        modalClass="max-w-[460px] shadow-xl sm:p-5"
-        wrapperClass="justify-end items-end sm:items-end sm:p-4"
+        mobileSheet={false}
+        modalClass="max-w-[460px] gap-2 p-3 shadow-xl sm:gap-4 sm:p-5"
+        wrapperClass="justify-end items-end p-2 xs:p-2 sm:items-end sm:p-4"
         beforeShow={beforeShow}
         closeOnEscape={false}
         closeOnWrapperClick={false}
@@ -61,22 +62,23 @@ export function CookiesModal(): JSXElement {
         <H3
           text="We use cookies by the way"
           fa={{ icon: "fa-cookie-bite" }}
-          class="mb-0 pb-0 text-xl sm:text-2xl"
+          class="mb-0 pb-0 text-base sm:text-2xl"
         />
         <FadeSwitch value={showSettings()}>
           {(settings) => (
             <Show
               when={settings()}
               fallback={
-                <div class="grid gap-4">
-                  <div>
+                <div class="grid gap-2 sm:gap-4">
+                  <div class="text-xs leading-snug sm:text-base sm:leading-normal">
                     Cookies enhance your experience and help us improve our
                     website.
                   </div>
-                  <div class="grid gap-2">
+                  <div class="grid grid-cols-2 gap-1.5 sm:grid-cols-1 sm:gap-2">
                     <Button
                       text="accept all"
                       active={true}
+                      class="text-xs sm:text-base"
                       onClick={() => {
                         setAccepted({
                           security: true,
@@ -89,6 +91,7 @@ export function CookiesModal(): JSXElement {
                     />
                     <Button
                       text="reject non-essential"
+                      class="text-xs sm:text-base"
                       onClick={() => {
                         setAccepted({
                           security: true,
@@ -101,6 +104,7 @@ export function CookiesModal(): JSXElement {
                     />
                     <Button
                       text="more options"
+                      class="col-span-2 text-xs sm:col-span-1 sm:text-base max-sm:py-1.5 max-sm:pointer-coarse:min-h-9"
                       onClick={() => setShowSettings(true)}
                     />
                   </div>
