@@ -37,6 +37,10 @@ const load = createClientOnlyFn(
 );
 const Header = lazy(async () => ({ default: (await load()).Header }));
 const Footer = lazy(async () => ({ default: (await load()).Footer }));
+if (!import.meta.env.SSR) {
+  void Header.preload();
+  void Footer.preload();
+}
 const RouterNavigation = lazy(async () => ({
   default: (await import("./navigation.client")).RouterNavigation,
 }));
@@ -102,13 +106,11 @@ export function AppLayout(props: ParentProps): JSXElement {
       <TypingRouteHost.Provider value={typing}>
         <LinkHost.Provider value={RouterLink}>
           <div id="app" class={appClass} style={appStyle(hidden())}>
-            <ClientOnly fallback={staticHeader()}>
-              <Show when={chromeReady()} fallback={staticHeader()}>
-                <Suspense fallback={staticHeader()}>
-                  <Header fixed={fixed()} />
-                </Suspense>
-              </Show>
-            </ClientOnly>
+            <Show when={chromeReady()} fallback={staticHeader()}>
+              <Suspense fallback={staticHeader()}>
+                <Header fixed={fixed()} />
+              </Suspense>
+            </Show>
             <div
               ref={setScroller}
               data-scroll-restoration-id="page-content"
@@ -123,13 +125,11 @@ export function AppLayout(props: ParentProps): JSXElement {
                 {props.children}
               </main>
               <Show when={!fixed()}>
-                <ClientOnly fallback={<StaticFooter />}>
-                  <Show when={chromeReady()} fallback={<StaticFooter />}>
-                    <Suspense fallback={<StaticFooter />}>
-                      <Footer />
-                    </Suspense>
-                  </Show>
-                </ClientOnly>
+                <Show when={chromeReady()} fallback={<StaticFooter />}>
+                  <Suspense fallback={<StaticFooter />}>
+                    <Footer />
+                  </Suspense>
+                </Show>
               </Show>
             </div>
           </div>
