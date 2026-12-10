@@ -125,3 +125,49 @@ test("keeps account navigation available if session lookup fails", async ({
     page.getByRole("link", { name: "Sign in", exact: true }),
   ).toHaveCount(0);
 });
+
+test("paints guest sign-in immediately without placeholder before JS loads", async ({
+  page,
+}) => {
+  await page.route("**/*.js", async (route) => await route.abort());
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await expect(
+    page.getByRole("link", { name: "Sign in", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.locator('[data-ui-element="accountPlaceholder"]'),
+  ).toHaveCount(0);
+});
+
+test.describe("returning signed-in header", () => {
+  test.use({ authenticated: true });
+
+  test("paints cached account identity before JS modules load", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await expect(page.locator('[data-nav-item="account"]')).toContainText(
+      "e2e",
+    );
+    await expect
+      .poll(
+        async () =>
+          await page.evaluate(() => localStorage.getItem("startupAccount")),
+      )
+      .not.toBeNull();
+    await page.route("**/*.js", async (route) => await route.abort());
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await expect(
+      page.locator('[data-ui-element="accountPlaceholder"]'),
+    ).toBeHidden();
+    const accountLink = page.locator('[data-nav-item="account"]');
+    await expect(accountLink).toBeVisible();
+    expect(
+      await page.evaluate(() =>
+        document.documentElement.style.getPropertyValue(
+          "--startup-account-name",
+        ),
+      ),
+    ).toBe('"e2e"');
+  });
+});

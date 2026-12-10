@@ -167,3 +167,18 @@ test("skips pre-hydration capture when saved config alters typing rules", async 
     pending.resolve(undefined);
   }
 });
+
+test("first visit lets users type immediately while cookie consent is open", async ({
+  page,
+}) => {
+  await page.addInitScript(() => localStorage.removeItem("acceptedCookies"));
+  await page.goto("/");
+  await expect(page.locator("#words .word").first()).toBeVisible();
+  await expect(page.locator("#CookiesModal")).toBeVisible();
+  await expect(page.locator("#wordsInput")).toBeFocused();
+  const firstWord =
+    (await page.locator("#words .word").first().textContent()) ?? "";
+  expect(firstWord.length).toBeGreaterThan(0);
+  await page.keyboard.type(firstWord[0] ?? "");
+  await expect(page.locator("#words letter.correct")).toHaveCount(1);
+});

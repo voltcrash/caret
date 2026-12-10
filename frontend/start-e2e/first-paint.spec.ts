@@ -354,3 +354,81 @@ test("client navigation rejects a preview from an obsolete engine build", async 
     pending.resolve(undefined);
   }
 });
+
+test("handoff to live test keeps config controls opaque and caret positioned", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const samples: {
+      puncOpacity: number;
+      caretX: number;
+      caretY: number;
+      wrapperX: number;
+      wrapperY: number;
+    }[] = [];
+    Object.assign(window, { __handoffSamples: samples });
+    const record = (): void => {
+      if (document.querySelector("[data-initial-typing]") === null) {
+        const punc = [...document.querySelectorAll("button")].find((b) =>
+          b.textContent?.includes("punctuation"),
+        );
+        let puncOpacity = 1;
+        let cur: Element | null = punc ?? null;
+        while (cur && cur !== document.body) {
+          puncOpacity = Math.min(
+            puncOpacity,
+            parseFloat(getComputedStyle(cur).opacity),
+          );
+          cur = cur.parentElement;
+        }
+        const caret = document.querySelector("#caret")?.getBoundingClientRect();
+        const wrapper = document
+          .querySelector("#wordsWrapper")
+          ?.getBoundingClientRect();
+        if (caret && wrapper && caret.height > 0) {
+          samples.push({
+            puncOpacity,
+            caretX: Math.round(caret.x),
+            caretY: Math.round(caret.y),
+            wrapperX: Math.round(wrapper.x),
+            wrapperY: Math.round(wrapper.y),
+          });
+        }
+      }
+      if (samples.length < 15) requestAnimationFrame(record);
+    };
+    requestAnimationFrame(record);
+  });
+  await page.goto("/");
+  await expect(page.locator("#words .word").first()).toBeVisible();
+  await expect
+    .poll(
+      async () =>
+        await page.evaluate(
+          () =>
+            (window as unknown as { __handoffSamples: unknown[] })
+              .__handoffSamples.length,
+        ),
+    )
+    .toBeGreaterThanOrEqual(5);
+  const samples = await page.evaluate(
+    () =>
+      (
+        window as unknown as {
+          __handoffSamples: {
+            puncOpacity: number;
+            caretX: number;
+            caretY: number;
+            wrapperX: number;
+            wrapperY: number;
+          }[];
+        }
+      ).__handoffSamples,
+  );
+  for (const sample of samples) {
+    expect(sample.puncOpacity).toBe(1);
+    // Caret must already be positioned at the first letter, never at wrapper origin (0, 0).
+    expect(sample.caretX).toBeGreaterThan(sample.wrapperX);
+    expect(sample.caretY).toBeGreaterThan(sample.wrapperY);
+  }
+});
