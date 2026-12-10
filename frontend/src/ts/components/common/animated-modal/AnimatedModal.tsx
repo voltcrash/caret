@@ -148,7 +148,10 @@ export function AnimatedModal(props: AnimatedModalProps): JSXElement {
     // Open the dialog
     const dialog = dialogEl();
     if (dialog) dialog.style.cssText = "";
-    if (props.mode === "dialog" || props.nonBlocking === true) {
+    if (props.nonBlocking === true) {
+      // Setting `open` directly skips HTML dialog focusing steps so typing input keeps focus.
+      if (dialog) dialog.open = true;
+    } else if (props.mode === "dialog") {
       dialogEl()?.show();
     } else {
       dialogEl()?.showModal();
