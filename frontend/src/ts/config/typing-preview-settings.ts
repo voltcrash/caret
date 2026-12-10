@@ -12,6 +12,7 @@ export const previewKeys = [
   "language",
   "fontSize",
   "fontFamily",
+  "caretStyle",
   "quickRestart",
   "showTestModesNotice",
   "tapeMode",

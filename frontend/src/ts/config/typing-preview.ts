@@ -22,8 +22,11 @@ const snapshotSchema = z.object({
   key: z.string().regex(/^[a-f0-9]{64}$/),
   engineHash: z.string().regex(/^[a-f0-9]{64}$/),
   words: z.array(z.string().max(256)).min(1).max(60),
-  // Older previews predate keyboard preferences; keep their wordset usable.
+  // Older previews predate keyboard and caret preferences; keep their wordset usable.
   settings: settingsSchema.extend({
+    caretStyle: ConfigSchema.shape.caretStyle.default(
+      getDefaultConfig().caretStyle,
+    ),
     keymapMode: ConfigSchema.shape.keymapMode.default("off"),
     keymapLayout: ConfigSchema.shape.keymapLayout.default(
       getDefaultConfig().keymapLayout,

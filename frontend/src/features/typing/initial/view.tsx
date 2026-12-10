@@ -199,10 +199,27 @@ export function InitialTypingView(props: {
               )}
             </For>
           </div>
-          <div
-            data-initial-caret
-            class="pointer-events-none absolute top-[0.25em] left-[0.3em] h-[1em] w-[0.1em] rounded bg-caret"
-          ></div>
+          <Show when={config().caretStyle !== "off"}>
+            <div
+              data-initial-caret
+              class={cn(
+                "pointer-events-none absolute rounded-(--roundness)",
+                config().caretStyle === "underline" &&
+                  "top-[1.25em] left-[0.3em] h-[0.1em] w-[0.5em] bg-caret",
+                config().caretStyle === "block" &&
+                  "top-[0.15em] left-[0.3em] -z-1 h-[1.2em] w-[0.6em] rounded-[0.05em] bg-caret",
+                config().caretStyle === "outline" &&
+                  "top-[0.15em] left-[0.3em] -z-1 h-[1.2em] w-[0.6em] rounded-[0.05em] border-[0.05em] border-caret bg-transparent",
+                config().caretStyle === "carrot" &&
+                  "top-[0.15em] left-[0.175em] h-[1.2em] w-[0.25em] bg-transparent bg-[url('/images/caret/carrot.png')] bg-contain bg-center bg-no-repeat",
+                config().caretStyle === "banana" &&
+                  "top-[0.15em] left-[-0.2em] h-[1.2em] w-[1em] bg-transparent bg-[url('/images/caret/banana.png')] bg-contain bg-center bg-no-repeat",
+                (config().caretStyle === "default" ||
+                  config().caretStyle === "monkey") &&
+                  "top-[0.15em] left-[0.25em] h-[1.2em] w-[0.1em] bg-caret",
+              )}
+            ></div>
+          </Show>
         </div>
         <InitialKeymap snapshot={props.snapshot} />
         <Button
