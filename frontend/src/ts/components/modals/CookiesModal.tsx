@@ -5,6 +5,7 @@ import { waitForTestIdle } from "#app/test-idle.client.ts";
 
 import { getAcceptedCookies, setAcceptedCookies } from "../../cookies";
 import { hideModal, isModalOpen } from "../../states/modals";
+import { getFocus } from "../../states/test";
 import { cn } from "../../utils/cn";
 import { AnimatedModal } from "../common/animated-modal/AnimatedModal";
 import { Button } from "../common/Button";
@@ -42,8 +43,15 @@ export function CookiesModal(): JSXElement {
   return (
     <AnimatedModal
       id="Cookies"
-      modalClass="max-w-[500px]"
-      wrapperClass="justify-end items-end"
+      nonBlocking={true}
+      modalClass={cn(
+        "max-w-[500px] shadow-xl",
+        getFocus() && "pointer-events-none",
+      )}
+      wrapperClass={cn(
+        "justify-end items-end transition-opacity duration-125",
+        getFocus() && "opacity-0",
+      )}
       beforeShow={beforeShow}
       closeOnEscape={false}
       closeOnWrapperClick={false}
