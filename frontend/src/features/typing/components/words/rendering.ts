@@ -19,6 +19,7 @@ import { peekConfig } from "#shared/config/store.ts";
 import * as SlowTimer from "../../state/slow-timer";
 import { getActiveWordIndex } from "#features/typing/state/active-word.ts";
 import { getWordsElement as getWordsEl } from "#features/typing/state/test-dom.ts";
+import * as Caret from "../../runtime/caret";
 import * as CustomText from "../../runtime/content/custom-text";
 import { findSingleActiveFunboxWithFunction } from "../../runtime/funbox/list";
 import * as PaceCaret from "../../runtime/pace-caret";
@@ -27,32 +28,50 @@ import { appendInitialWordNodes, clearWordTemplates } from "./initial";
 import { updateLiveWordNodes } from "./live";
 import { createLetter, createNewlineSpacers } from "./letters";
 import {
+  cancelPendingAnimationFrame,
   cancelPendingAnimationFramesStartingWith,
   requestDebouncedAnimationFrame,
 } from "#shared/utils/debounced-animation-frame.ts";
+
+function activateInitialWord(): void {
+  cancelPendingAnimationFrame("test-ui.updateActiveElement");
+  const newActiveWord = getActiveWordElement();
+  if (newActiveWord === null) {
+    throw new Error("activeWord is null - can't update active element");
+  }
+  setClass(newActiveWord, "active", true);
+  rememberActiveWordElement(newActiveWord);
+  setClass(newActiveWord, "error", false);
+  setClass(newActiveWord, "typed", false);
+  setWordJoining(newActiveWord, false);
+  updateActiveWordGeometry(newActiveWord);
+  updateWordsInputPosition();
+}
 
 export function updateActiveElement(
   options:
     | { direction: "forward" | "back"; initial?: undefined }
     | { direction?: undefined; initial: true },
 ): void {
+  if (options.initial) {
+    activateInitialWord();
+    return;
+  }
   requestDebouncedAnimationFrame("test-ui.updateActiveElement", async () => {
-    const { direction, initial } = options;
+    const { direction } = options;
 
     let previousActiveWordTop: number | null = null;
-    if (initial === undefined) {
-      const previousActiveWord = findActiveWordElement();
-      // in zen mode, because of the animation frame, previousActiveWord will be removed at this point, so check for null
-      if (previousActiveWord !== null) {
-        if (direction === "forward") {
-          setClass(previousActiveWord, "typed", true);
-          setWordJoining(previousActiveWord, true);
-        } else if (direction === "back") {
-          //
-        }
-        setClass(previousActiveWord, "active", false);
-        previousActiveWordTop = previousActiveWord.offsetTop;
+    const previousActiveWord = findActiveWordElement();
+    // in zen mode, because of the animation frame, previousActiveWord will be removed at this point, so check for null
+    if (previousActiveWord !== null) {
+      if (direction === "forward") {
+        setClass(previousActiveWord, "typed", true);
+        setWordJoining(previousActiveWord, true);
+      } else if (direction === "back") {
+        //
       }
+      setClass(previousActiveWord, "active", false);
+      previousActiveWordTop = previousActiveWord.offsetTop;
     }
 
     const newActiveWord = getActiveWordElement();
@@ -83,7 +102,7 @@ export function updateActiveElement(
       }
     }
 
-    if (!initial && peekConfig().tapeMode !== "off") {
+    if (peekConfig().tapeMode !== "off") {
       await scrollTape();
     }
 
@@ -124,6 +143,7 @@ export function showWords(): void {
     initial: true,
   });
   updateWordWrapperClasses();
+  Caret.resetPosition(true);
   PaceCaret.resetCaretPosition();
 }
 
@@ -381,4 +401,5 @@ export function syncReplayedWords(
   }
   updateActiveWordGeometry(activeWord);
   updateWordsInputPosition();
+  Caret.updatePosition(true, activeIndex, true);
 }
