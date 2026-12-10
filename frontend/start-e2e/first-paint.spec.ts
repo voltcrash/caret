@@ -432,3 +432,71 @@ test("handoff to live test keeps config controls opaque and caret positioned", a
     expect(sample.caretY).toBeGreaterThan(sample.wrapperY);
   }
 });
+
+test.describe("tape mode preview alignment", () => {
+  test.use({
+    config: {
+      mode: "words",
+      words: 25,
+      tapeMode: "letter",
+      tapeMargin: 35,
+    },
+  });
+
+  test("applies saved tapeMargin to initial preview words and caret before handoff", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await expect(page.locator("#words .word").first()).toBeVisible();
+    await expect
+      .poll(async () =>
+        (await page.context().cookies()).some(
+          (cookie) => cookie.name === initialTypingCookie,
+        ),
+      )
+      .toBe(true);
+
+    const pending = Promise.withResolvers<undefined>();
+    await page.route("**/assets/*.js", async (route) => {
+      await pending.promise;
+      await route.continue();
+    });
+    try {
+      await page.reload({ waitUntil: "domcontentloaded" });
+      const previewWord = page.locator("[data-initial-words] .word").first();
+      const previewCaret = page.locator("[data-initial-caret]");
+      await expect(previewWord).toBeVisible();
+      await expect(previewCaret).toBeVisible();
+      const beforeWord = await previewWord.boundingBox();
+      const beforeCaret = await previewCaret.boundingBox();
+      expect(beforeWord).not.toBeNull();
+      expect(beforeCaret).not.toBeNull();
+
+      pending.resolve(undefined);
+      await expect(page.locator("[data-initial-typing]")).toHaveCount(0);
+      const liveWord = page.locator("#words .word").first();
+      const liveCaret = page.locator("#caret");
+      await expect(liveWord).toBeVisible();
+      await expect(liveCaret).toBeVisible();
+      const afterWord = await liveWord.boundingBox();
+      const afterCaret = await liveCaret.boundingBox();
+      expect(afterWord).not.toBeNull();
+      expect(afterCaret).not.toBeNull();
+
+      expect(Math.abs((afterWord?.x ?? 0) - (beforeWord?.x ?? 0))).toBeLessThan(
+        2,
+      );
+      expect(Math.abs((afterWord?.y ?? 0) - (beforeWord?.y ?? 0))).toBeLessThan(
+        2,
+      );
+      expect(
+        Math.abs((afterCaret?.x ?? 0) - (beforeCaret?.x ?? 0)),
+      ).toBeLessThan(2);
+      expect(
+        Math.abs((afterCaret?.y ?? 0) - (beforeCaret?.y ?? 0)),
+      ).toBeLessThan(2);
+    } finally {
+      pending.resolve(undefined);
+    }
+  });
+});
