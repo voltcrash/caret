@@ -1,4 +1,4 @@
-import { expect, test } from "../e2e/fixtures";
+import { expect, openCommandline, test } from "../e2e/fixtures";
 
 test.use({ config: {}, serviceWorkers: "block" });
 
@@ -220,10 +220,8 @@ test("late cookie consent does not close or hold an open command palette", async
     await expect(page.locator("#words .word").first()).toBeVisible();
     await expect.poll(() => blocked).toBe(true);
 
-    await page.keyboard.press("Escape");
+    await openCommandline(page);
     const commandLine = page.locator("#commandLine");
-    await expect(commandLine).toBeVisible();
-    await expect(commandLine.locator("input")).toBeFocused();
 
     pending.resolve(undefined);
     await expect(page.locator("#CookiesModal")).toBeVisible();
@@ -251,7 +249,7 @@ test.describe("short touch viewport cookie consent", () => {
     const consentCard = page.locator("#CookiesModal .modal");
     await expect(consentCard).toBeVisible();
 
-    const wordsBox = await page.locator("#words").boundingBox();
+    const wordsBox = await page.locator("#wordsWrapper").boundingBox();
     const cardBox = await consentCard.boundingBox();
     expect(wordsBox).not.toBeNull();
     expect(cardBox).not.toBeNull();
