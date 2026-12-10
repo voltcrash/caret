@@ -41,110 +41,113 @@ export function CookiesModal(): JSXElement {
   });
 
   return (
-    <AnimatedModal
-      id="Cookies"
-      nonBlocking={true}
-      modalClass={cn(
-        "max-w-[460px] shadow-xl sm:p-5",
-        getFocus() && "pointer-events-none",
-      )}
-      wrapperClass={cn(
-        "justify-end items-end sm:items-end sm:p-4 transition-opacity duration-125",
+    <div
+      data-ui-element="cookiesPromptLayer"
+      class={cn(
+        "pointer-events-none fixed inset-0 z-1000 transition-opacity duration-125",
         getFocus() && "opacity-0",
       )}
-      beforeShow={beforeShow}
-      closeOnEscape={false}
-      closeOnWrapperClick={false}
+      inert={getFocus()}
     >
-      <H3
-        text="We use cookies by the way"
-        fa={{ icon: "fa-cookie-bite" }}
-        class="mb-0 pb-0 text-xl sm:text-2xl"
-      />
-      <FadeSwitch value={showSettings()}>
-        {(settings) => (
-          <Show
-            when={settings()}
-            fallback={
-              <div class="grid gap-4">
-                <div>
-                  Cookies enhance your experience and help us improve our
-                  website.
-                </div>
-                <div class="grid gap-2">
-                  <Button
-                    text="accept all"
-                    active={true}
-                    onClick={() => {
-                      setAccepted({
-                        security: true,
-                        analytics: true,
-                        sentry: true,
-                      });
-                      setAcceptedCookies(accepted());
-                      hideModal("Cookies");
-                    }}
-                  />
-                  <Button
-                    text="reject non-essential"
-                    onClick={() => {
-                      setAccepted({
-                        security: true,
-                        analytics: false,
-                        sentry: false,
-                      });
-                      setAcceptedCookies(accepted());
-                      hideModal("Cookies");
-                    }}
-                  />
-                  <Button
-                    text="more options"
-                    onClick={() => setShowSettings(true)}
-                  />
-                </div>
-              </div>
-            }
-          >
-            <div class="grid gap-4">
-              <SettingsSection
-                title="security"
-                description={
+      <AnimatedModal
+        id="Cookies"
+        nonBlocking={true}
+        modalClass="max-w-[460px] shadow-xl sm:p-5"
+        wrapperClass="justify-end items-end sm:items-end sm:p-4"
+        beforeShow={beforeShow}
+        closeOnEscape={false}
+        closeOnWrapperClick={false}
+      >
+        <H3
+          text="We use cookies by the way"
+          fa={{ icon: "fa-cookie-bite" }}
+          class="mb-0 pb-0 text-xl sm:text-2xl"
+        />
+        <FadeSwitch value={showSettings()}>
+          {(settings) => (
+            <Show
+              when={settings()}
+              fallback={
+                <div class="grid gap-4">
                   <div>
-                    Essential authentication and Cloudflare storage keep you
-                    signed in and protect the site.
+                    Cookies enhance your experience and help us improve our
+                    website.
                   </div>
-                }
-                checked={true}
-                disabled={true}
-              />
-              <SettingsSection
-                title="analytics"
-                description="Optional host-provided Google Analytics measures site usage when configured."
-                checked={accepted().analytics}
-                onChange={(checked) =>
-                  setAccepted({ ...accepted(), analytics: checked })
-                }
-              />
-              <SettingsSection
-                title="sentry"
-                description="Optional Sentry reports errors and performance. Signed-in reports may include your account ID and username. Session replay is disabled."
-                checked={accepted().sentry}
-                onChange={(checked) =>
-                  setAccepted({ ...accepted(), sentry: checked })
-                }
-              />
-              <Button
-                text="accept selected"
-                onClick={() => {
-                  setAcceptedCookies(accepted());
-                  hideModal("Cookies");
-                }}
-              />
-            </div>
-          </Show>
-        )}
-      </FadeSwitch>
-    </AnimatedModal>
+                  <div class="grid gap-2">
+                    <Button
+                      text="accept all"
+                      active={true}
+                      onClick={() => {
+                        setAccepted({
+                          security: true,
+                          analytics: true,
+                          sentry: true,
+                        });
+                        setAcceptedCookies(accepted());
+                        hideModal("Cookies");
+                      }}
+                    />
+                    <Button
+                      text="reject non-essential"
+                      onClick={() => {
+                        setAccepted({
+                          security: true,
+                          analytics: false,
+                          sentry: false,
+                        });
+                        setAcceptedCookies(accepted());
+                        hideModal("Cookies");
+                      }}
+                    />
+                    <Button
+                      text="more options"
+                      onClick={() => setShowSettings(true)}
+                    />
+                  </div>
+                </div>
+              }
+            >
+              <div class="grid gap-4">
+                <SettingsSection
+                  title="security"
+                  description={
+                    <div>
+                      Essential authentication and Cloudflare storage keep you
+                      signed in and protect the site.
+                    </div>
+                  }
+                  checked={true}
+                  disabled={true}
+                />
+                <SettingsSection
+                  title="analytics"
+                  description="Optional host-provided Google Analytics measures site usage when configured."
+                  checked={accepted().analytics}
+                  onChange={(checked) =>
+                    setAccepted({ ...accepted(), analytics: checked })
+                  }
+                />
+                <SettingsSection
+                  title="sentry"
+                  description="Optional Sentry reports errors and performance. Signed-in reports may include your account ID and username. Session replay is disabled."
+                  checked={accepted().sentry}
+                  onChange={(checked) =>
+                    setAccepted({ ...accepted(), sentry: checked })
+                  }
+                />
+                <Button
+                  text="accept selected"
+                  onClick={() => {
+                    setAcceptedCookies(accepted());
+                    hideModal("Cookies");
+                  }}
+                />
+              </div>
+            </Show>
+          )}
+        </FadeSwitch>
+      </AnimatedModal>
+    </div>
   );
 }
 
