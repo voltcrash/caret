@@ -46,6 +46,22 @@ export function InitialTypingView(props: {
     config().mode === "time" ? [15, 30, 60, 120] : [10, 25, 50, 100];
   const count = () =>
     config().mode === "time" ? config().time : config().words;
+  const caretLeft = (): string | undefined => {
+    if (config().tapeMode === "off") return undefined;
+    const margin = `${config().tapeMargin}%`;
+    switch (config().caretStyle) {
+      case "underline":
+      case "block":
+      case "outline":
+        return margin;
+      case "carrot":
+        return `calc(${margin} - 0.125em)`;
+      case "banana":
+        return `calc(${margin} - 0.5em)`;
+      default:
+        return `calc(${margin} - 0.05em)`;
+    }
+  };
   const previewMeta = () =>
     JSON.stringify({
       mode: config().mode,
@@ -201,11 +217,11 @@ export function InitialTypingView(props: {
         <div
           class={cn(
             "full-width relative",
-            config().showAllLines && config().mode !== "time"
-              ? "overflow-visible"
-              : "h-[calc((1.5em+2px+round(down,0.05em,1px))*3)] overflow-hidden",
-            config().tapeMode !== "off" &&
-              "overflow-hidden [mask-image:linear-gradient(90deg,transparent_1%,black_10%,black_90%,transparent_99%)]",
+            config().tapeMode !== "off"
+              ? "h-fit overflow-hidden [mask-image:linear-gradient(90deg,transparent_1%,black_10%,black_90%,transparent_99%)]"
+              : config().showAllLines && config().mode !== "time"
+                ? "overflow-visible"
+                : "h-[calc((1.5em+2px+round(down,0.05em,1px))*3)] overflow-hidden",
           )}
           translate="no"
         >
@@ -219,6 +235,11 @@ export function InitialTypingView(props: {
               config().highlightMode !== null &&
                 `highlight-${config().highlightMode.replaceAll("_", "-")}`,
             )}
+            style={
+              config().tapeMode !== "off"
+                ? { translate: `${config().tapeMargin}%` }
+                : undefined
+            }
           >
             <For
               each={(props.snapshot.version === 2
@@ -254,6 +275,9 @@ export function InitialTypingView(props: {
                   config().caretStyle === "monkey") &&
                   "top-[0.15em] left-[0.25em] h-[1.2em] w-[0.1em] bg-caret",
               )}
+              style={
+                caretLeft() === undefined ? undefined : { left: caretLeft() }
+              }
             ></div>
           </Show>
         </div>

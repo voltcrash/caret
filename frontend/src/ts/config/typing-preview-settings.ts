@@ -16,6 +16,7 @@ export const previewKeys = [
   "quickRestart",
   "showTestModesNotice",
   "tapeMode",
+  "tapeMargin",
   "maxLineWidth",
   "timerStyle",
   "timerOpacity",
