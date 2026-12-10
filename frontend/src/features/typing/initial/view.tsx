@@ -4,7 +4,6 @@ import type { InitialTypingSnapshot } from "#shared/config/typing-preview.ts";
 import type { FaSolidIcon } from "#shared/types/font-awesome.d.ts";
 
 import { Button } from "#shared/components/common/Button.tsx";
-import { Fa } from "#shared/components/common/Fa.tsx";
 import { cn } from "#shared/utils/cn.ts";
 
 import { variables, buttonClass, cardClass } from "../config-layout";
@@ -29,6 +28,7 @@ export function InitialTypingView(props: {
     icon?: FaSolidIcon,
     active = false,
     label = text,
+    disabled = false,
   ) => (
     <Button
       variant="text"
@@ -36,6 +36,7 @@ export function InitialTypingView(props: {
       fa={icon === undefined ? undefined : { icon, fixedWidth: true }}
       class={cn(buttonClass, "pointer-events-none")}
       active={active}
+      disabled={disabled}
       aria-label={label}
       tabIndex={-1}
       dataset={{ "aria-disabled": "true" }}
@@ -71,8 +72,20 @@ export function InitialTypingView(props: {
           <div class="mr-(--card-gap) w-max place-self-end">
             <Show when={config().mode !== "zen"}>
               <div class={cardClass}>
-                {control("punctuation", "fa-at", config().punctuation)}
-                {control("numbers", "fa-hashtag", config().numbers)}
+                {control(
+                  "punctuation",
+                  "fa-at",
+                  config().punctuation,
+                  "punctuation",
+                  config().mode === "quote",
+                )}
+                {control(
+                  "numbers",
+                  "fa-hashtag",
+                  config().numbers,
+                  "numbers",
+                  config().mode === "quote",
+                )}
               </div>
             </Show>
           </div>
@@ -169,20 +182,43 @@ export function InitialTypingView(props: {
       >
         <Show when={config().showTestModesNotice}>
           <div class="flex flex-wrap justify-center gap-x-4 gap-y-2 text-base text-sub select-none sm:gap-y-0">
-            <span class="inline-flex items-center gap-2 py-2 leading-[1.25] pointer-coarse:min-h-11">
-              <Fa icon="fa-globe-americas" />
-              {config().language.replaceAll("_", " ")}
-            </span>
+            <Show when={config().mode !== "zen"}>
+              <Button
+                variant="text"
+                class="pointer-events-none max-w-full gap-3 text-center [overflow-wrap:anywhere] pointer-coarse:min-h-11"
+                fa={{ icon: "fa-globe-americas" }}
+                text={(config().mode === "quote"
+                  ? config().language.replace(/_\d*k$/g, "")
+                  : config().language
+                ).replaceAll("_", " ")}
+                tabIndex={-1}
+                dataset={{ "aria-disabled": "true" }}
+              />
+            </Show>
           </div>
           <PersonalNotices />
         </Show>
         <div
-          class="full-width relative h-[calc((1.5em+2px+round(down,0.05em,1px))*3)] overflow-hidden"
+          class={cn(
+            "full-width relative",
+            config().showAllLines && config().mode !== "time"
+              ? "overflow-visible"
+              : "h-[calc((1.5em+2px+round(down,0.05em,1px))*3)] overflow-hidden",
+            config().tapeMode !== "off" &&
+              "overflow-hidden [mask-image:linear-gradient(90deg,transparent_1%,black_10%,black_90%,transparent_99%)]",
+          )}
           translate="no"
         >
           <div
             data-initial-words
-            class="full-width flex h-fit w-full flex-wrap content-start pb-[0.5em] text-sub select-none"
+            class={cn(
+              "full-width flex h-fit w-full flex-wrap content-start pb-[0.5em] text-sub select-none",
+              config().tapeMode !== "off" && "tape",
+              config().flipTestColors && "flipped",
+              config().colorfulMode && "colorfulMode",
+              config().highlightMode !== null &&
+                `highlight-${config().highlightMode.replaceAll("_", "-")}`,
+            )}
           >
             <For
               each={(props.snapshot.version === 2
@@ -190,8 +226,8 @@ export function InitialTypingView(props: {
                 : []
               ).map((word) => (word.endsWith(" ") ? word.slice(0, -1) : word))}
             >
-              {(word) => (
-                <div class="word">
+              {(word, index) => (
+                <div class={index() === 0 ? "word active" : "word"}>
                   <For each={Array.from(word)}>
                     {(letter) => <letter>{letter}</letter>}
                   </For>
