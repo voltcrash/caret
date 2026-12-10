@@ -94,7 +94,8 @@ export function Nav(props: { hasSessionCookie?: boolean }): JSXElement {
     ...sessionOptions(),
     enabled: isStartupFinished(),
   }));
-  const showLoginButton = (): boolean => session.data?.signUpEnabled ?? true;
+  const showLoginButton = (): boolean =>
+    session.isSuccess ? session.data.signUpEnabled : true;
 
   const accountUnavailable = () => accountSettled() === true || session.isError;
 
