@@ -1,0 +1,50 @@
+import { cleanup, render } from "@solidjs/testing-library";
+import { createSignal } from "solid-js";
+import { afterEach, expect, it, vi } from "vite-plus/test";
+
+import { FadeShow } from "../../../src/ts/components/common/FadeShow";
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+function stubAnimate(): ReturnType<typeof vi.fn> {
+  const animate = vi.fn(() => {
+    const animation = {
+      playState: "finished",
+      cancel: vi.fn(),
+      commitStyles: vi.fn(),
+      finished: Promise.resolve(),
+    };
+    return animation as unknown as Animation;
+  });
+  vi.spyOn(HTMLElement.prototype, "animate").mockImplementation(animate);
+  return animate;
+}
+
+it("does not run an enter animation when mounted already visible", () => {
+  const animate = stubAnimate();
+  render(() => (
+    <FadeShow when={true} duration={250}>
+      <span>controls</span>
+    </FadeShow>
+  ));
+  expect(animate).not.toHaveBeenCalled();
+});
+
+it("animates when toggled from hidden to visible after mount", () => {
+  const animate = stubAnimate();
+  const [visible, setVisible] = createSignal(false);
+  render(() => (
+    <FadeShow when={visible()} duration={250}>
+      <span>controls</span>
+    </FadeShow>
+  ));
+  expect(animate).not.toHaveBeenCalled();
+  setVisible(true);
+  expect(animate).toHaveBeenCalledWith(
+    { opacity: ["0", "1"] },
+    { duration: 250, easing: "ease-out" },
+  );
+});
