@@ -58,7 +58,6 @@ function applyPostReadyFocus(early: {
   ) {
     TestUI.focusWords(true);
   }
-  Caret.updatePosition(true, undefined, true);
 }
 
 /** Wait when a superseding restart replaces startup preparation before replay. */
