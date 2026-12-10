@@ -2,6 +2,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 
 const startupIconNames: Record<string, readonly string[]> = {
   solid: [
+    "fa-angle-double-up",
     "fa-at",
     "fa-award",
     "fa-backspace",
