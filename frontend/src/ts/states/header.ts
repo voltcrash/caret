@@ -10,7 +10,9 @@ export type XpBarData = {
   breakdown?: XpBreakdown;
 };
 
-export const [getAnimatedLevel, setAnimatedLevel] = createAccountSignal(0);
+export const [getAnimatedLevel, setAnimatedLevel] = createAccountSignal<
+  number | undefined
+>(undefined);
 const [pendingWork, setPendingWork] = createAccountSignal(0);
 export const getAccountButtonSpinner = (): boolean => pendingWork() > 0;
 export async function trackAccountWork<T>(work: () => Promise<T>): Promise<T> {

@@ -13,14 +13,12 @@ import { isStartupFinished } from "#app/startup.ts";
 
 import { AccountPlaceholder } from "../../../../components/layout/account-placeholder";
 import { AccountSlot } from "../../../../components/layout/account-slot";
-import { createEffectOn } from "../../../hooks/effects";
 import { useRef } from "../../../hooks/useRef";
 import { useAccountSettled } from "../../../session/account-settled.client";
 import { sessionOptions } from "../../../session/session";
 import {
   getAccountButtonSpinner,
   getAnimatedLevel,
-  setAnimatedLevel,
 } from "../../../states/header";
 import { getSnapshot } from "../../../states/snapshot";
 import { getFocus } from "../../../states/test";
@@ -63,14 +61,6 @@ export function Nav(): JSXElement {
     cn("aspect-square", touchTargetClass, {
       "opacity-(--nav-focus-opacity)": getFocus(),
     });
-
-  createEffectOn(getSnapshot, (snapshot) => {
-    if (snapshot === undefined) {
-      setAnimatedLevel(0);
-      return;
-    }
-    setAnimatedLevel(getLevelFromTotalXp(snapshot.xp ?? 0));
-  });
 
   const session = useQuery(() => ({
     ...sessionOptions(),
@@ -219,7 +209,10 @@ export function Nav(): JSXElement {
                       showAvatar={false}
                       iconsOnly={true}
                       hideNameOnSmallScreens={true}
-                      level={getAnimatedLevel()}
+                      level={
+                        getAnimatedLevel() ??
+                        getLevelFromTotalXp(snap().xp ?? 0)
+                      }
                       showSpinner={getAccountButtonSpinner()}
                       fontClass="text-em-xs"
                     />

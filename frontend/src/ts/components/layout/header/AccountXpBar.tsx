@@ -148,6 +148,7 @@ export function AccountXpBar(): JSXElement {
     setTotal(data.addedXp);
     await sleep(3000);
     if (runId !== myId) return;
+    setAnimatedLevel(undefined);
     setPhase("hidden");
   });
 
@@ -184,6 +185,7 @@ export function AccountXpBar(): JSXElement {
       setPhase("bar");
       await sleep(1000);
       if (isStale() || breakdownStopped()) return;
+      setAnimatedLevel(undefined);
       setPhase("hidden");
     }
   });
