@@ -74,8 +74,11 @@ for (const authenticated of [false, true]) {
             page.getByRole("link", { name: "Sign in", exact: true }),
           ).toHaveCount(0);
           await expect(
-            page.locator('[data-ui-element="accountPlaceholder"]'),
+            page.getByRole("link", { name: "Account", exact: true }),
           ).toBeVisible();
+          await expect(
+            page.locator('[data-ui-element="accountPlaceholder"]'),
+          ).toHaveCount(0);
           await page.screenshot({
             path: info.outputPath("header-account-pending.png"),
           });
@@ -142,6 +145,25 @@ test("paints guest sign-in immediately without placeholder before JS loads", asy
 test.describe("returning signed-in header", () => {
   test.use({ authenticated: true });
 
+  test("paints a stable account control before JS loads when account cache is empty", async ({
+    page,
+  }) => {
+    await page.route("**/*.js", async (route) => await route.abort());
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    const accountLink = page.getByRole("link", {
+      name: "Account",
+      exact: true,
+    });
+    await expect(accountLink).toBeVisible();
+    await expect(accountLink).toHaveAttribute("href", "/account");
+    await expect(
+      page.getByRole("link", { name: "Sign in", exact: true }),
+    ).toHaveCount(0);
+    await expect(
+      page.locator('[data-ui-element="accountPlaceholder"]'),
+    ).toHaveCount(0);
+  });
+
   test("paints cached account identity before JS modules load", async ({
     page,
   }) => {
@@ -159,7 +181,7 @@ test.describe("returning signed-in header", () => {
     await page.reload({ waitUntil: "domcontentloaded" });
     await expect(
       page.locator('[data-ui-element="accountPlaceholder"]'),
-    ).toBeHidden();
+    ).toHaveCount(0);
     const accountLink = page.locator('[data-nav-item="account"]');
     await expect(accountLink).toBeVisible();
     expect(

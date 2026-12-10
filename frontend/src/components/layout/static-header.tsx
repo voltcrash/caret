@@ -3,10 +3,10 @@ import { Show, type JSXElement } from "solid-js";
 import type { FaSolidIcon } from "../../ts/types/font-awesome";
 
 import { Button } from "../../ts/components/common/Button";
+import { Fa } from "../../ts/components/common/Fa";
 import { Link } from "../../ts/components/common/Link";
 import { CaretMark } from "../brand/caret-mark";
 import { CaretWordmark } from "../brand/caret-wordmark";
-import { AccountPlaceholder } from "./account-placeholder";
 import { AccountPreview } from "./account-preview";
 import { AccountSlot } from "./account-slot";
 
@@ -100,17 +100,22 @@ export function StaticHeader(props: {
               />
             }
           >
-            <div class="in-data-[startup-account]:hidden">
-              <AccountPlaceholder />
-            </div>
             <Button
               variant="text"
               href="/account"
               router-link
-              class={`hidden h-9 min-w-0 max-w-full in-data-[startup-account]:inline-flex ${touchTarget}`}
+              class={`aspect-square min-w-0 max-w-full in-data-[startup-account]:aspect-auto in-data-[startup-account]:h-9 ${touchTarget}`}
               dataset={{ "data-nav-item": "account", "aria-label": "Account" }}
             >
-              <AccountPreview />
+              <Fa
+                icon="fa-user"
+                variant="regular"
+                fixedWidth
+                class="in-data-[startup-account]:hidden"
+              />
+              <span class="hidden min-w-0 max-w-full in-data-[startup-account]:contents">
+                <AccountPreview />
+              </span>
             </Button>
           </Show>
         </AccountSlot>

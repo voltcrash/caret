@@ -17,7 +17,6 @@ import {
 } from "#app/startup-account.ts";
 import { isStartupFinished } from "#app/startup.ts";
 
-import { AccountPlaceholder } from "../../../../components/layout/account-placeholder";
 import { AccountPreview } from "../../../../components/layout/account-preview";
 import { AccountSlot } from "../../../../components/layout/account-slot";
 import { useRef } from "../../../hooks/useRef";
@@ -97,7 +96,10 @@ export function Nav(props: { hasSessionCookie?: boolean }): JSXElement {
   const showLoginButton = (): boolean =>
     session.isSuccess ? session.data.signUpEnabled : true;
 
-  const accountUnavailable = () => accountSettled() === true || session.isError;
+  const showAccountControl = (): boolean =>
+    accountSettled() === true ||
+    session.isError ||
+    (props.hasSessionCookie === true && accountSettled() === undefined);
 
   return (
     // phones under 426px: no gaps so the row fits 320px with touch targets
@@ -167,13 +169,11 @@ export function Nav(props: { hasSessionCookie?: boolean }): JSXElement {
                 when={
                   accountSettled() !== undefined ||
                   session.isError ||
-                  !props.hasSessionCookie
+                  !props.hasSessionCookie ||
+                  cachedAccount() === undefined
                 }
                 fallback={
-                  <Show
-                    when={cachedAccount()}
-                    fallback={<AccountPlaceholder />}
-                  >
+                  <Show when={cachedAccount()}>
                     {(cached) => (
                       <Button
                         variant="text"
@@ -196,15 +196,15 @@ export function Nav(props: { hasSessionCookie?: boolean }): JSXElement {
                   </Show>
                 }
               >
-                <Show when={accountUnavailable() || showLoginButton()}>
+                <Show when={showAccountControl() || showLoginButton()}>
                   <Button
                     variant="text"
-                    href={accountUnavailable() ? "/account" : "/login"}
+                    href={showAccountControl() ? "/account" : "/login"}
                     dataset={{
-                      "data-nav-item": accountUnavailable()
+                      "data-nav-item": showAccountControl()
                         ? "account"
                         : "login",
-                      "aria-label": accountUnavailable()
+                      "aria-label": showAccountControl()
                         ? "Account"
                         : "Sign in",
                     }}
