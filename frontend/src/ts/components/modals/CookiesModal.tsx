@@ -45,11 +45,11 @@ export function CookiesModal(): JSXElement {
       id="Cookies"
       nonBlocking={true}
       modalClass={cn(
-        "max-w-[500px] shadow-xl",
+        "max-w-[420px] shadow-xl sm:p-5",
         getFocus() && "pointer-events-none",
       )}
       wrapperClass={cn(
-        "justify-end items-end transition-opacity duration-125",
+        "justify-end items-end sm:items-end sm:p-4 transition-opacity duration-125",
         getFocus() && "opacity-0",
       )}
       beforeShow={beforeShow}
