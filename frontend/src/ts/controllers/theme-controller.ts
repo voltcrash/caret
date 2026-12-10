@@ -86,6 +86,7 @@ async function apply(
   } else if (themeName === "azure") {
     themeColors = azureTheme;
   } else {
+    updateThemeIndicator(isPreview ? themeName : undefined);
     const catalog = await loadThemeCatalog();
     if (current.disposed || current.applyRevision !== revision) return;
     themeColors = catalog.themes[themeName];
@@ -436,6 +437,15 @@ export function useThemeEvents(): void {
         return;
       }
 
+      if (peekConfig().autoSwitchTheme) {
+        updateThemeIndicator(
+          prefersColorSchemeDark()
+            ? peekConfig().themeDark
+            : peekConfig().themeLight,
+        );
+      } else {
+        updateThemeIndicator();
+      }
       await clearRandom();
       await clearPreview(false);
 
@@ -482,6 +492,15 @@ export function useThemeEvents(): void {
       nosave ? preview("custom") : await set("custom");
     }
     if (key === "theme") {
+      if (peekConfig().autoSwitchTheme) {
+        updateThemeIndicator(
+          prefersColorSchemeDark()
+            ? peekConfig().themeDark
+            : peekConfig().themeLight,
+        );
+      } else {
+        updateThemeIndicator();
+      }
       await clearRandom();
       await clearPreview(false);
       await set(newValue);
