@@ -1,4 +1,4 @@
-import { For, JSXElement, Show } from "solid-js";
+import { For, JSXElement, Show, Suspense } from "solid-js";
 
 import { typingModals } from "../features/typing/modals";
 import { getModalVisibility } from "../ts/states/modals";
@@ -55,7 +55,9 @@ export function Modals(): JSXElement {
     <For each={modals}>
       {(modal) => (
         <Show when={getModalVisibility(modal.id) !== null}>
-          <modal.Component />
+          <Suspense>
+            <modal.Component />
+          </Suspense>
         </Show>
       )}
     </For>
