@@ -16,6 +16,7 @@ export type FadeShowProps = ParentProps<{
   when: boolean;
   slide?: boolean;
   duration?: number;
+  skipInitialEnter?: boolean;
   class?: string;
 }>;
 
@@ -28,7 +29,8 @@ export function FadeShow(props: FadeShowProps): JSXElement {
   const initiallyVisible = untrack(() => props.when);
   const [mounted, setMounted] = createSignal(initiallyVisible);
   const [el, setEl] = createSignal<HTMLDivElement | undefined>(undefined);
-  let skipInitialEnter = initiallyVisible;
+  let skipInitialEnter =
+    untrack(() => props.skipInitialEnter === true) && initiallyVisible;
 
   let innerEl: HTMLDivElement | undefined;
   let animation: Animation | undefined;

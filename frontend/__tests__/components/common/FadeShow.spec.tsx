@@ -23,14 +23,35 @@ function stubAnimate(): ReturnType<typeof vi.fn> {
   return animate;
 }
 
-it("does not run an enter animation when mounted already visible", () => {
+it("runs an enter animation on visible mount by default", () => {
   const animate = stubAnimate();
   render(() => (
     <FadeShow when={true} duration={250}>
       <span>controls</span>
     </FadeShow>
   ));
+  expect(animate).toHaveBeenCalledWith(
+    { opacity: ["0", "1"] },
+    { duration: 250, easing: "ease-out" },
+  );
+});
+
+it("skips the enter animation on initial visible mount when skipInitialEnter is set", () => {
+  const animate = stubAnimate();
+  const [visible, setVisible] = createSignal(true);
+  render(() => (
+    <FadeShow when={visible()} duration={250} skipInitialEnter>
+      <span>controls</span>
+    </FadeShow>
+  ));
   expect(animate).not.toHaveBeenCalled();
+
+  setVisible(false);
+  setVisible(true);
+  expect(animate).toHaveBeenLastCalledWith(
+    { opacity: ["0", "1"] },
+    { duration: 250, easing: "ease-out" },
+  );
 });
 
 it("animates when toggled from hidden to visible after mount", () => {

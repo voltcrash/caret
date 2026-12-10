@@ -162,7 +162,11 @@ function PuncAndNum(): JSXElement {
         getConfig.mode === "zen" ? "opacity-0" : "opacity-100",
       )}
     >
-      <FadeShow when={getConfig.mode !== "zen"} duration={durationMs}>
+      <FadeShow
+        when={getConfig.mode !== "zen"}
+        duration={durationMs}
+        skipInitialEnter
+      >
         <div class={cardClass}>
           <For each={buttons}>
             {(configKey) => (
