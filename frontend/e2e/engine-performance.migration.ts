@@ -41,7 +41,7 @@ test("typing engine baseline: input paint, restart, retained heap", async ({
     );
   });
   await page.goto("/");
-  await expect(page.locator("#typingTest")).toHaveCSS("opacity", "1");
+  await expectTypingReady(page);
   await page.locator("#words").click();
   const cdp = await context.newCDPSession(page);
   await cdp.send("Performance.enable");
@@ -151,7 +151,7 @@ test("repeated website zen sessions keep bounded reset heaps", async ({
     errors.push(error.message);
   });
   await page.goto("/");
-  await expect(page.locator("#typingTest")).toHaveCSS("opacity", "1");
+  await expectTypingReady(page);
   const cdp = await context.newCDPSession(page);
   const samples = [];
   for (let cycle = 0; cycle < 3; cycle++) {
