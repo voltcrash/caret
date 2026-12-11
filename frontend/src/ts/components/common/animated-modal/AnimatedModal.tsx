@@ -378,6 +378,7 @@ export function AnimatedModal(props: AnimatedModalProps): JSXElement {
         props.mode === "dialog" || props.nonBlocking === true ? undefined : true
       }
       id={props.domId ?? `${props.id as string}Modal`}
+      data-non-blocking={props.nonBlocking === true ? "" : undefined}
       ref={dialogRef}
       class={cn(
         "fixed top-0 left-0 z-1000 m-0 hidden max-h-dvh max-w-screen border-none backdrop:bg-transparent outline-none",
