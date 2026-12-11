@@ -261,6 +261,10 @@ test.describe("short touch viewport cookie consent", () => {
     expect(first.length).toBe(1);
     await word.tap();
     await expect(page.locator("#wordsInput")).toBeFocused();
+    // The touch keyboard can shrink the viewport before the first keystroke.
+    const layer = page.locator('[data-ui-element="cookiesPromptLayer"]');
+    await expect(layer).toHaveAttribute("inert", "");
+    await expect(layer).toHaveCSS("opacity", "0");
     await page.keyboard.insertText(first);
     await expect(word.locator("letter.correct")).toHaveCount(1);
   });

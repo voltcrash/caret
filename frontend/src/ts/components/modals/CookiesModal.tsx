@@ -1,4 +1,11 @@
-import { createEffect, createSignal, JSXElement, Show } from "solid-js";
+import {
+  createEffect,
+  createSignal,
+  JSXElement,
+  onCleanup,
+  onMount,
+  Show,
+} from "solid-js";
 
 import { captureApplication } from "#app/application.ts";
 import { waitForTestIdle } from "#app/test-idle.client.ts";
@@ -7,6 +14,7 @@ import { getAcceptedCookies, setAcceptedCookies } from "../../cookies";
 import { hideModal, isModalOpen } from "../../states/modals";
 import { getFocus } from "../../states/test";
 import { cn } from "../../utils/cn";
+import { isCoarsePointer } from "../../utils/pointer";
 import { AnimatedModal } from "../common/animated-modal/AnimatedModal";
 import { Button } from "../common/Button";
 import { FadeSwitch } from "../common/FadeSwitch";
@@ -27,6 +35,23 @@ export function CookiesModal(): JSXElement {
     },
   );
 
+  // Touch keyboards shrink the viewport before the first keystroke sets focus mode.
+  const [touchTyping, setTouchTyping] = createSignal(false);
+  onMount(() => {
+    const sync = (): void => {
+      setTouchTyping(
+        isCoarsePointer() && document.activeElement?.id === "wordsInput",
+      );
+    };
+    document.addEventListener("focusin", sync);
+    document.addEventListener("focusout", sync);
+    onCleanup(() => {
+      document.removeEventListener("focusin", sync);
+      document.removeEventListener("focusout", sync);
+    });
+  });
+  const hidden = (): boolean => getFocus() || touchTyping();
+
   createEffect(() => {
     if (!isModalOpen("Cookies")) {
       setShowSettings(false);
@@ -45,9 +70,9 @@ export function CookiesModal(): JSXElement {
       data-ui-element="cookiesPromptLayer"
       class={cn(
         "pointer-events-none fixed inset-0 z-1000 transition-opacity duration-125",
-        getFocus() && "opacity-0",
+        hidden() && "opacity-0",
       )}
-      inert={getFocus()}
+      inert={hidden()}
     >
       <AnimatedModal
         id="Cookies"
