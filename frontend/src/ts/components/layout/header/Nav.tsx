@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/solid-query";
 import {
+  createEffect,
   createSignal,
   JSXElement,
   lazy,
@@ -9,18 +10,21 @@ import {
   Show,
 } from "solid-js";
 
+import {
+  clearStartupAccount,
+  readStartupAccount,
+  saveStartupAccount,
+} from "#app/startup-account.ts";
 import { isStartupFinished } from "#app/startup.ts";
 
-import { AccountPlaceholder } from "../../../../components/layout/account-placeholder";
+import { AccountPreview } from "../../../../components/layout/account-preview";
 import { AccountSlot } from "../../../../components/layout/account-slot";
-import { createEffectOn } from "../../../hooks/effects";
 import { useRef } from "../../../hooks/useRef";
 import { useAccountSettled } from "../../../session/account-settled.client";
 import { sessionOptions } from "../../../session/session";
 import {
   getAccountButtonSpinner,
   getAnimatedLevel,
-  setAnimatedLevel,
 } from "../../../states/header";
 import { getSnapshot } from "../../../states/snapshot";
 import { getFocus } from "../../../states/test";
@@ -38,10 +42,31 @@ const AccountXpBar = lazy(async () =>
   import("./AccountXpBar").then((m) => ({ default: m.AccountXpBar })),
 );
 
-export function Nav(): JSXElement {
+export function Nav(props: { hasSessionCookie?: boolean }): JSXElement {
   const accountSettled = useAccountSettled(isStartupFinished);
+  const [startupAccount, setStartupAccount] =
+    createSignal(readStartupAccount());
+  const cachedAccount = () =>
+    props.hasSessionCookie ? startupAccount() : undefined;
   const [getAccountMenuOpen, setAccountMenuOpen] = createSignal(false);
   const [accountMenuRef, accountMenuEl] = useRef<HTMLDivElement>();
+
+  createEffect(() => {
+    const snap = getSnapshot();
+    if (snap !== undefined) {
+      const next = {
+        name: snap.name,
+        level: getLevelFromTotalXp(snap.xp ?? 0),
+      };
+      saveStartupAccount(next);
+      setStartupAccount(next);
+      return;
+    }
+    if (accountSettled() === false) {
+      clearStartupAccount();
+      setStartupAccount(undefined);
+    }
+  });
 
   const handleClickOutside = (e: MouseEvent) => {
     const el = accountMenuEl();
@@ -64,21 +89,17 @@ export function Nav(): JSXElement {
       "opacity-(--nav-focus-opacity)": getFocus(),
     });
 
-  createEffectOn(getSnapshot, (snapshot) => {
-    if (snapshot === undefined) {
-      setAnimatedLevel(0);
-      return;
-    }
-    setAnimatedLevel(getLevelFromTotalXp(snapshot.xp ?? 0));
-  });
-
   const session = useQuery(() => ({
     ...sessionOptions(),
     enabled: isStartupFinished(),
   }));
-  const showLoginButton = (): boolean => session.data?.signUpEnabled ?? true;
+  const showLoginButton = (): boolean =>
+    session.isSuccess ? session.data.signUpEnabled : true;
 
-  const accountUnavailable = () => accountSettled() === true || session.isError;
+  const showAccountControl = (): boolean =>
+    accountSettled() === true ||
+    session.isError ||
+    (props.hasSessionCookie === true && accountSettled() === undefined);
 
   return (
     // phones under 426px: no gaps so the row fits 320px with touch targets
@@ -145,18 +166,45 @@ export function Nav(): JSXElement {
           fallback={
             <div class="min-w-0 max-w-full">
               <Show
-                when={accountSettled() !== undefined || session.isError}
-                fallback={<AccountPlaceholder />}
+                when={
+                  accountSettled() !== undefined ||
+                  session.isError ||
+                  !props.hasSessionCookie ||
+                  cachedAccount() === undefined
+                }
+                fallback={
+                  <Show when={cachedAccount()}>
+                    {(cached) => (
+                      <Button
+                        variant="text"
+                        class={cn("h-9 min-w-0 max-w-full", touchTargetClass, {
+                          "opacity-(--nav-focus-opacity)": getFocus(),
+                        })}
+                        href="/account"
+                        router-link
+                        dataset={{
+                          "data-nav-item": "account",
+                          "aria-label": "Account",
+                        }}
+                      >
+                        <AccountPreview
+                          name={cached().name}
+                          level={cached().level}
+                        />
+                      </Button>
+                    )}
+                  </Show>
+                }
               >
-                <Show when={accountUnavailable() || showLoginButton()}>
+                <Show when={showAccountControl() || showLoginButton()}>
                   <Button
                     variant="text"
-                    href={accountUnavailable() ? "/account" : "/login"}
+                    href={showAccountControl() ? "/account" : "/login"}
                     dataset={{
-                      "data-nav-item": accountUnavailable()
+                      "data-nav-item": showAccountControl()
                         ? "account"
                         : "login",
-                      "aria-label": accountUnavailable()
+                      "aria-label": showAccountControl()
                         ? "Account"
                         : "Sign in",
                     }}
@@ -212,14 +260,27 @@ export function Nav(): JSXElement {
                     "aria-label": "Account",
                   }}
                 >
-                  <Suspense fallback={<AccountPlaceholder />}>
+                  <Suspense
+                    fallback={
+                      <AccountPreview
+                        name={snap().name}
+                        level={
+                          getAnimatedLevel() ??
+                          getLevelFromTotalXp(snap().xp ?? 0)
+                        }
+                      />
+                    }
+                  >
                     <User
                       class="min-w-0 max-w-full auto-cols-[minmax(0,max-content)]"
                       user={snap()}
                       showAvatar={false}
                       iconsOnly={true}
                       hideNameOnSmallScreens={true}
-                      level={getAnimatedLevel()}
+                      level={
+                        getAnimatedLevel() ??
+                        getLevelFromTotalXp(snap().xp ?? 0)
+                      }
                       showSpinner={getAccountButtonSpinner()}
                       fontClass="text-em-xs"
                     />

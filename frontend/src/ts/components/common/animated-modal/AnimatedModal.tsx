@@ -38,6 +38,8 @@ type AnimatedModalProps = ParentProps<{
   id: ModalId;
   domId?: string;
   mode?: "modal" | "dialog";
+  /** Non-modal corner prompt: never dims the page, steals focus, or blocks typing. */
+  nonBlocking?: boolean;
   animationMode?: "none" | "both" | "modalOnly";
   customAnimations?: {
     show?: AnimationConfig;
@@ -77,7 +79,9 @@ export function AnimatedModal(props: AnimatedModalProps): JSXElement {
   let disposed = false;
   onMount(() => {
     const unregister = registerOverlayVisibility(
-      () => (dialogEl()?.getClientRects().length ?? 0) > 0,
+      () =>
+        props.nonBlocking !== true &&
+        (dialogEl()?.getClientRects().length ?? 0) > 0,
     );
     onCleanup(unregister);
   });
@@ -144,7 +148,10 @@ export function AnimatedModal(props: AnimatedModalProps): JSXElement {
     // Open the dialog
     const dialog = dialogEl();
     if (dialog) dialog.style.cssText = "";
-    if (props.mode === "dialog") {
+    if (props.nonBlocking === true) {
+      // Setting `open` directly skips HTML dialog focusing steps so typing input keeps focus.
+      if (dialog) dialog.open = true;
+    } else if (props.mode === "dialog") {
       dialogEl()?.show();
     } else {
       dialogEl()?.showModal();
@@ -302,6 +309,7 @@ export function AnimatedModal(props: AnimatedModalProps): JSXElement {
   };
 
   const focusFirstInput = (): void => {
+    if (props.nonBlocking === true) return;
     if (modalEl() === undefined || dialogEl() === undefined) return;
     if (!visibility() || !dialogEl()?.open) return;
     focusModalContent(modalEl(), props.focusFirstInput);
@@ -312,7 +320,8 @@ export function AnimatedModal(props: AnimatedModalProps): JSXElement {
       e.key === "Tab" &&
       !e.defaultPrevented &&
       visibility() &&
-      props.mode !== "dialog"
+      props.mode !== "dialog" &&
+      props.nonBlocking !== true
     ) {
       trapModalTabFocus(e, modalEl());
     }
@@ -365,11 +374,17 @@ export function AnimatedModal(props: AnimatedModalProps): JSXElement {
       aria-label={
         props.title ?? (props.id as string).replace(/([a-z])([A-Z])/g, "$1 $2")
       }
-      aria-modal={props.mode === "dialog" ? undefined : true}
+      aria-modal={
+        props.mode === "dialog" || props.nonBlocking === true ? undefined : true
+      }
       id={props.domId ?? `${props.id as string}Modal`}
+      data-non-blocking={props.nonBlocking === true ? "" : undefined}
       ref={dialogRef}
       class={cn(
-        "fixed top-0 left-0 z-1000 m-0 hidden max-h-dvh max-w-screen border-none bg-[rgba(0,0,0,0.5)] backdrop:bg-transparent outline-none",
+        "fixed top-0 left-0 z-1000 m-0 hidden max-h-dvh max-w-screen border-none backdrop:bg-transparent outline-none",
+        props.nonBlocking === true
+          ? "pointer-events-none bg-transparent"
+          : "bg-[rgba(0,0,0,0.5)]",
         // Native open state survives reactive wrapperClass updates after hide.
         "h-dvh w-full justify-center open:flex",
         props.mobileSheet === false

@@ -192,13 +192,14 @@ export class CaretController {
     isLanguageRightToLeft: boolean;
     isDirectionReversed: boolean;
     animate?: boolean;
+    immediate?: boolean;
     animationOptions?: {
       duration?: number;
       easing?: "linear";
     };
   }): void {
     if (this.style === "off") return;
-    requestDebouncedAnimationFrame(`caret.${this.id}.goTo`, () => {
+    const move = (): void => {
       const word = getWordElement(options.wordIndex);
       const wordText = TestWords.words.get(options.wordIndex)?.display ?? "";
       const wordLength = countCodePoints(wordText);
@@ -209,26 +210,27 @@ export class CaretController {
 
       // we also clamp the letterIndex to be within the range of actual letters
       // anything beyond just goes to the edge of the word
+      let letterIndex = options.letterIndex;
       let side: "beforeLetter" | "afterLetter" = "beforeLetter";
       if (peekConfig().mode === "zen") {
-        if (options.letterIndex > 0) {
+        if (letterIndex > 0) {
           side = "afterLetter";
-          options.letterIndex -= 1;
+          letterIndex -= 1;
         }
       } else {
-        if (options.letterIndex >= wordLength) {
+        if (letterIndex >= wordLength) {
           side = "afterLetter";
 
           if (peekConfig().blindMode || peekConfig().hideExtraLetters) {
-            options.letterIndex = wordLength - 1;
+            letterIndex = wordLength - 1;
           } else {
-            options.letterIndex -= 1;
+            letterIndex -= 1;
           }
         }
       }
 
-      if (options.letterIndex < 0) {
-        options.letterIndex = 0;
+      if (letterIndex < 0) {
+        letterIndex = 0;
       }
 
       if (word === null) return;
@@ -245,7 +247,7 @@ export class CaretController {
         },
         {
           word,
-          letterIndex: options.letterIndex,
+          letterIndex,
           wordText,
           side,
           isLanguageRightToLeft: options.isLanguageRightToLeft,
@@ -275,6 +277,12 @@ export class CaretController {
       } else {
         this.setPosition(animateOrPositionOptions);
       }
-    });
+    };
+    if (options.immediate) {
+      this.cancelPendingMove();
+      move();
+      return;
+    }
+    requestDebouncedAnimationFrame(`caret.${this.id}.goTo`, move);
   }
 }

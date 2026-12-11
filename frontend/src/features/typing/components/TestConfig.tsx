@@ -1,7 +1,15 @@
-import { ComponentProps, For, JSXElement, onCleanup, Show } from "solid-js";
+import {
+  ComponentProps,
+  For,
+  JSXElement,
+  onCleanup,
+  Show,
+  untrack,
+} from "solid-js";
 
 import type { FaObject } from "#shared/types/font-awesome.d.ts";
 
+import { isTypingReady } from "#app/startup.ts";
 import { Button } from "#shared/components/common/Button.tsx";
 import { FadeShow } from "#shared/components/common/FadeShow.tsx";
 import { configMetadata } from "#shared/config/metadata.tsx";
@@ -154,7 +162,11 @@ function PuncAndNum(): JSXElement {
         getConfig.mode === "zen" ? "opacity-0" : "opacity-100",
       )}
     >
-      <FadeShow when={getConfig.mode !== "zen"} duration={durationMs}>
+      <FadeShow
+        when={getConfig.mode !== "zen"}
+        duration={durationMs}
+        skipInitialEnter
+      >
         <div class={cardClass}>
           <For each={buttons}>
             {(configKey) => (
@@ -250,8 +262,10 @@ function Mode2(): JSXElement {
       const prev = el[previousMode as Mode2Key];
       const next = el[mode as Mode2Key];
 
-      if (previousMode === undefined) {
+      if (previousMode === undefined || !untrack(isTypingReady)) {
+        wrapperEl.style.width = "";
         for (const e of Object.values(el)) {
+          e.style.opacity = "";
           setHidden(e, true);
         }
         setHidden(next, false);

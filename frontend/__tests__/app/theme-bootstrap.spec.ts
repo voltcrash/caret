@@ -9,7 +9,9 @@ afterEach(() => {
   document.getElementById("themeBootstrap")?.remove();
   localStorage.removeItem("themeColors");
   localStorage.removeItem("config");
+  localStorage.removeItem("startupAccount");
   document.documentElement.removeAttribute("style");
+  delete document.documentElement.dataset["startupAccount"];
 });
 
 function run(source = themeBootstrap): void {
@@ -93,4 +95,31 @@ it.each([
   expect(
     document.documentElement.style.getPropertyValue("--startup-theme-name"),
   ).toBe(expected);
+});
+
+it("paints cached account identity before first paint even without saved config", () => {
+  localStorage.setItem(
+    "startupAccount",
+    JSON.stringify({ name: "caret_user", level: 12 }),
+  );
+  run(appearanceBootstrap);
+  const root = document.documentElement;
+  expect(root.dataset["startupAccount"]).toBe("1");
+  expect(root.style.getPropertyValue("--startup-account-name")).toBe(
+    '"caret_user"',
+  );
+  expect(root.style.getPropertyValue("--startup-account-level")).toBe('"12"');
+});
+
+it.each([
+  { name: 'bad";color:red', level: 1 },
+  { name: "", level: 1 },
+  { name: "ok", level: -1 },
+  { name: "ok", level: 1.5 },
+])("ignores invalid startupAccount payloads (%j)", (payload) => {
+  localStorage.setItem("startupAccount", JSON.stringify(payload));
+  run(appearanceBootstrap);
+  const root = document.documentElement;
+  expect(root.dataset["startupAccount"]).toBeUndefined();
+  expect(root.style.getPropertyValue("--startup-account-name")).toBe("");
 });

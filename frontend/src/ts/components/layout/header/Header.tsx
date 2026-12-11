@@ -8,7 +8,10 @@ import { cn } from "../../../utils/cn";
 import { Logo } from "./Logo";
 import { Nav } from "./Nav";
 
-export function Header(props: { fixed: boolean }): JSXElement {
+export function Header(props: {
+  fixed: boolean;
+  hasSessionCookie?: boolean;
+}): JSXElement {
   const [ref, element] = useRef<HTMLElement>();
   const isFixed = (): boolean => props.fixed;
 
@@ -53,7 +56,7 @@ export function Header(props: { fixed: boolean }): JSXElement {
         <div class="pointer-events-none absolute top-full left-1/2 -z-10 h-8 w-screen -translate-x-1/2 bg-linear-to-b from-bg to-transparent"></div>
       </Show>
       <Logo />
-      <Nav />
+      <Nav hasSessionCookie={props.hasSessionCookie} />
     </header>
   );
 }

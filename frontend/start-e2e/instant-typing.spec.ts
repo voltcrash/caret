@@ -1,4 +1,4 @@
-import { expect, test } from "../e2e/fixtures";
+import { expect, openCommandline, test } from "../e2e/fixtures";
 
 test.use({ config: {}, serviceWorkers: "block" });
 
@@ -166,4 +166,106 @@ test("skips pre-hydration capture when saved config alters typing rules", async 
   } finally {
     pending.resolve(undefined);
   }
+});
+
+test("first visit lets users type immediately while cookie consent hides and becomes inert", async ({
+  page,
+}) => {
+  await page.addInitScript(() => localStorage.removeItem("acceptedCookies"));
+  await page.goto("/");
+  await expect(page.locator("#words .word").first()).toBeVisible();
+  const dialog = page.locator("#CookiesModal");
+  await expect(dialog).toBeVisible();
+  // Let entrance animation finish so inline opacity: 1 is committed on the dialog.
+  await dialog.evaluate(async (element) => {
+    await Promise.allSettled(
+      element
+        .getAnimations({ subtree: true })
+        .map(async (animation) => await animation.finished),
+    );
+  });
+  await expect(page.locator("#wordsInput")).toBeFocused();
+  const firstWord =
+    (await page.locator("#words .word").first().textContent()) ?? "";
+  expect(firstWord.length).toBeGreaterThan(0);
+  await page.keyboard.type(firstWord[0] ?? "");
+  await expect(page.locator("#words letter.correct")).toHaveCount(1);
+
+  const layer = page.locator('[data-ui-element="cookiesPromptLayer"]');
+  await expect(layer).toHaveCSS("opacity", "0");
+  await expect(layer).toHaveAttribute("inert", "");
+  const focusedInsideConsent = await page.evaluate(() => {
+    const button = document.querySelector<HTMLButtonElement>(
+      "#CookiesModal button",
+    );
+    button?.focus();
+    return document.activeElement === button;
+  });
+  expect(focusedInsideConsent).toBe(false);
+});
+
+test("late cookie consent does not close or hold an open command palette", async ({
+  page,
+}) => {
+  await page.addInitScript(() => localStorage.removeItem("acceptedCookies"));
+  const pending = Promise.withResolvers<undefined>();
+  let blocked = false;
+  await page.route("**/assets/CookiesModal-*.js", async (route) => {
+    blocked = true;
+    await pending.promise;
+    await route.continue();
+  });
+  try {
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await expect(page.locator("#words .word").first()).toBeVisible();
+    await expect.poll(() => blocked).toBe(true);
+
+    await openCommandline(page);
+    const commandLine = page.locator("#commandLine");
+
+    pending.resolve(undefined);
+    await expect(page.locator("#CookiesModal")).toBeVisible();
+    await expect(commandLine).toBeVisible();
+    await expect(commandLine.locator("input")).toBeFocused();
+  } finally {
+    pending.resolve(undefined);
+  }
+});
+
+test.describe("short touch viewport cookie consent", () => {
+  test.use({
+    viewport: { width: 390, height: 600 },
+    isMobile: true,
+    hasTouch: true,
+  });
+
+  test("keeps the word tap target uncovered so touch users can focus and type", async ({
+    page,
+  }) => {
+    await page.addInitScript(() => localStorage.removeItem("acceptedCookies"));
+    await page.goto("/");
+    const word = page.locator("#words .word").first();
+    await expect(word).toBeVisible();
+    const consentCard = page.locator("#CookiesModal .modal");
+    await expect(consentCard).toBeVisible();
+
+    const wordsBox = await page.locator("#wordsWrapper").boundingBox();
+    const cardBox = await consentCard.boundingBox();
+    expect(wordsBox).not.toBeNull();
+    expect(cardBox).not.toBeNull();
+    expect(cardBox?.y ?? 0).toBeGreaterThanOrEqual(
+      (wordsBox?.y ?? 0) + (wordsBox?.height ?? 0) - 1,
+    );
+
+    const first = (await word.textContent())?.[0] ?? "";
+    expect(first.length).toBe(1);
+    await word.tap();
+    await expect(page.locator("#wordsInput")).toBeFocused();
+    // The touch keyboard can shrink the viewport before the first keystroke.
+    const layer = page.locator('[data-ui-element="cookiesPromptLayer"]');
+    await expect(layer).toHaveAttribute("inert", "");
+    await expect(layer).toHaveCSS("opacity", "0");
+    await page.keyboard.insertText(first);
+    await expect(word.locator("letter.correct")).toHaveCount(1);
+  });
 });

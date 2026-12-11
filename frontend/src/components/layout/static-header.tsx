@@ -1,22 +1,27 @@
-import type { JSXElement } from "solid-js";
+import { Show, type JSXElement } from "solid-js";
 
 import type { FaSolidIcon } from "../../ts/types/font-awesome";
 
 import { Button } from "../../ts/components/common/Button";
+import { Fa } from "../../ts/components/common/Fa";
 import { Link } from "../../ts/components/common/Link";
 import { CaretMark } from "../brand/caret-mark";
 import { CaretWordmark } from "../brand/caret-wordmark";
-import { AccountPlaceholder } from "./account-placeholder";
+import { AccountPreview } from "./account-preview";
 import { AccountSlot } from "./account-slot";
 
-const navButton =
-  "aspect-square pointer-coarse:relative pointer-coarse:before:absolute pointer-coarse:before:-inset-1 pointer-coarse:before:content-['']";
+const touchTarget =
+  "pointer-coarse:relative pointer-coarse:before:absolute pointer-coarse:before:-inset-1 pointer-coarse:before:content-['']";
+const navButton = `aspect-square ${touchTarget}`;
 
 /**
  * Server-rendered header with the browser header's geometry and links. The
  * interactive header (account, focus state) replaces it after hydration.
  */
-export function StaticHeader(props: { fixed: boolean }): JSXElement {
+export function StaticHeader(props: {
+  fixed: boolean;
+  hasSessionCookie?: boolean;
+}): JSXElement {
   const item = (href: string, icon: FaSolidIcon, label: string) => (
     <Button
       variant="text"
@@ -82,7 +87,37 @@ export function StaticHeader(props: { fixed: boolean }): JSXElement {
           dataset={{ "data-nav-item": "about", "aria-label": "About Caret" }}
         />
         <AccountSlot>
-          <AccountPlaceholder />
+          <Show
+            when={props.hasSessionCookie}
+            fallback={
+              <Button
+                variant="text"
+                href="/login"
+                router-link
+                fa={{ icon: "fa-user", variant: "regular", fixedWidth: true }}
+                class={navButton}
+                dataset={{ "data-nav-item": "login", "aria-label": "Sign in" }}
+              />
+            }
+          >
+            <Button
+              variant="text"
+              href="/account"
+              router-link
+              class={`aspect-square min-w-0 max-w-full in-data-[startup-account]:aspect-auto in-data-[startup-account]:h-9 ${touchTarget}`}
+              dataset={{ "data-nav-item": "account", "aria-label": "Account" }}
+            >
+              <Fa
+                icon="fa-user"
+                variant="regular"
+                fixedWidth
+                class="in-data-[startup-account]:hidden"
+              />
+              <span class="hidden min-w-0 max-w-full in-data-[startup-account]:contents">
+                <AccountPreview />
+              </span>
+            </Button>
+          </Show>
         </AccountSlot>
       </nav>
     </header>

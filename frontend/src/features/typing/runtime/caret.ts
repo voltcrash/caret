@@ -22,7 +22,7 @@ export function hide(): void {
   getCaret().hide();
 }
 
-export function resetPosition(): void {
+export function resetPosition(immediate = false): void {
   getCaret().stopAllAnimations();
   getCaret().clearMargins();
   getCaret().goTo({
@@ -31,12 +31,14 @@ export function resetPosition(): void {
     isLanguageRightToLeft: isLanguageRightToLeft(),
     isDirectionReversed: isDirectionReversed(),
     animate: false,
+    immediate,
   });
 }
 
 export function updatePosition(
   noAnim = false,
   wordIndex = getActiveWordIndex(),
+  immediate = false,
 ): void {
   getCaret().goTo({
     wordIndex,
@@ -45,6 +47,7 @@ export function updatePosition(
     isLanguageRightToLeft: isLanguageRightToLeft(),
     isDirectionReversed: isDirectionReversed(),
     animate: peekConfig().smoothCaret !== "off" && !noAnim,
+    immediate,
   });
 }
 
@@ -63,8 +66,8 @@ export function getCaret(): CaretController {
   return controller;
 }
 
-export function show(noAnim = false): void {
+export function show(noAnim = false, immediate = false): void {
   getCaret().show();
-  updatePosition(noAnim);
+  updatePosition(noAnim, undefined, immediate);
   startAnimation();
 }

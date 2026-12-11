@@ -4,7 +4,6 @@ import type { InitialTypingSnapshot } from "#shared/config/typing-preview.ts";
 import type { FaSolidIcon } from "#shared/types/font-awesome.d.ts";
 
 import { Button } from "#shared/components/common/Button.tsx";
-import { Fa } from "#shared/components/common/Fa.tsx";
 import { cn } from "#shared/utils/cn.ts";
 
 import { variables, buttonClass, cardClass } from "../config-layout";
@@ -29,6 +28,7 @@ export function InitialTypingView(props: {
     icon?: FaSolidIcon,
     active = false,
     label = text,
+    disabled = false,
   ) => (
     <Button
       variant="text"
@@ -36,6 +36,7 @@ export function InitialTypingView(props: {
       fa={icon === undefined ? undefined : { icon, fixedWidth: true }}
       class={cn(buttonClass, "pointer-events-none")}
       active={active}
+      disabled={disabled}
       aria-label={label}
       tabIndex={-1}
       dataset={{ "aria-disabled": "true" }}
@@ -45,6 +46,22 @@ export function InitialTypingView(props: {
     config().mode === "time" ? [15, 30, 60, 120] : [10, 25, 50, 100];
   const count = () =>
     config().mode === "time" ? config().time : config().words;
+  const caretLeft = (): string | undefined => {
+    if (config().tapeMode === "off") return undefined;
+    const margin = `${config().tapeMargin}%`;
+    switch (config().caretStyle) {
+      case "underline":
+      case "block":
+      case "outline":
+        return margin;
+      case "carrot":
+        return `calc(${margin} - 0.125em)`;
+      case "banana":
+        return `calc(${margin} - 0.5em)`;
+      default:
+        return `calc(${margin} - 0.05em)`;
+    }
+  };
   const previewMeta = () =>
     JSON.stringify({
       mode: config().mode,
@@ -71,8 +88,20 @@ export function InitialTypingView(props: {
           <div class="mr-(--card-gap) w-max place-self-end">
             <Show when={config().mode !== "zen"}>
               <div class={cardClass}>
-                {control("punctuation", "fa-at", config().punctuation)}
-                {control("numbers", "fa-hashtag", config().numbers)}
+                {control(
+                  "punctuation",
+                  "fa-at",
+                  config().punctuation,
+                  "punctuation",
+                  config().mode === "quote",
+                )}
+                {control(
+                  "numbers",
+                  "fa-hashtag",
+                  config().numbers,
+                  "numbers",
+                  config().mode === "quote",
+                )}
               </div>
             </Show>
           </div>
@@ -169,20 +198,48 @@ export function InitialTypingView(props: {
       >
         <Show when={config().showTestModesNotice}>
           <div class="flex flex-wrap justify-center gap-x-4 gap-y-2 text-base text-sub select-none sm:gap-y-0">
-            <span class="inline-flex items-center gap-2 py-2 leading-[1.25] pointer-coarse:min-h-11">
-              <Fa icon="fa-globe-americas" />
-              {config().language.replaceAll("_", " ")}
-            </span>
+            <Show when={config().mode !== "zen"}>
+              <Button
+                variant="text"
+                class="pointer-events-none max-w-full gap-3 text-center [overflow-wrap:anywhere] pointer-coarse:min-h-11"
+                fa={{ icon: "fa-globe-americas" }}
+                text={(config().mode === "quote"
+                  ? config().language.replace(/_\d*k$/g, "")
+                  : config().language
+                ).replaceAll("_", " ")}
+                tabIndex={-1}
+                dataset={{ "aria-disabled": "true" }}
+              />
+            </Show>
           </div>
           <PersonalNotices />
         </Show>
         <div
-          class="full-width relative h-[calc((1.5em+2px+round(down,0.05em,1px))*3)] overflow-hidden"
+          class={cn(
+            "full-width relative",
+            config().tapeMode !== "off"
+              ? "h-fit overflow-hidden [mask-image:linear-gradient(90deg,transparent_1%,black_10%,black_90%,transparent_99%)]"
+              : config().showAllLines && config().mode !== "time"
+                ? "overflow-visible"
+                : "h-[calc((1.5em+2px+round(down,0.05em,1px))*3)] overflow-hidden",
+          )}
           translate="no"
         >
           <div
             data-initial-words
-            class="full-width flex h-fit w-full flex-wrap content-start pb-[0.5em] text-sub select-none"
+            class={cn(
+              "full-width flex h-fit w-full flex-wrap content-start pb-[0.5em] text-sub select-none",
+              config().tapeMode !== "off" && "tape",
+              config().flipTestColors && "flipped",
+              config().colorfulMode && "colorfulMode",
+              config().highlightMode !== null &&
+                `highlight-${config().highlightMode.replaceAll("_", "-")}`,
+            )}
+            style={
+              config().tapeMode !== "off"
+                ? { translate: `${config().tapeMargin}%` }
+                : undefined
+            }
           >
             <For
               each={(props.snapshot.version === 2
@@ -190,8 +247,8 @@ export function InitialTypingView(props: {
                 : []
               ).map((word) => (word.endsWith(" ") ? word.slice(0, -1) : word))}
             >
-              {(word) => (
-                <div class="word">
+              {(word, index) => (
+                <div class={index() === 0 ? "word active" : "word"}>
                   <For each={Array.from(word)}>
                     {(letter) => <letter>{letter}</letter>}
                   </For>
@@ -199,10 +256,30 @@ export function InitialTypingView(props: {
               )}
             </For>
           </div>
-          <div
-            data-initial-caret
-            class="pointer-events-none absolute top-[0.25em] left-[0.3em] h-[1em] w-[0.1em] rounded bg-caret"
-          ></div>
+          <Show when={config().caretStyle !== "off"}>
+            <div
+              data-initial-caret
+              class={cn(
+                "pointer-events-none absolute rounded-(--roundness)",
+                config().caretStyle === "underline" &&
+                  "top-[1.25em] left-[0.3em] h-[0.1em] w-[0.5em] bg-caret",
+                config().caretStyle === "block" &&
+                  "top-[0.15em] left-[0.3em] -z-1 h-[1.2em] w-[0.6em] rounded-[0.05em] bg-caret",
+                config().caretStyle === "outline" &&
+                  "top-[0.15em] left-[0.3em] -z-1 h-[1.2em] w-[0.6em] rounded-[0.05em] border-[0.05em] border-caret bg-transparent",
+                config().caretStyle === "carrot" &&
+                  "top-[0.15em] left-[0.175em] h-[1.2em] w-[0.25em] bg-transparent bg-[url('/images/caret/carrot.png')] bg-contain bg-center bg-no-repeat",
+                config().caretStyle === "banana" &&
+                  "top-[0.15em] left-[-0.2em] h-[1.2em] w-[1em] bg-transparent bg-[url('/images/caret/banana.png')] bg-contain bg-center bg-no-repeat",
+                (config().caretStyle === "default" ||
+                  config().caretStyle === "monkey") &&
+                  "top-[0.15em] left-[0.25em] h-[1.2em] w-[0.1em] bg-caret",
+              )}
+              style={
+                caretLeft() === undefined ? undefined : { left: caretLeft() }
+              }
+            ></div>
+          </Show>
         </div>
         <InitialKeymap snapshot={props.snapshot} />
         <Button

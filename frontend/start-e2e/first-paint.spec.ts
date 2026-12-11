@@ -354,3 +354,149 @@ test("client navigation rejects a preview from an obsolete engine build", async 
     pending.resolve(undefined);
   }
 });
+
+test("handoff to live test keeps config controls opaque and caret positioned", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const samples: {
+      puncOpacity: number;
+      caretX: number;
+      caretY: number;
+      wrapperX: number;
+      wrapperY: number;
+    }[] = [];
+    Object.assign(window, { __handoffSamples: samples });
+    const record = (): void => {
+      if (document.querySelector("[data-initial-typing]") === null) {
+        const punc = [...document.querySelectorAll("button")].find((b) =>
+          b.textContent?.includes("punctuation"),
+        );
+        let puncOpacity = 1;
+        let cur: Element | null = punc ?? null;
+        while (cur && cur !== document.body) {
+          puncOpacity = Math.min(
+            puncOpacity,
+            parseFloat(getComputedStyle(cur).opacity),
+          );
+          cur = cur.parentElement;
+        }
+        const caret = document.querySelector("#caret")?.getBoundingClientRect();
+        const wrapper = document
+          .querySelector("#wordsWrapper")
+          ?.getBoundingClientRect();
+        if (caret && wrapper && caret.height > 0) {
+          samples.push({
+            puncOpacity,
+            caretX: Math.round(caret.x),
+            caretY: Math.round(caret.y),
+            wrapperX: Math.round(wrapper.x),
+            wrapperY: Math.round(wrapper.y),
+          });
+        }
+      }
+      if (samples.length < 15) requestAnimationFrame(record);
+    };
+    requestAnimationFrame(record);
+  });
+  await page.goto("/");
+  await expect(page.locator("#words .word").first()).toBeVisible();
+  await expect
+    .poll(
+      async () =>
+        await page.evaluate(
+          () =>
+            (window as unknown as { __handoffSamples: unknown[] })
+              .__handoffSamples.length,
+        ),
+    )
+    .toBeGreaterThanOrEqual(5);
+  const samples = await page.evaluate(
+    () =>
+      (
+        window as unknown as {
+          __handoffSamples: {
+            puncOpacity: number;
+            caretX: number;
+            caretY: number;
+            wrapperX: number;
+            wrapperY: number;
+          }[];
+        }
+      ).__handoffSamples,
+  );
+  for (const sample of samples) {
+    expect(sample.puncOpacity).toBe(1);
+    // Caret must already be positioned at the first letter, never at wrapper origin (0, 0).
+    expect(sample.caretX).toBeGreaterThan(sample.wrapperX);
+    expect(sample.caretY).toBeGreaterThan(sample.wrapperY);
+  }
+});
+
+test.describe("tape mode preview alignment", () => {
+  test.use({
+    config: {
+      mode: "words",
+      words: 25,
+      tapeMode: "letter",
+      tapeMargin: 35,
+    },
+  });
+
+  test("applies saved tapeMargin to initial preview words and caret before handoff", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await expect(page.locator("#words .word").first()).toBeVisible();
+    await expect
+      .poll(async () =>
+        (await page.context().cookies()).some(
+          (cookie) => cookie.name === initialTypingCookie,
+        ),
+      )
+      .toBe(true);
+
+    const pending = Promise.withResolvers<undefined>();
+    await page.route("**/assets/*.js", async (route) => {
+      await pending.promise;
+      await route.continue();
+    });
+    try {
+      await page.reload({ waitUntil: "domcontentloaded" });
+      const previewWord = page.locator("[data-initial-words] .word").first();
+      const previewCaret = page.locator("[data-initial-caret]");
+      await expect(previewWord).toBeVisible();
+      await expect(previewCaret).toBeVisible();
+      const beforeWord = await previewWord.boundingBox();
+      const beforeCaret = await previewCaret.boundingBox();
+      expect(beforeWord).not.toBeNull();
+      expect(beforeCaret).not.toBeNull();
+
+      pending.resolve(undefined);
+      await expect(page.locator("[data-initial-typing]")).toHaveCount(0);
+      const liveWord = page.locator("#words .word").first();
+      const liveCaret = page.locator("#caret");
+      await expect(liveWord).toBeVisible();
+      await expect(liveCaret).toBeVisible();
+      const afterWord = await liveWord.boundingBox();
+      const afterCaret = await liveCaret.boundingBox();
+      expect(afterWord).not.toBeNull();
+      expect(afterCaret).not.toBeNull();
+
+      expect(Math.abs((afterWord?.x ?? 0) - (beforeWord?.x ?? 0))).toBeLessThan(
+        2,
+      );
+      expect(Math.abs((afterWord?.y ?? 0) - (beforeWord?.y ?? 0))).toBeLessThan(
+        2,
+      );
+      expect(
+        Math.abs((afterCaret?.x ?? 0) - (beforeCaret?.x ?? 0)),
+      ).toBeLessThan(2);
+      expect(
+        Math.abs((afterCaret?.y ?? 0) - (beforeCaret?.y ?? 0)),
+      ).toBeLessThan(2);
+    } finally {
+      pending.resolve(undefined);
+    }
+  });
+});

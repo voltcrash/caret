@@ -13,7 +13,7 @@ export const [getThemeIndicator, setThemeIndicator] = createAppSignal<{
   text: string;
   isFavorite: boolean;
 }>({
-  text: "serika dark",
+  text: "azure",
   isFavorite: false,
 });
 

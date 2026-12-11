@@ -59,7 +59,17 @@ const [modalState, setModalState] = createAppStore<ModalState>({
   closing: null,
 });
 
+const INDEPENDENT_MODALS: ReadonlySet<ModalId> = new Set(["Cookies"]);
+
+function isIndependentModal(id: ModalId): boolean {
+  return INDEPENDENT_MODALS.has(id);
+}
+
 export function showModal(id: ModalId): void {
+  if (isIndependentModal(id)) {
+    setModalState("openModals", id, { visible: true, chained: false });
+    return;
+  }
   if (modalState.closing !== null) {
     setModalState("closing", { id: modalState.closing.id, next: id });
     return;
@@ -84,6 +94,11 @@ export function showModal(id: ModalId): void {
   }
 }
 export function hideModal(id: ModalId): void {
+  if (isIndependentModal(id)) {
+    if (!isModalOpen(id)) return;
+    setModalState("openModals", id, { visible: false, chained: false });
+    return;
+  }
   if (modalState.closing !== null || !isModalOpen(id)) return;
   const stackCopy = [...modalState.modalStack];
   const previousModal = stackCopy.pop();
@@ -112,6 +127,10 @@ export function completeModalHide(id: ModalId): void {
 }
 
 export function hideModalAndClearChain(id: ModalId): void {
+  if (isIndependentModal(id)) {
+    hideModal(id);
+    return;
+  }
   setModalState({
     modalStack: [],
     closing: modalState.closing && { id: modalState.closing.id, next: null },
@@ -134,7 +153,7 @@ export function isModalChained(id: ModalId): boolean {
 
 function getCurrentlyOpenModal(): ModalId | null {
   for (const [id, visibility] of Object.entries(modalState.openModals)) {
-    if (visibility?.visible) {
+    if (visibility?.visible && !isIndependentModal(id as ModalId)) {
       return id as ModalId;
     }
   }

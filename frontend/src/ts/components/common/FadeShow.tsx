@@ -16,6 +16,7 @@ export type FadeShowProps = ParentProps<{
   when: boolean;
   slide?: boolean;
   duration?: number;
+  skipInitialEnter?: boolean;
   class?: string;
 }>;
 
@@ -25,8 +26,11 @@ export type FadeShowProps = ParentProps<{
  * forced layout reads).
  */
 export function FadeShow(props: FadeShowProps): JSXElement {
-  const [mounted, setMounted] = createSignal(untrack(() => props.when));
+  const initiallyVisible = untrack(() => props.when);
+  const [mounted, setMounted] = createSignal(initiallyVisible);
   const [el, setEl] = createSignal<HTMLDivElement | undefined>(undefined);
+  let skipInitialEnter =
+    untrack(() => props.skipInitialEnter === true) && initiallyVisible;
 
   let innerEl: HTMLDivElement | undefined;
   let animation: Animation | undefined;
@@ -153,6 +157,10 @@ export function FadeShow(props: FadeShowProps): JSXElement {
   createEffect(
     on(el, (node) => {
       if (node !== undefined && props.when) {
+        if (skipInitialEnter) {
+          skipInitialEnter = false;
+          return;
+        }
         runEnter(node);
       }
     }),
@@ -162,6 +170,7 @@ export function FadeShow(props: FadeShowProps): JSXElement {
     on(
       () => props.when,
       (visible) => {
+        skipInitialEnter = false;
         if (visible) {
           const node = el();
           if (mounted() && node !== undefined) {

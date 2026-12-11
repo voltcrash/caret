@@ -23,7 +23,7 @@ export function TestPageLifecycle(props: { input: HTMLTextAreaElement }): null {
       if (!getResultVisible() && peekConfig().showOutOfFocusWarning) {
         setTestFocusState("focused");
       }
-      Caret.show(true);
+      Caret.show(true, true);
     };
     const focusout = (): void => {
       // Re-tapping the words blurs and refocuses synchronously to reopen the keyboard.

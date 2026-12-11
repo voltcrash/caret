@@ -66,7 +66,7 @@ export function restoreModalFocus(
   if (
     !isChained &&
     returnFocus?.isConnected &&
-    document.querySelector("dialog[open]") === null
+    document.querySelector("dialog[open]:not([data-non-blocking])") === null
   ) {
     returnFocus.focus({ preventScroll: true });
   }

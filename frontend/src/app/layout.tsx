@@ -37,6 +37,10 @@ const load = createClientOnlyFn(
 );
 const Header = lazy(async () => ({ default: (await load()).Header }));
 const Footer = lazy(async () => ({ default: (await load()).Footer }));
+if (!import.meta.env.SSR) {
+  void Header.preload();
+  void Footer.preload();
+}
 const RouterNavigation = lazy(async () => ({
   default: (await import("./navigation.client")).RouterNavigation,
 }));
@@ -56,7 +60,9 @@ declare module "@tanstack/solid-router" {
  * Common application layout. The document, header geometry, page content and
  * links render on the server; stateful chrome and overlays mount as client leaves.
  */
-export function AppLayout(props: ParentProps): JSXElement {
+export function AppLayout(
+  props: ParentProps<{ hasSessionCookie?: boolean }>,
+): JSXElement {
   const router = useRouter();
   const [main, setMain] = createSignal<HTMLElement>();
   onMount(() => {
@@ -81,7 +87,10 @@ export function AppLayout(props: ParentProps): JSXElement {
   const [scroller, setScroller] = createSignal<HTMLDivElement>();
   const [headerBottom, setHeaderBottom] = createSignal(0);
   const [hidden, setHidden] = createSignal(false);
-  const staticHeader = () => <StaticHeader fixed={fixed()} />;
+  const hasSessionCookie = () => props.hasSessionCookie ?? false;
+  const staticHeader = () => (
+    <StaticHeader fixed={fixed()} hasSessionCookie={hasSessionCookie()} />
+  );
   // Readiness schedules background work; server-rendered content is always visible.
   const ready = createStartupReveal(typing);
   const chromeReady = () => !isServer && isChromeReady();
@@ -102,13 +111,11 @@ export function AppLayout(props: ParentProps): JSXElement {
       <TypingRouteHost.Provider value={typing}>
         <LinkHost.Provider value={RouterLink}>
           <div id="app" class={appClass} style={appStyle(hidden())}>
-            <ClientOnly fallback={staticHeader()}>
-              <Show when={chromeReady()} fallback={staticHeader()}>
-                <Suspense fallback={staticHeader()}>
-                  <Header fixed={fixed()} />
-                </Suspense>
-              </Show>
-            </ClientOnly>
+            <Show when={chromeReady()} fallback={staticHeader()}>
+              <Suspense fallback={staticHeader()}>
+                <Header fixed={fixed()} hasSessionCookie={hasSessionCookie()} />
+              </Suspense>
+            </Show>
             <div
               ref={setScroller}
               data-scroll-restoration-id="page-content"
@@ -123,13 +130,11 @@ export function AppLayout(props: ParentProps): JSXElement {
                 {props.children}
               </main>
               <Show when={!fixed()}>
-                <ClientOnly fallback={<StaticFooter />}>
-                  <Show when={chromeReady()} fallback={<StaticFooter />}>
-                    <Suspense fallback={<StaticFooter />}>
-                      <Footer />
-                    </Suspense>
-                  </Show>
-                </ClientOnly>
+                <Show when={chromeReady()} fallback={<StaticFooter />}>
+                  <Suspense fallback={<StaticFooter />}>
+                    <Footer />
+                  </Suspense>
+                </Show>
               </Show>
             </div>
           </div>

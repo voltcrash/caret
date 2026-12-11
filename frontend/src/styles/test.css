@@ -81,10 +81,12 @@
   @apply grid justify-center;
   transform: translate(-50%);
 }
-#words.tape {
+#words.tape,
+[data-initial-words].tape {
   @apply block whitespace-nowrap;
 }
-#words.tape .word {
+#words.tape .word,
+[data-initial-words].tape .word {
   @apply my-[0.25em] mr-[0.6em] ml-0;
   @apply inline-block align-top;
 }
@@ -123,13 +125,15 @@
 #words.hideExtraLetters .word letter.extra {
   @apply hidden;
 }
-#words.flipped {
+#words.flipped,
+[data-initial-words].flipped {
   --correct-letter-color: var(--sub-color);
   --untyped-letter-color: var(--text-color);
   --incorrect-letter-color: var(--error-color);
   --extra-letter-color: var(--error-extra-color);
 }
-#words.colorfulMode {
+#words.colorfulMode,
+[data-initial-words].colorfulMode {
   --correct-letter-color: var(--main-color);
   --untyped-letter-color: var(--sub-color);
   --incorrect-letter-color: var(--colorful-error-color);
@@ -140,13 +144,15 @@
 #words.colorfulMode.blind .word.error {
   @apply border-b-[2px] [border-bottom-style:solid] border-b-transparent;
 }
-#words.flipped.colorfulMode {
+#words.flipped.colorfulMode,
+[data-initial-words].flipped.colorfulMode {
   --correct-letter-color: var(--sub-color);
   --untyped-letter-color: var(--main-color);
   --incorrect-letter-color: var(--colorful-error-color);
   --extra-letter-color: var(--colorful-error-extra-color);
 }
-#words.highlight-off .word letter.correct {
+#words.highlight-off .word letter.correct,
+[data-initial-words].highlight-off .word letter.correct {
   @apply text-letter-untyped;
   animation: var(--untyped-letter-animation);
 }
@@ -154,11 +160,13 @@
   @apply text-letter-untyped;
   animation: var(--untyped-letter-animation);
 }
-#words.highlight-word .word.typed letter {
+#words.highlight-word .word.typed letter,
+[data-initial-words].highlight-word .word.typed letter {
   @apply text-letter-untyped;
   animation: var(--untyped-letter-animation);
 }
-#words.highlight-word .word.active letter {
+#words.highlight-word .word.active letter,
+[data-initial-words].highlight-word .word.active letter {
   @apply text-letter-correct;
   animation: var(--correct-letter-animation);
 }
@@ -167,12 +175,15 @@
   @apply text-letter-incorrect;
   animation: var(--incorrect-letter-animation);
 }
-#words.highlight-next-word .word.typed letter {
+#words.highlight-next-word .word.typed letter,
+[data-initial-words].highlight-next-word .word.typed letter {
   @apply text-letter-untyped;
   animation: var(--untyped-letter-animation);
 }
 #words.highlight-next-word .word.active letter,
-#words.highlight-next-word .word.active + .word letter {
+#words.highlight-next-word .word.active + .word letter,
+[data-initial-words].highlight-next-word .word.active letter,
+[data-initial-words].highlight-next-word .word.active + .word letter {
   @apply text-letter-correct;
   animation: var(--correct-letter-animation);
 }
@@ -183,13 +194,21 @@
   @apply text-letter-incorrect;
   animation: var(--incorrect-letter-animation);
 }
-#words.highlight-next-two-words .word.typed letter {
+#words.highlight-next-two-words .word.typed letter,
+[data-initial-words].highlight-next-two-words .word.typed letter {
   @apply text-letter-untyped;
   animation: var(--untyped-letter-animation);
 }
 #words.highlight-next-two-words .word.active letter,
 #words.highlight-next-two-words .word.active + .word letter,
-#words.highlight-next-two-words .word.active + .word + .word letter {
+#words.highlight-next-two-words .word.active + .word + .word letter,
+[data-initial-words].highlight-next-two-words .word.active letter,
+[data-initial-words].highlight-next-two-words .word.active + .word letter,
+[data-initial-words].highlight-next-two-words
+  .word.active
+  + .word
+  + .word
+  letter {
   @apply text-letter-correct;
   animation: var(--correct-letter-animation);
 }
@@ -200,14 +219,28 @@
   @apply text-letter-incorrect;
   animation: var(--incorrect-letter-animation);
 }
-#words.highlight-next-three-words .word.typed letter {
+#words.highlight-next-three-words .word.typed letter,
+[data-initial-words].highlight-next-three-words .word.typed letter {
   @apply text-letter-untyped;
   animation: var(--untyped-letter-animation);
 }
 #words.highlight-next-three-words .word.active letter,
 #words.highlight-next-three-words .word.active + .word letter,
 #words.highlight-next-three-words .word.active + .word + .word letter,
-#words.highlight-next-three-words .word.active + .word + .word + .word letter {
+#words.highlight-next-three-words .word.active + .word + .word + .word letter,
+[data-initial-words].highlight-next-three-words .word.active letter,
+[data-initial-words].highlight-next-three-words .word.active + .word letter,
+[data-initial-words].highlight-next-three-words
+  .word.active
+  + .word
+  + .word
+  letter,
+[data-initial-words].highlight-next-three-words
+  .word.active
+  + .word
+  + .word
+  + .word
+  letter {
   @apply text-letter-correct;
   animation: var(--correct-letter-animation);
 }

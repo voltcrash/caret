@@ -42,7 +42,9 @@ function applyPostReadyFocus(early: {
   if (early.replayed) {
     if (!getTestSession().isActive()) return;
     if (!isCoarsePointer() || early.tapped) TestUI.focusWords(true);
-    Caret.show(true);
+    Caret.getCaret().show();
+    Caret.updatePosition(true, undefined, true);
+    Caret.stopAnimation();
     return;
   }
   if (early.tapped && isCoarsePointer()) {
