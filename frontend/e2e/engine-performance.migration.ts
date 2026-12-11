@@ -161,9 +161,7 @@ test("repeated website zen sessions keep bounded reset heaps", async ({
       "data-wordindex",
       "1000",
     );
-    await page.locator("#restartTestButton").click();
-    await expect(page.locator("#typingTest")).toHaveCSS("opacity", "1");
-    await expect(page.locator("#wordsInput")).toHaveValue(" ");
+    await restartTest(page);
     await cdp.send("HeapProfiler.collectGarbage");
     samples.push({
       heap: (await cdp.send("Runtime.getHeapUsage")).usedSize,
