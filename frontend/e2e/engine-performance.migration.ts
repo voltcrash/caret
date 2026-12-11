@@ -1,7 +1,24 @@
 import budgets from "../../docs/rust-engine/performance-budgets.json" with { type: "json" };
 import { summarize } from "../scripts/migration-performance";
 import { writeFile } from "node:fs/promises";
-import { expect, test } from "playwright/test";
+import { expect, test, type Page } from "playwright/test";
+
+/** Opacity alone can match SSR paint or a restart's not-yet-faded test. */
+async function expectTypingReady(page: Page): Promise<void> {
+  // The prompt leaves "Preparing" only once input is accepted again.
+  await expect(page.locator("#typingPrompt")).not.toHaveText(
+    "Preparing typing test.",
+  );
+  await expect(page.locator("#typingTest")).toHaveCSS("opacity", "1");
+}
+
+async function restartTest(page: Page): Promise<void> {
+  await page.locator("#restartTestButton").click();
+  // The click enters "Preparing" synchronously; a non-empty input also clears
+  // mid-restart, so the readiness check below cannot match the old test.
+  await expect(page.locator("#wordsInput")).toHaveValue(" ");
+  await expectTypingReady(page);
+}
 
 // Same built Worker fixture as the website regressions. Freeze before porting.
 test("typing engine baseline: input paint, restart, retained heap", async ({
@@ -25,7 +42,7 @@ test("typing engine baseline: input paint, restart, retained heap", async ({
     );
   });
   await page.goto("/");
-  await expect(page.locator("#typingTest")).toHaveCSS("opacity", "1");
+  await expectTypingReady(page);
   await page.locator("#words").click();
   const cdp = await context.newCDPSession(page);
   await cdp.send("Performance.enable");
@@ -66,9 +83,7 @@ test("typing engine baseline: input paint, restart, retained heap", async ({
       }),
     );
     const start = performance.now();
-    await page.locator("#restartTestButton").click();
-    await expect(page.locator("#typingTest")).toHaveCSS("opacity", "1");
-    await expect(page.locator("#wordsInput")).toHaveValue(" ");
+    await restartTest(page);
     restart.push(performance.now() - start);
     await page.locator("#words").click();
   }
@@ -81,8 +96,7 @@ test("typing engine baseline: input paint, restart, retained heap", async ({
   await cdp.send("HeapProfiler.collectGarbage");
   const activeWasm = await wasmMemory();
   const activeHeap = (await cdp.send("Runtime.getHeapUsage")).usedSize;
-  await page.locator("#restartTestButton").click();
-  await expect(page.locator("#typingTest")).toHaveCSS("opacity", "1");
+  await restartTest(page);
   await cdp.send("HeapProfiler.collectGarbage");
   const resetWasm = await wasmMemory();
   const resetHeap = (await cdp.send("Runtime.getHeapUsage")).usedSize;
@@ -138,7 +152,7 @@ test("repeated website zen sessions keep bounded reset heaps", async ({
     errors.push(error.message);
   });
   await page.goto("/");
-  await expect(page.locator("#typingTest")).toHaveCSS("opacity", "1");
+  await expectTypingReady(page);
   const cdp = await context.newCDPSession(page);
   const samples = [];
   for (let cycle = 0; cycle < 3; cycle++) {
@@ -148,9 +162,7 @@ test("repeated website zen sessions keep bounded reset heaps", async ({
       "data-wordindex",
       "1000",
     );
-    await page.locator("#restartTestButton").click();
-    await expect(page.locator("#typingTest")).toHaveCSS("opacity", "1");
-    await expect(page.locator("#wordsInput")).toHaveValue(" ");
+    await restartTest(page);
     await cdp.send("HeapProfiler.collectGarbage");
     samples.push({
       heap: (await cdp.send("Runtime.getHeapUsage")).usedSize,
