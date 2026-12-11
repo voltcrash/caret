@@ -14,7 +14,8 @@ async function expectTypingReady(page: Page): Promise<void> {
 
 async function restartTest(page: Page): Promise<void> {
   await page.locator("#restartTestButton").click();
-  // Cleared mid-restart, so the readiness check below cannot be stale.
+  // The click enters "Preparing" synchronously; a non-empty input also clears
+  // mid-restart, so the readiness check below cannot match the old test.
   await expect(page.locator("#wordsInput")).toHaveValue(" ");
   await expectTypingReady(page);
 }
