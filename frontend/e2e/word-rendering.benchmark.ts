@@ -28,7 +28,7 @@ test("render 1,000 words with browser layout", async ({ page }) => {
       showWords();
       const domEnd = performance.now();
       // Include synchronous style/layout work, matching visible rendering cost.
-      void container.offsetHeight;
+      const _layoutHeight = container.offsetHeight;
       const end = performance.now();
       if (sample >= 10) {
         dom.push(domEnd - start);
