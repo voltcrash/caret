@@ -394,8 +394,8 @@ importers:
         specifier: 0.29.8
         version: 0.29.8(solid-js@1.9.21)
       '@tanstack/query-db-collection':
-        specifier: 1.5.3
-        version: 1.5.3(@tanstack/db@1.0.0-rc.1.8(typescript@7.0.2))(@tanstack/query-core@5.108.7)(typescript@7.0.2)
+        specifier: 1.5.4
+        version: 1.5.4(@tanstack/db@1.0.0-rc.1.8(typescript@7.0.2))(@tanstack/query-core@5.108.7)(typescript@7.0.2)
       '@tanstack/solid-db':
         specifier: 1.0.0-rc.1.8
         version: 1.0.0-rc.1.8(solid-js@1.9.21)(typescript@7.0.2)
@@ -2990,8 +2990,8 @@ packages:
   '@tanstack/query-core@5.108.7':
     resolution: {integrity: sha512-xtKF9iDnfshAv9PCytGLAjt7CmZASPhDLa+7CacrrvvAo4ZEMyIlYxM0hcXHsWjoMzbLuPlqcgungQibpaDsyA==}
 
-  '@tanstack/query-db-collection@1.5.3':
-    resolution: {integrity: sha512-WhNYXDJwaQ/tMTlQoVYJTf9l90gA5ePO7rtC5aC7gRFGjtNHY4tEamTShRJ4lxRLY2wPGaeOuk2pbKru/3xaNA==}
+  '@tanstack/query-db-collection@1.5.4':
+    resolution: {integrity: sha512-QUfePtXhaNmSZ/6lodj5L70IbE9OZJezh8IprqD1UTszR9RcnSAK0ddiYCo0pZumkHl/mNF/dBbTZUGfq2GPjg==}
     peerDependencies:
       '@tanstack/db': ^1.0.0-rc.0
       '@tanstack/query-core': ^5.90.15
@@ -7355,7 +7355,7 @@ snapshots:
 
   '@tanstack/query-core@5.108.7': {}
 
-  '@tanstack/query-db-collection@1.5.3(@tanstack/db@1.0.0-rc.1.8(typescript@7.0.2))(@tanstack/query-core@5.108.7)(typescript@7.0.2)':
+  '@tanstack/query-db-collection@1.5.4(@tanstack/db@1.0.0-rc.1.8(typescript@7.0.2))(@tanstack/query-core@5.108.7)(typescript@7.0.2)':
     dependencies:
       '@standard-schema/spec': 1.1.0
       '@tanstack/db': 1.0.0-rc.1.8(typescript@7.0.2)
