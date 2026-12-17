@@ -28,8 +28,8 @@ export function UserProfile(props: {
       />
       <Show when={!props.profile.banned && !props.profile.lbOptOut}>
         <LeaderboardPosition
-          top15={props.profile.allTimeLbs?.time?.["15"]?.["english"]}
-          top60={props.profile.allTimeLbs?.time?.["60"]?.["english"]}
+          top15={props.profile.allTimeLbs?.time?.["15"]?.english}
+          top60={props.profile.allTimeLbs?.time?.["60"]?.english}
         />
       </Show>
       <div class="grid grid-cols-1 gap-8 lg:grid-cols-2">
