@@ -199,7 +199,9 @@ export default defineConfig(async ({ mode, command }) => {
             release: { name: buildId },
             applicationKey: "caret-frontend",
             telemetry: false,
-            sourcemaps: { disable: (env["SENTRY_AUTH_TOKEN"] ?? "") === "" },
+            sourcemaps: {
+              injectDebugIds: (env["SENTRY_AUTH_TOKEN"] ?? "") !== "",
+            },
           }).map((plugin) => ({
             ...plugin,
             applyToEnvironment: (environment: { name: string }) =>
