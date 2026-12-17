@@ -429,13 +429,13 @@ function fromCurrentSettings(tags: TagItem[]): ResultFilters {
     filters.numbers.off = true;
   }
   if (getConfig.mode === "quote" && /english.*/.test(getConfig.language)) {
-    filters.language["english"] = true;
+    filters.language.english = true;
   } else {
     filters.language[getConfig.language] = true;
   }
 
   if (getConfig.funbox.length === 0) {
-    filters.funbox["none"] = true;
+    filters.funbox.none = true;
   } else {
     for (const f of getConfig.funbox) {
       filters.funbox[f] = true;
