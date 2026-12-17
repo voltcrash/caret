@@ -32,7 +32,7 @@ export function setConfigStore<K extends keyof ConfigSchema>(
   key: K,
   value: ConfigSchema[K],
 ): void {
-  const stored = (Array.isArray(value) ? [...value] : value) as ConfigSchema[K];
+  const stored = Array.isArray(value) ? ([...value] as ConfigSchema[K]) : value;
   // Values are primitives or arrays, so the store sets them without merging.
   (configStore()[1] as (key: K, value: ConfigSchema[K]) => void)(key, stored);
 }
