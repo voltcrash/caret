@@ -103,6 +103,7 @@
     "typescript/no-non-null-asserted-optional-chain": "off",
     "typescript/no-unnecessary-parameter-property-assignment": "off",
     "typescript/no-unnecessary-type-parameters": "off",
+    "typescript/no-unsafe-class-instance-assignment": "off",
     "typescript/no-unsafe-declaration-merging": "off",
     "typescript/no-unsafe-enum-assignment": "off",
     "typescript/no-useless-empty-export": "off",

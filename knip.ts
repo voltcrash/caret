@@ -9,8 +9,6 @@ export default {
   ignoreBinaries: [
     // Installed through the pinned Cargo bootstrap, not a JavaScript dependency.
     "wasm-bindgen",
-    // Workflows run frontend's copy via `vp -C frontend exec`; Knip reads it as root.
-    "playwright",
   ],
   workspaces: {
     ".": {
