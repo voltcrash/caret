@@ -32,10 +32,10 @@ function lsSelection(): [Accessor<Selection>, Setter<Selection>] {
       }
       const result = value as Selection;
       if ("lastWeek" in result) {
-        delete result["lastWeek"];
+        delete result.lastWeek;
         result.previous = true;
       } else if ("yesterday" in result) {
-        delete result["yesterday"];
+        delete result.yesterday;
         result.previous = true;
       }
 
