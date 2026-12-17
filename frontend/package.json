@@ -75,7 +75,7 @@
     "@tanstack/solid-table": "9.3.1",
     "better-auth": "1.7.29",
     "canvas-confetti": "1.9.4",
-    "chart.js": "4.6.2",
+    "chart.js": "4.6.3",
     "chartjs-adapter-date-fns": "3.0.0",
     "chartjs-plugin-annotation": "3.1.0",
     "clsx": "2.1.1",
