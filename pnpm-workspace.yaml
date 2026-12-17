@@ -25,7 +25,7 @@ overrides:
   # Authentication uses Drizzle; exclude the unused adapter and optional driver.
   "better-auth>@better-auth/mongo-adapter": "-"
   "better-auth>mongodb": "-"
-  "postcss": "8.5.34"
+  "postcss": "8.5.35"
   "cssnano": "8.0.10"
   vite@*: "catalog:"
   vitest@*: "catalog:"
