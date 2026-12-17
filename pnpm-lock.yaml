@@ -385,8 +385,8 @@ importers:
         specifier: 1.8.0
         version: 1.8.0
       '@leonabcd123/modern-caps-lock':
-        specifier: 3.1.7
-        version: 3.1.7
+        specifier: 3.1.9
+        version: 3.1.9
       '@sentry/browser':
         specifier: 11.21.0
         version: 11.21.0
@@ -1589,8 +1589,8 @@ packages:
   '@kurkle/color@0.6.6':
     resolution: {integrity: sha512-Bd1NjGyoe27ExXRIBu13YymFP6k/wFxpUkX97Z3RlofLFV43nECB2G8vETZzcZzz2Ct2oRzwYElX65lxyi5UNg==}
 
-  '@leonabcd123/modern-caps-lock@3.1.7':
-    resolution: {integrity: sha512-ZNHbtOeK2iotsDs9wcU/Ecy3CA/stLmIzG4kQuyNdiHEzAkC1qbL3iaaQwzae1RBzVkm56MrRwCcEYzznbpkkQ==}
+  '@leonabcd123/modern-caps-lock@3.1.9':
+    resolution: {integrity: sha512-Xox/6mTjsX9gUrgDRxOKdiPm29H94com8J6zAsO9mW1BVPntjyKzudka1CvcHxM1QM7SrlDtvvN+/Vw+4P9PoQ==}
 
   '@mdn/browser-compat-data@5.7.6':
     resolution: {integrity: sha512-7xdrMX0Wk7grrTZQwAoy1GkvPMFoizStUoL+VmtUkAxegbCCec+3FKwOM6yc/uGU5+BEczQHXAlWiqvM8JeENg==}
@@ -6290,7 +6290,7 @@ snapshots:
 
   '@kurkle/color@0.6.6': {}
 
-  '@leonabcd123/modern-caps-lock@3.1.7': {}
+  '@leonabcd123/modern-caps-lock@3.1.9': {}
 
   '@mdn/browser-compat-data@5.7.6': {}
 
