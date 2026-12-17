@@ -406,14 +406,14 @@ importers:
         specifier: 0.25.3
         version: 0.25.3(solid-js@1.9.21)
       '@tanstack/solid-query':
-        specifier: 5.108.4
-        version: 5.108.4(solid-js@1.9.21)
+        specifier: 5.108.7
+        version: 5.108.7(solid-js@1.9.21)
       '@tanstack/solid-router':
         specifier: 1.170.43
         version: 1.170.43(solid-js@1.9.21)
       '@tanstack/solid-router-ssr-query':
         specifier: 1.167.3
-        version: 1.167.3(@tanstack/query-core@5.108.4)(@tanstack/router-core@1.171.39)(@tanstack/solid-query@5.108.4(solid-js@1.9.21))(@tanstack/solid-router@1.170.43(solid-js@1.9.21))(solid-js@1.9.21)
+        version: 1.167.3(@tanstack/query-core@5.108.4)(@tanstack/router-core@1.171.39)(@tanstack/solid-query@5.108.7(solid-js@1.9.21))(@tanstack/solid-router@1.170.43(solid-js@1.9.21))(solid-js@1.9.21)
       '@tanstack/solid-start':
         specifier: 1.170.0
         version: 1.170.0(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.12)(@volar/typescript@2.4.30(typescript@7.0.2))(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1))(esbuild@0.28.2)(solid-js@1.9.21)(supports-color@10.2.2)(vite-plugin-solid@2.11.17(@testing-library/jest-dom@8.0.0(@testing-library/dom@10.4.2)(@vitest/browser-playwright@5.1.1)(@vitest/browser-preview@5.1.1)(@vitest/browser@5.1.1)(@vitest/coverage-v8@5.1.1)(@vitest/ui@5.1.1)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.12)(@volar/typescript@2.4.30(typescript@7.0.2))(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1))(vitest@5.1.1))(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.12)(@volar/typescript@2.4.30(typescript@7.0.2))(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1))(solid-js@1.9.21)(supports-color@10.2.2))
@@ -498,7 +498,7 @@ importers:
         version: 0.13.14(@tanstack/hotkeys@0.33.1)(@tanstack/solid-devtools@0.9.0(csstype@3.2.4)(solid-js@1.9.21))(@types/react@19.3.0)(csstype@3.2.4)(react@19.3.1)(solid-js@1.9.21)
       '@tanstack/solid-query-devtools':
         specifier: 5.108.4
-        version: 5.108.4(@tanstack/solid-query@5.108.4(solid-js@1.9.21))(solid-js@1.9.21)
+        version: 5.108.4(@tanstack/solid-query@5.108.7(solid-js@1.9.21))(solid-js@1.9.21)
       '@testing-library/dom':
         specifier: 10.4.2
         version: 10.4.2
@@ -2990,6 +2990,9 @@ packages:
   '@tanstack/query-core@5.108.4':
     resolution: {integrity: sha512-2Ks5dlLWz4eXJrthOyG0qW3SLt3xx0RrQmAmN0rnmogiaaOYuWiAe6HAm9KE2b2v8nig+vraNz8fsfZ6fF6zFg==}
 
+  '@tanstack/query-core@5.108.7':
+    resolution: {integrity: sha512-xtKF9iDnfshAv9PCytGLAjt7CmZASPhDLa+7CacrrvvAo4ZEMyIlYxM0hcXHsWjoMzbLuPlqcgungQibpaDsyA==}
+
   '@tanstack/query-db-collection@1.5.3':
     resolution: {integrity: sha512-WhNYXDJwaQ/tMTlQoVYJTf9l90gA5ePO7rtC5aC7gRFGjtNHY4tEamTShRJ4lxRLY2wPGaeOuk2pbKru/3xaNA==}
     peerDependencies:
@@ -3081,8 +3084,8 @@ packages:
       '@tanstack/solid-query': ^5.108.4
       solid-js: ^1.6.0
 
-  '@tanstack/solid-query@5.108.4':
-    resolution: {integrity: sha512-aIF8EpZ5Kdc96pONnv7/T8CDQh9y8ancRYFrheXi/vX7rvlZ2Q1JlCDz1L0fQuw/aQ46m6KUSJ3HY55Q2GhgZg==}
+  '@tanstack/solid-query@5.108.7':
+    resolution: {integrity: sha512-g1Fz6holwuB8mNTNtqYsjCOs4/pQJSweLGvxNT+SQoxRkTCitrEX5uTwHfHkSpHgs6g66zZwlJdN0HjrBNYbVw==}
     peerDependencies:
       solid-js: ^1.6.0
 
@@ -7355,6 +7358,8 @@ snapshots:
 
   '@tanstack/query-core@5.108.4': {}
 
+  '@tanstack/query-core@5.108.7': {}
+
   '@tanstack/query-db-collection@1.5.3(@tanstack/db@1.0.0-rc.1.7(typescript@7.0.2))(@tanstack/query-core@5.108.4)(typescript@7.0.2)':
     dependencies:
       '@standard-schema/spec': 1.1.0
@@ -7483,22 +7488,22 @@ snapshots:
       '@tanstack/hotkeys': 0.33.1
       solid-js: 1.9.21
 
-  '@tanstack/solid-query-devtools@5.108.4(@tanstack/solid-query@5.108.4(solid-js@1.9.21))(solid-js@1.9.21)':
+  '@tanstack/solid-query-devtools@5.108.4(@tanstack/solid-query@5.108.7(solid-js@1.9.21))(solid-js@1.9.21)':
     dependencies:
       '@tanstack/query-devtools': 5.108.4
-      '@tanstack/solid-query': 5.108.4(solid-js@1.9.21)
+      '@tanstack/solid-query': 5.108.7(solid-js@1.9.21)
       solid-js: 1.9.21
 
-  '@tanstack/solid-query@5.108.4(solid-js@1.9.21)':
+  '@tanstack/solid-query@5.108.7(solid-js@1.9.21)':
     dependencies:
-      '@tanstack/query-core': 5.108.4
+      '@tanstack/query-core': 5.108.7
       solid-js: 1.9.21
 
-  '@tanstack/solid-router-ssr-query@1.167.3(@tanstack/query-core@5.108.4)(@tanstack/router-core@1.171.39)(@tanstack/solid-query@5.108.4(solid-js@1.9.21))(@tanstack/solid-router@1.170.43(solid-js@1.9.21))(solid-js@1.9.21)':
+  '@tanstack/solid-router-ssr-query@1.167.3(@tanstack/query-core@5.108.4)(@tanstack/router-core@1.171.39)(@tanstack/solid-query@5.108.7(solid-js@1.9.21))(@tanstack/solid-router@1.170.43(solid-js@1.9.21))(solid-js@1.9.21)':
     dependencies:
       '@tanstack/query-core': 5.108.4
       '@tanstack/router-ssr-query-core': 1.169.3(@tanstack/query-core@5.108.4)(@tanstack/router-core@1.171.39)
-      '@tanstack/solid-query': 5.108.4(solid-js@1.9.21)
+      '@tanstack/solid-query': 5.108.7(solid-js@1.9.21)
       '@tanstack/solid-router': 1.170.43(solid-js@1.9.21)
       solid-js: 1.9.21
     transitivePeerDependencies:
