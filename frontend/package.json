@@ -50,7 +50,7 @@
     "check:staging:runtime": "vpx ./scripts/check-staging-runtime.ts"
   },
   "dependencies": {
-    "@better-auth/infra": "0.4.32",
+    "@better-auth/infra": "0.4.36",
     "@caret/backend": "workspace:*",
     "@caret/challenges": "workspace:*",
     "@caret/contracts": "workspace:*",
