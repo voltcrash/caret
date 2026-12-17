@@ -569,11 +569,11 @@ importers:
   frontend/storybook:
     devDependencies:
       '@storybook/addon-a11y':
-        specifier: 11.0.1
-        version: 11.0.1(storybook@11.0.1(@types/react@19.3.0)(prettier@3.10.1)(react@19.3.1))
+        specifier: 11.0.6
+        version: 11.0.6(storybook@11.0.6(@types/react@19.3.0)(prettier@3.10.1)(react@19.3.1))
       '@storybook/addon-docs':
-        specifier: 11.0.1
-        version: 11.0.1(@types/react@19.3.0)(storybook@11.0.1(@types/react@19.3.0)(prettier@3.10.1)(react@19.3.1))
+        specifier: 11.0.6
+        version: 11.0.6(@types/react@19.3.0)(storybook@11.0.6(@types/react@19.3.0)(prettier@3.10.1)(react@19.3.1))
       '@tailwindcss/vite':
         specifier: 4.3.5
         version: 4.3.5(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.12)(@volar/typescript@2.4.30(typescript@6.0.3))(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(typescript@6.0.3)(yaml@2.9.1))
@@ -581,11 +581,11 @@ importers:
         specifier: 1.9.21
         version: 1.9.21
       storybook:
-        specifier: 11.0.1
-        version: 11.0.1(@types/react@19.3.0)(prettier@3.10.1)(react@19.3.1)
+        specifier: 11.0.6
+        version: 11.0.6(@types/react@19.3.0)(prettier@3.10.1)(react@19.3.1)
       storybook-solidjs-vite:
         specifier: 11.0.1
-        version: 11.0.1(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.12)(@volar/typescript@2.4.30(typescript@6.0.3))(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(typescript@6.0.3)(yaml@2.9.1))(solid-js@1.9.21)(storybook@11.0.1(@types/react@19.3.0)(prettier@3.10.1)(react@19.3.1))(typescript@6.0.3)(vite-plugin-solid@2.11.17(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.12)(@volar/typescript@2.4.30(typescript@6.0.3))(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(typescript@6.0.3)(yaml@2.9.1))(solid-js@1.9.21)(supports-color@10.2.2))
+        version: 11.0.1(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.12)(@volar/typescript@2.4.30(typescript@6.0.3))(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(typescript@6.0.3)(yaml@2.9.1))(solid-js@1.9.21)(storybook@11.0.6(@types/react@19.3.0)(prettier@3.10.1)(react@19.3.1))(typescript@6.0.3)(vite-plugin-solid@2.11.17(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.12)(@volar/typescript@2.4.30(typescript@6.0.3))(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(typescript@6.0.3)(yaml@2.9.1))(solid-js@1.9.21)(supports-color@10.2.2))
       vite:
         specifier: 'catalog:'
         version: '@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.12)(@volar/typescript@2.4.30(typescript@6.0.3))(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(typescript@6.0.3)(yaml@2.9.1)'
@@ -2763,16 +2763,16 @@ packages:
   '@standard-schema/spec@1.1.0':
     resolution: {integrity: sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w==}
 
-  '@storybook/addon-a11y@11.0.1':
-    resolution: {integrity: sha512-xlQQe3eYpgIF/X9sIy42MkmOJsaDKJwD7FvDz9RAgHaBmxn89SrPyGUVk0UduJMAgDQpwSmdI2uWqJvWGIR0hw==}
+  '@storybook/addon-a11y@11.0.6':
+    resolution: {integrity: sha512-EV9D4GRcTvJKO3J84UjobnV3Uy3gcQP6Zxmmcqtpqe4B9tG+20D2Bi0elY26gCOr+P3aUwWV9olhmQ4+pKxeIA==}
     peerDependencies:
-      storybook: ^11.0.1
+      storybook: ^11.0.6
 
-  '@storybook/addon-docs@11.0.1':
-    resolution: {integrity: sha512-J0D2Sn11TYbP3Rbx/AlK5M6JJ/w4AckNX/GaXojZFOOv33U1rhS6Jd4wgkxybVaC4l78517NCgBm9eGN2+YsBw==}
+  '@storybook/addon-docs@11.0.6':
+    resolution: {integrity: sha512-DI/7vbks1KTszLGNlaBzrNDBSX9//vcdkupFmCsXpSqfFj0HsUWLjceuMa5oWCwAGDIITF9tb0qJILTVOERGfA==}
     peerDependencies:
       '@types/react': ^18.0.0 || ^19.0.0
-      storybook: ^11.0.1
+      storybook: ^11.0.6
     peerDependenciesMeta:
       '@types/react':
         optional: true
@@ -5236,8 +5236,8 @@ packages:
       vite-plugin-solid:
         optional: true
 
-  storybook@11.0.1:
-    resolution: {integrity: sha512-QA5xKmWtVV3rEuz3DevLvSiluinVfEvOKhJZCXSg9D5/A/dkaegb2yPtS224mTKGafb7UfLUKp+iOvC2y9S6dg==}
+  storybook@11.0.6:
+    resolution: {integrity: sha512-aJkDVeXiFmxhNFdlR7XpMg4wHycbTM8Pjn3DFK+s/e3Hh1Y6gj6XjYCNVSQj0SRsTabGAzJKFdrswvxe9uBMqA==}
     hasBin: true
     peerDependencies:
       '@types/react': ^18.0.0 || ^19.0.0
@@ -7166,25 +7166,25 @@ snapshots:
 
   '@standard-schema/spec@1.1.0': {}
 
-  '@storybook/addon-a11y@11.0.1(storybook@11.0.1(@types/react@19.3.0)(prettier@3.10.1)(react@19.3.1))':
+  '@storybook/addon-a11y@11.0.6(storybook@11.0.6(@types/react@19.3.0)(prettier@3.10.1)(react@19.3.1))':
     dependencies:
       axe-core: 4.14.1
-      storybook: 11.0.1(@types/react@19.3.0)(prettier@3.10.1)(react@19.3.1)
+      storybook: 11.0.6(@types/react@19.3.0)(prettier@3.10.1)(react@19.3.1)
 
-  '@storybook/addon-docs@11.0.1(@types/react@19.3.0)(storybook@11.0.1(@types/react@19.3.0)(prettier@3.10.1)(react@19.3.1))':
+  '@storybook/addon-docs@11.0.6(@types/react@19.3.0)(storybook@11.0.6(@types/react@19.3.0)(prettier@3.10.1)(react@19.3.1))':
     dependencies:
       '@mdx-js/react': 3.1.1(@types/react@19.3.0)(react@19.3.1)
       '@storybook/icons': 2.2.0(react@19.3.1)
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
-      storybook: 11.0.1(@types/react@19.3.0)(prettier@3.10.1)(react@19.3.1)
+      storybook: 11.0.6(@types/react@19.3.0)(prettier@3.10.1)(react@19.3.1)
       unplugin: 2.3.11
     optionalDependencies:
       '@types/react': 19.3.0
 
-  '@storybook/builder-vite@11.0.0(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.12)(@volar/typescript@2.4.30(typescript@6.0.3))(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(typescript@6.0.3)(yaml@2.9.1))(storybook@11.0.1(@types/react@19.3.0)(prettier@3.10.1)(react@19.3.1))':
+  '@storybook/builder-vite@11.0.0(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.12)(@volar/typescript@2.4.30(typescript@6.0.3))(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(typescript@6.0.3)(yaml@2.9.1))(storybook@11.0.6(@types/react@19.3.0)(prettier@3.10.1)(react@19.3.1))':
     dependencies:
-      storybook: 11.0.1(@types/react@19.3.0)(prettier@3.10.1)(react@19.3.1)
+      storybook: 11.0.6(@types/react@19.3.0)(prettier@3.10.1)(react@19.3.1)
       vite: '@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.12)(@volar/typescript@2.4.30(typescript@6.0.3))(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(typescript@6.0.3)(yaml@2.9.1)'
 
   '@storybook/global@5.0.0': {}
@@ -9729,22 +9729,22 @@ snapshots:
 
   std-env@4.3.0: {}
 
-  storybook-solidjs-vite@11.0.1(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.12)(@volar/typescript@2.4.30(typescript@6.0.3))(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(typescript@6.0.3)(yaml@2.9.1))(solid-js@1.9.21)(storybook@11.0.1(@types/react@19.3.0)(prettier@3.10.1)(react@19.3.1))(typescript@6.0.3)(vite-plugin-solid@2.11.17(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.12)(@volar/typescript@2.4.30(typescript@6.0.3))(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(typescript@6.0.3)(yaml@2.9.1))(solid-js@1.9.21)(supports-color@10.2.2)):
+  storybook-solidjs-vite@11.0.1(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.12)(@volar/typescript@2.4.30(typescript@6.0.3))(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(typescript@6.0.3)(yaml@2.9.1))(solid-js@1.9.21)(storybook@11.0.6(@types/react@19.3.0)(prettier@3.10.1)(react@19.3.1))(typescript@6.0.3)(vite-plugin-solid@2.11.17(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.12)(@volar/typescript@2.4.30(typescript@6.0.3))(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(typescript@6.0.3)(yaml@2.9.1))(solid-js@1.9.21)(supports-color@10.2.2)):
     dependencies:
-      '@storybook/builder-vite': 11.0.0(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.12)(@volar/typescript@2.4.30(typescript@6.0.3))(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(typescript@6.0.3)(yaml@2.9.1))(storybook@11.0.1(@types/react@19.3.0)(prettier@3.10.1)(react@19.3.1))
+      '@storybook/builder-vite': 11.0.0(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.12)(@volar/typescript@2.4.30(typescript@6.0.3))(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(typescript@6.0.3)(yaml@2.9.1))(storybook@11.0.6(@types/react@19.3.0)(prettier@3.10.1)(react@19.3.1))
       '@storybook/global': 5.0.0
       '@typescript/typescript6': 6.0.2
       '@volar/language-core': 2.4.30
       '@volar/typescript': 2.4.30(typescript@6.0.3)
       semver: 7.8.6
       solid-js: 1.9.21
-      storybook: 11.0.1(@types/react@19.3.0)(prettier@3.10.1)(react@19.3.1)
+      storybook: 11.0.6(@types/react@19.3.0)(prettier@3.10.1)(react@19.3.1)
       vite: '@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.12)(@volar/typescript@2.4.30(typescript@6.0.3))(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(typescript@6.0.3)(yaml@2.9.1)'
     optionalDependencies:
       typescript: 6.0.3
       vite-plugin-solid: 2.11.17(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.12)(@volar/typescript@2.4.30(typescript@6.0.3))(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(typescript@6.0.3)(yaml@2.9.1))(solid-js@1.9.21)(supports-color@10.2.2)
 
-  storybook@11.0.1(@types/react@19.3.0)(prettier@3.10.1)(react@19.3.1):
+  storybook@11.0.6(@types/react@19.3.0)(prettier@3.10.1)(react@19.3.1):
     dependencies:
       '@storybook/global': 5.0.0
       '@storybook/icons': 2.2.0(react@19.3.1)
