@@ -407,7 +407,7 @@ async function validateThemes(): Promise<void> {
 
   //validate theme colors are valid hex colors, not covered by typescipt
   const themeNameSchema = z.string().regex(/^[a-z0-9_]+$/, {
-    message:
+    error:
       "theme name can only contain lowercase letters, digits and underscore",
   });
   for (const name of Object.keys(themes)) {
