@@ -14,7 +14,7 @@ import {
   type LifecycleState,
 } from "./machine";
 
-export type LifecycleOperation = {
+type LifecycleOperation = {
   token: LifecycleToken;
   signal: AbortSignal;
   isCurrent: () => boolean;
@@ -121,17 +121,17 @@ export const getTypingLifecycle = createAppOwned(() => {
   return controller;
 });
 
-export const isTestActive = (): boolean =>
+const isTestActive = (): boolean =>
   getTypingLifecycle().state().phase === "running";
-export const isTestRestarting = (): boolean =>
+const isTestRestarting = (): boolean =>
   isPreparing(getTypingLifecycle().state());
-export const isResultCalculating = (): boolean =>
+const isResultCalculating = (): boolean =>
   isCompleting(getTypingLifecycle().state());
-export const isResultLoading = (): boolean =>
+const isResultLoading = (): boolean =>
   resultLoading(getTypingLifecycle().state());
-export const getResultVisible = (): boolean =>
+const getResultVisible = (): boolean =>
   resultVisible(getTypingLifecycle().state());
-export function getTestInitError(): { message: string | undefined } | null {
+function getTestInitError(): { message: string | undefined } | null {
   const state = getTypingLifecycle().state();
   return "error" in state
     ? {

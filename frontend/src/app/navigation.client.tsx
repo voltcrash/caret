@@ -5,7 +5,7 @@ import { bindNavigation } from "./navigate";
 import { canNavigate, transitionSettled } from "./navigation-guard.client";
 
 /** Same-origin URL to a Router href; trailing slashes collapse like before. */
-export function navigationHref(url: string): string {
+function navigationHref(url: string): string {
   const target = new URL(url === "" ? "/" : url, window.location.origin);
   if (target.origin !== window.location.origin) {
     throw new Error("App navigation requires a same-origin URL");

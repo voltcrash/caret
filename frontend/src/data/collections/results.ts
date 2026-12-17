@@ -9,7 +9,6 @@ export { useResultStatsLiveQuery } from "./results/stats";
 export {
   getResultsQueryOnce,
   useResultsLiveQuery,
-  buildResultsQuery,
   getSingleResultQueryOptions,
 } from "./results/queries";
 export { createResultsQueryState } from "./results/filters";
