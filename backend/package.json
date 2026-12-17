@@ -33,7 +33,7 @@
   },
   "dependencies": {
     "@better-auth/drizzle-adapter": "1.7.30",
-    "@better-auth/infra": "0.4.32",
+    "@better-auth/infra": "0.4.36",
     "@caret/contracts": "workspace:*",
     "@caret/funbox": "workspace:*",
     "@caret/schemas": "workspace:*",
