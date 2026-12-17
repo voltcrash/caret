@@ -92,7 +92,7 @@
     "@caret/oxlint-config": "workspace:*",
     "@caret/typescript-config": "workspace:*",
     "@cloudflare/vite-plugin": "1.70.2",
-    "@cloudflare/workers-types": "5.20261129.1",
+    "@cloudflare/workers-types": "5.20261214.1",
     "@sentry/vite-plugin": "11.27.0",
     "@solid-devtools/overlay": "0.33.5",
     "@solidjs/testing-library": "0.8.10",

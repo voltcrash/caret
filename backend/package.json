@@ -51,7 +51,7 @@
   "devDependencies": {
     "@caret/oxlint-config": "workspace:*",
     "@caret/typescript-config": "workspace:*",
-    "@cloudflare/workers-types": "5.20261129.1",
+    "@cloudflare/workers-types": "5.20261214.1",
     "@electric-sql/pglite": "0.6.3",
     "@electric-sql/pglite-socket": "0.3.4",
     "@types/node": "26.6.12",
