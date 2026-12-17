@@ -246,8 +246,8 @@ importers:
         specifier: 132.0.0
         version: 132.0.0
       caniuse-lite:
-        specifier: 1.0.30001829
-        version: 1.0.30001829
+        specifier: 1.0.30001834
+        version: 1.0.30001834
       knip:
         specifier: 6.49.0
         version: 6.49.0
@@ -521,8 +521,8 @@ importers:
         specifier: 'catalog:'
         version: 5.1.1(@vitest/browser-playwright@5.1.1)(@vitest/browser-preview@5.1.1)(@vitest/browser@5.1.1)(@vitest/ui@5.1.1)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.12)(@volar/typescript@2.4.30(typescript@7.0.2))(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1))(vitest@5.1.1)
       caniuse-lite:
-        specifier: 1.0.30001829
-        version: 1.0.30001829
+        specifier: 1.0.30001834
+        version: 1.0.30001834
       eslint-plugin-compat:
         specifier: 7.0.2
         version: 7.0.2(eslint@10.13.0(jiti@2.7.0)(supports-color@10.2.2))
@@ -3903,8 +3903,8 @@ packages:
     resolution: {integrity: sha512-+ys997U96po4Kx/ABpBCqhA9EuxJaQWDQg7295H4hBphv3IZg0boBKuwYpt4YXp6MZ5AmZQnU/tyMTlRpaSejg==}
     engines: {node: '>= 0.4'}
 
-  caniuse-lite@1.0.30001829:
-    resolution: {integrity: sha512-FeVvlaVr3r+cdHIYXyZhtVkqroSYjYaoNxItxQNjusurUE+IqODawDsbzk02HJgi2RdKiaGGFm+EKbXku+yITg==}
+  caniuse-lite@1.0.30001834:
+    resolution: {integrity: sha512-m7Jffh8Vc/0K0JdR3aX6Z7iwvq1uzJpGUCTdaiQwBCv2XY7RTB1+m4n102UYldosdAgKCDoilszszKnFxIetPA==}
 
   canvas-confetti@1.9.4:
     resolution: {integrity: sha512-yxQbJkAVrFXWNbTUjPqjF7G+g6pDotOUHGbkZq2NELZUMDpiJ85rIEazVb8GTaAptNW2miJAXbs1BtioA251Pw==}
@@ -8324,7 +8324,7 @@ snapshots:
   browserslist@4.29.6:
     dependencies:
       baseline-browser-mapping: 2.11.41
-      caniuse-lite: 1.0.30001829
+      caniuse-lite: 1.0.30001834
       electron-to-chromium: 1.5.496
       node-releases: 2.0.66
       update-browserslist-db: 1.4.0(browserslist@4.29.6)
@@ -8353,7 +8353,7 @@ snapshots:
       call-bind-apply-helpers: 1.0.2
       get-intrinsic: 1.3.0
 
-  caniuse-lite@1.0.30001829: {}
+  caniuse-lite@1.0.30001834: {}
 
   canvas-confetti@1.9.4: {}
 
