@@ -268,7 +268,7 @@ function Key(
     const textColors = animKeyColor();
     const duration = animDuration();
     // Read tick so repeated flashes on the same key restart the animation.
-    void flashInfo().tick;
+    const _tick = flashInfo().tick;
 
     if (keyEl === undefined) return;
     flashAnimation?.cancel();
