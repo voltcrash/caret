@@ -32,7 +32,7 @@
     "db:bootstrap:production": "vpx ./scripts/bootstrap.ts production"
   },
   "dependencies": {
-    "@better-auth/drizzle-adapter": "1.7.29",
+    "@better-auth/drizzle-adapter": "1.7.30",
     "@better-auth/infra": "0.4.32",
     "@caret/contracts": "workspace:*",
     "@caret/funbox": "workspace:*",
@@ -41,7 +41,7 @@
     "@caret/util": "workspace:*",
     "@caret/web-shared": "workspace:*",
     "@date-fns/utc": "2.1.1",
-    "better-auth": "1.7.29",
+    "better-auth": "1.7.30",
     "date-fns": "4.4.0",
     "drizzle-orm": "0.45.4",
     "pg": "8.23.1",
