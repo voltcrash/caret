@@ -49,7 +49,7 @@
     "security:secret-scan": "node scripts/secret-scan.ts"
   },
   "devDependencies": {
-    "@types/node": "26.6.11",
+    "@types/node": "26.6.12",
     "@vitest/browser-playwright": "catalog:",
     "@vitest/coverage-v8": "catalog:",
     "binaryen": "132.0.0",
