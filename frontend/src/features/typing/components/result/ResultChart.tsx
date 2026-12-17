@@ -347,13 +347,12 @@ export function ResultChart(props: {
     const instance = chart();
     if (instance === undefined) return;
     // Track only revision and result visibility so multi-step updates never paint an intermediate frame.
-    const revision = resultState.chart.revision;
+    const _revision = resultState.chart.revision;
     const visible = getResultVisible();
 
     untrack(() => {
       const state = resultState.chart;
       const visibility = resultState.chartLegend.visibility;
-      void revision;
 
       instance.data.labels = [...state.labels];
 
