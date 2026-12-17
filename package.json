@@ -54,7 +54,7 @@
     "@vitest/coverage-v8": "catalog:",
     "binaryen": "132.0.0",
     "caniuse-lite": "1.0.30001834",
-    "knip": "6.49.0",
+    "knip": "6.56.0",
     "vite-plus": "catalog:",
     "vitest": "catalog:"
   },
