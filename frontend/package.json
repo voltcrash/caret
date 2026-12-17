@@ -97,7 +97,7 @@
     "@solid-devtools/overlay": "0.33.5",
     "@solidjs/testing-library": "0.8.10",
     "@tailwindcss/vite": "4.3.5",
-    "@tanstack/eslint-plugin-query": "5.108.4",
+    "@tanstack/eslint-plugin-query": "5.108.7",
     "@tanstack/solid-devtools": "0.9.0",
     "@tanstack/solid-hotkeys-devtools": "0.13.14",
     "@tanstack/solid-query-devtools": "5.108.7",
