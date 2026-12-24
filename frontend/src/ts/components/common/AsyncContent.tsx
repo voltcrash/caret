@@ -35,7 +35,6 @@ type AsyncMap<T extends Record<string, unknown>> = {
 
 type BaseProps = {
   errorMessage?: string;
-  ignoreError?: true;
   loader?: JSXElement;
   errorClass?: string;
 };
@@ -179,17 +178,16 @@ function AsyncContent<T extends Record<string, unknown>>(
   const loader = (): JSXElement =>
     props.loader ?? <LoadingCircle class="p-4 text-center text-2xl" />;
 
-  const errorText = (err: unknown): JSXElement | undefined =>
-    props.ignoreError ? undefined : (
-      <div class={props.errorClass}>{handleError(err)}</div>
-    );
+  const errorText = (err: unknown): JSXElement => (
+    <div class={props.errorClass}>{handleError(err)}</div>
+  );
 
   // Show loader on initial load or when the query key changed (no cached data)
   const showLoader = (): boolean =>
     isLoading() && !props.alwaysShowContent && !allResolved(value());
 
   return (
-    <ErrorBoundary fallback={props.ignoreError ? undefined : errorText}>
+    <ErrorBoundary fallback={errorText}>
       <Switch
         fallback={
           <>
@@ -209,7 +207,7 @@ function AsyncContent<T extends Record<string, unknown>>(
           </>
         }
       >
-        <Match when={!props.ignoreError && firstError() !== undefined}>
+        <Match when={firstError() !== undefined}>
           {errorText(firstError())}
         </Match>
 

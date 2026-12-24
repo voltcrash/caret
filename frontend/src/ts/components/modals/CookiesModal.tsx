@@ -185,16 +185,10 @@ function SettingsSection(props: {
   description: string | JSXElement;
   checked: boolean;
   disabled?: boolean;
-  hideCheckbox?: boolean;
   onChange?: (checked: boolean) => void;
 }): JSXElement {
   return (
-    <label
-      class={cn(
-        "grid grid-cols-[1fr_auto] items-center gap-2 sm:grid-cols-[auto_1fr]",
-        props.hideCheckbox && "grid-cols-1 sm:grid-cols-1",
-      )}
-    >
+    <label class="grid grid-cols-[1fr_auto] items-center gap-2 sm:grid-cols-[auto_1fr]">
       <div class="grid gap-1">
         <div class="text-sub">{props.title}</div>
         <div class="text-text">{props.description}</div>
@@ -204,7 +198,6 @@ function SettingsSection(props: {
         class="text-2xl"
         checked={props.checked}
         disabled={props.disabled}
-        hidden={props.hideCheckbox}
         onChange={(e) => props.onChange?.(e.currentTarget.checked)}
       />
     </label>
