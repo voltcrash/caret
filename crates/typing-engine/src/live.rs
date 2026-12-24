@@ -68,6 +68,8 @@ pub(crate) struct Live {
     words: BTreeMap<usize, Word>,
     order: BTreeSet<(Stamp, usize)>,
     nonempty: BTreeSet<usize>,
+    /// Sum of every word's `full` counts, so live reads never walk the test.
+    full: Chars,
     correct: usize,
     total: usize,
     sequence: usize,
@@ -133,16 +135,22 @@ impl Live {
         if insert.is_some() {
             word.last_insert = Some(word.last_insert.map_or(stamp, |last| last.max(stamp)));
         }
+        self.full.subtract(&word.full);
         word.recount(targets.get(index), korean);
+        self.full.add(&word.full);
     }
     pub fn recount(&mut self, index: usize, target: Option<&Text>, korean: bool) {
         if let Some(word) = self.words.get_mut(&index) {
+            self.full.subtract(&word.full);
             word.recount(target, korean);
+            self.full.add(&word.full);
         }
     }
     pub fn recount_all(&mut self, targets: &[Text], korean: bool) {
+        self.full = Chars::default();
         for (index, word) in &mut self.words {
             word.recount(targets.get(*index), korean);
+            self.full.add(&word.full);
         }
     }
     pub fn last_input_at(&self) -> Option<f64> {
@@ -165,22 +173,20 @@ impl Live {
         let active = self.nonempty.last().map_or(0, |index| {
             *index + usize::from(self.words[index].last_space)
         });
-        let mut total = Chars::default();
-        for (_, index) in &self.order {
-            let word = &self.words[index];
-            let counts = if *index == active && partial {
-                &word.partial
-            } else {
-                &word.full
-            };
-            total.all_correct += counts.all_correct;
-            total.correct_word += counts.correct_word;
-            total.incorrect += counts.incorrect;
-            total.extra += counts.extra;
-            total.missed += counts.missed;
+        let mut total = self.full.clone();
+        let Some(word) = self.words.get(&active) else {
+            return total;
+        };
+        // Words first touched after the active one do not count; usually none.
+        for (_, index) in self.order.iter().rev() {
             if *index == active {
                 break;
             }
+            total.subtract(&self.words[index].full);
+        }
+        if partial {
+            total.subtract(&word.full);
+            total.add(&word.partial);
         }
         total
     }
