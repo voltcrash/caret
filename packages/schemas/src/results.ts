@@ -66,7 +66,6 @@ export const CharStatsSchema = z.tuple([
   z.number().int().nonnegative(),
   z.number().int().nonnegative(),
 ]);
-export type CharStats = z.infer<typeof CharStatsSchema>;
 
 const ResultBaseSchema = z.object({
   client: ClientSchema.optional(),

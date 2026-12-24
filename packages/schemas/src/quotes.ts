@@ -9,7 +9,6 @@ export const QuoteIdSchema = z
   .int()
   .nonnegative()
   .or(z.string().regex(/^\d+$/).transform(Number));
-export type QuoteId = z.infer<typeof QuoteIdSchema>;
 
 export const ApproveQuoteSchema = z.object({
   id: QuoteIdSchema,
