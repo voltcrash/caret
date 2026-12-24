@@ -6,7 +6,6 @@ export type Banner = {
   id: number;
   level: "error" | "notice" | "success";
   icon?: string;
-  imagePath?: string;
   important?: boolean;
   onClose?: () => void;
 } & (

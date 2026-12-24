@@ -65,10 +65,6 @@ def main():
               "systemFontsUnshipped": ["Comic Sans MS", "Courier", "Georgia", "monospace", "sans-serif"],
               "files": records}
     (ROOT / "docs/font-evidence/baseline-inventory.json").write_text(json.dumps(output, indent=2) + "\n")
-    lines = ["# Original shipped fonts", "", f"Revision: `{output['revision']}`. Exact cmap ranges, names, notices, licenses and features: baseline-inventory.json.", "", "| File | Bytes | Glyphs | Cmap | Axes | Hint instructions |", "|---|---:|---:|---:|---|---:|"]
-    for name, record in records.items():
-        lines.append(f"| {Path(name).name} | {record['bytes']} | {record['glyphs']} | {record['cmapCount']} | {record['axes']} | {record['glyphInstructionBytes']} |")
-    (ROOT / "docs/font-evidence/baseline.md").write_text("\n".join(lines) + "\n")
 
 
 if __name__ == "__main__":

@@ -61,8 +61,6 @@ export type DataTableProps<TData extends RowData> = {
     activeRow: Accessor<string | null>;
   };
   class?: string;
-  headerCellClass?: string;
-  bodyCellClass?: string;
   onSortingChange?: (sorting: SortingState) => void;
   noDataRow?:
     | true
@@ -213,7 +211,6 @@ export function DataTable<TData extends RowData>(
                                     "right",
                                 },
                                 columnVisibility()[header.column.id],
-                                props.headerCellClass,
                               )}
                               {...(header.column.columnDef.meta?.headerMeta ??
                                 {})}
@@ -260,7 +257,6 @@ export function DataTable<TData extends RowData>(
                                     header.column.columnDef.meta?.align ===
                                     "right",
                                 },
-                                props.headerCellClass,
                                 header.column.columnDef.meta?.headerClass,
                               )}
                               {...(header.column.columnDef.meta?.headerMeta ??
@@ -343,7 +339,6 @@ export function DataTable<TData extends RowData>(
                                 cell.column.columnDef.meta?.align === "right",
                             },
                             columnVisibility()[cell.column.id],
-                            props.bodyCellClass,
                             cellClass.class,
                           )}
                         >

@@ -83,7 +83,6 @@ function update(): void {
     id: "createTag",
     display: "Create tag",
     icon: "fa-plus",
-    shouldFocusTestUI: false,
     opensModal: true,
     exec: (): void => {
       showAddTagModal();

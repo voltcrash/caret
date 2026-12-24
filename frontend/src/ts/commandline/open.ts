@@ -5,7 +5,6 @@ import { showModal } from "../states/modals";
 type ShowSettings = {
   subgroupOverride?: CommandsSubgroup | CommandlineSubgroupKey;
   commandOverride?: string;
-  singleListOverride?: boolean;
 };
 
 const pending = createAccountOwned(() => ({

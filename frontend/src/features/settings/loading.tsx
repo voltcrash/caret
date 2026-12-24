@@ -22,8 +22,6 @@ const rows = [
 export function SettingsLoading(props: {
   section: SettingsSection;
   authenticated: boolean;
-  /** Preference known once browser code runs; otherwise the shared default. */
-  keyTips?: boolean;
 }): JSXElement {
   return (
     <section
@@ -36,7 +34,6 @@ export function SettingsLoading(props: {
       <SettingsSidebarSkeleton
         section={props.section}
         authenticated={props.authenticated}
-        keyTips={props.keyTips}
       />
       <div class="flex w-full flex-1 flex-col gap-8">
         <div class="grid gap-8">

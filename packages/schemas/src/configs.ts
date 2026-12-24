@@ -6,7 +6,6 @@ import { LanguageSchema } from "./languages";
 import { FontNameSchema } from "./fonts";
 
 export const SmoothCaretSchema = z.enum(["off", "slow", "medium", "fast"]);
-export type SmoothCaret = z.infer<typeof SmoothCaretSchema>;
 
 export const QuickRestartSchema = z.enum(["off", "esc", "tab", "enter"]);
 export type QuickRestart = z.infer<typeof QuickRestartSchema>;
@@ -61,7 +60,6 @@ export const ConfidenceModeSchema = z.enum(["off", "on", "max"]);
 export type ConfidenceMode = z.infer<typeof ConfidenceModeSchema>;
 
 export const IndicateTyposSchema = z.enum(["off", "below", "replace", "both"]);
-export type IndicateTypos = z.infer<typeof IndicateTyposSchema>;
 
 export const CompositionDisplaySchema = z.enum(["off", "below", "replace"]);
 export type CompositionDisplay = z.infer<typeof CompositionDisplaySchema>;
@@ -74,7 +72,6 @@ export const TimerStyleSchema = z.enum([
   "flash_text",
   "flash_mini",
 ]);
-export type TimerStyle = z.infer<typeof TimerStyleSchema>;
 
 export const LiveSpeedAccBurstStyleSchema = z.enum(["off", "text", "mini"]);
 export type LiveSpeedAccBurstStyle = z.infer<
@@ -90,14 +87,11 @@ export const RandomThemeSchema = z.enum([
   "custom",
   "auto",
 ]);
-export type RandomTheme = z.infer<typeof RandomThemeSchema>;
 
 export const TimerColorSchema = z.enum(["black", "sub", "text", "main"]);
-export type TimerColor = z.infer<typeof TimerColorSchema>;
 
 // z.literal keeps member order; z.enum would sort integer-like members first.
 export const TimerOpacitySchema = z.literal(["0.25", "0.5", "0.75", "1"]);
-export type TimerOpacity = z.infer<typeof TimerOpacitySchema>;
 
 export const StopOnErrorSchema = z.enum(["off", "word", "letter"]);
 export type StopOnError = z.infer<typeof StopOnErrorSchema>;
@@ -112,7 +106,6 @@ export const DeleteOnErrorSchema = z.enum([
 export type DeleteOnError = z.infer<typeof DeleteOnErrorSchema>;
 
 export const KeymapModeSchema = z.enum(["off", "static", "react", "next"]);
-export type KeymapMode = z.infer<typeof KeymapModeSchema>;
 
 export const KeymapStyleSchema = z.enum([
   "staggered",
@@ -131,20 +124,17 @@ export const KeymapLegendStyleSchema = z.enum([
   "blank",
   "dynamic",
 ]);
-export type KeymapLegendStyle = z.infer<typeof KeymapLegendStyleSchema>;
 
 export const KeymapKeysSchema = z.enum([
   "minimal", //showTopRow=layout or showTopRow=never
   "minimal_numrow", //showTopRow=always
   "full", //include extra keys
 ]);
-export type KeymapKeys = z.infer<typeof KeymapKeysSchema>;
 
 export const KeymapSizeSchema = z.number().min(0.5).max(3.5).multipleOf(0.1);
 export type KeymapSize = z.infer<typeof KeymapSizeSchema>;
 
 export const SingleListCommandLineSchema = z.enum(["manual", "on"]);
-export type SingleListCommandLine = z.infer<typeof SingleListCommandLineSchema>;
 
 // z.literal keeps member order; z.enum would sort integer-like members first.
 export const PlaySoundOnErrorSchema = z.literal(["off", "1", "2", "3", "4"]);
@@ -205,7 +195,6 @@ export const AccountChartSchema = z.tuple([
 export type AccountChart = z.infer<typeof AccountChartSchema>;
 
 export const MinimumWordsPerMinuteSchema = z.enum(["off", "custom"]);
-export type MinimumWordsPerMinute = z.infer<typeof MinimumWordsPerMinuteSchema>;
 
 export const HighlightModeSchema = z.enum([
   "off",
@@ -218,13 +207,10 @@ export const HighlightModeSchema = z.enum([
 export type HighlightMode = z.infer<typeof HighlightModeSchema>;
 
 export const TypedEffectSchema = z.enum(["keep", "hide", "fade", "dots"]);
-export type TypedEffect = z.infer<typeof TypedEffectSchema>;
 
 export const TapeModeSchema = z.enum(["off", "letter", "word"]);
-export type TapeMode = z.infer<typeof TapeModeSchema>;
 
 export const TapeMarginSchema = z.number().min(10).max(90);
-export type TapeMargin = z.infer<typeof TapeMarginSchema>;
 
 export const TypingSpeedUnitSchema = z.enum([
   "wpm",
@@ -236,13 +222,10 @@ export const TypingSpeedUnitSchema = z.enum([
 export type TypingSpeedUnit = z.infer<typeof TypingSpeedUnitSchema>;
 
 export const MinimumAccuracySchema = z.enum(["off", "custom"]);
-export type MinimumAccuracy = z.infer<typeof MinimumAccuracySchema>;
 
 export const RepeatQuotesSchema = z.enum(["off", "typing"]);
-export type RepeatQuotes = z.infer<typeof RepeatQuotesSchema>;
 
 export const OppositeShiftModeSchema = z.enum(["off", "on", "keymap"]);
-export type OppositeShiftMode = z.infer<typeof OppositeShiftModeSchema>;
 
 export const CustomBackgroundSizeSchema = z.enum(["cover", "contain", "max"]);
 export type CustomBackgroundSize = z.infer<typeof CustomBackgroundSizeSchema>;
@@ -268,16 +251,12 @@ export type CustomPolyglot = z.infer<typeof CustomPolyglotSchema>;
 
 // z.literal keeps member order; z.enum would sort integer-like members first.
 export const MonkeyPowerLevelSchema = z.literal(["off", "1", "2", "3", "4"]);
-export type MonkeyPowerLevel = z.infer<typeof MonkeyPowerLevelSchema>;
 
 export const MinimumBurstSchema = z.enum(["off", "fixed", "flex"]);
-export type MinimumBurst = z.infer<typeof MinimumBurstSchema>;
 
 export const ShowAverageSchema = z.enum(["off", "speed", "acc", "both"]);
-export type ShowAverage = z.infer<typeof ShowAverageSchema>;
 
 export const ShowPbSchema = z.boolean();
-export type ShowPb = z.infer<typeof ShowPbSchema>;
 
 export const ColorHexValueSchema = z
   .string()
@@ -308,7 +287,6 @@ export const ThemeNameSchema = Themes.ThemeNameSchema;
 export type ThemeName = z.infer<typeof ThemeNameSchema>;
 
 export const FavThemesSchema = z.array(ThemeNameSchema);
-export type FavThemes = z.infer<typeof FavThemesSchema>;
 
 export const FunboxNameSchema = z.enum([
   "58008",
@@ -366,24 +344,16 @@ export const FunboxSchema = z.array(FunboxNameSchema).max(15);
 export type Funbox = z.infer<typeof FunboxSchema>;
 
 export const PaceCaretCustomSpeedSchema = z.number().nonnegative();
-export type PaceCaretCustomSpeed = z.infer<typeof PaceCaretCustomSpeedSchema>;
 
 export const MinWpmCustomSpeedSchema = z.number().nonnegative();
-export type MinWpmCustomSpeed = z.infer<typeof MinWpmCustomSpeedSchema>;
 
 export const MinimumAccuracyCustomSchema = z.number().nonnegative().max(100);
-export type MinimumAccuracyCustom = z.infer<typeof MinimumAccuracyCustomSchema>;
 
 export const MinimumBurstCustomSpeedSchema = z.number().nonnegative();
-export type MinimumBurstCustomSpeed = z.infer<
-  typeof MinimumBurstCustomSpeedSchema
->;
 
 export const TimeConfigSchema = z.number().int().nonnegative();
-export type TimeConfig = z.infer<typeof TimeConfigSchema>;
 
 export const WordCountSchema = z.number().int().nonnegative();
-export type WordCount = z.infer<typeof WordCountSchema>;
 
 export const KeymapLayoutSchema = z
   .literal("overrideSync")
@@ -394,7 +364,6 @@ export const LayoutSchema = z.literal("default").or(Layouts.LayoutNameSchema);
 export type Layout = z.infer<typeof LayoutSchema>;
 
 export const FontSizeSchema = z.number().positive();
-export type FontSize = z.infer<typeof FontSizeSchema>;
 
 export const MaxLineWidthSchema = z.number().min(20).max(1000).or(z.literal(0));
 export type MaxLineWidth = z.infer<typeof MaxLineWidthSchema>;
@@ -414,7 +383,6 @@ export const PlayTimeWarningSchema = z
   .describe(
     "How many seconds before the end of the test to play a warning sound.",
   );
-export type PlayTimeWarning = z.infer<typeof PlayTimeWarningSchema>;
 
 export const ConfigSchema = z
   .object({

@@ -179,6 +179,4 @@ export function replaceSpacesWithUnderscores(text: string): string {
 // Export testing utilities for unit tests
 export const __testing = {
   hasRTLCharacters,
-  getWordDirectionCacheSize: (): number => wordDirectionCache.size,
-  maxWordDirectionCacheSize,
 };

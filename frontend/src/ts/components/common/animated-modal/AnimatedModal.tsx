@@ -52,7 +52,6 @@ type AnimatedModalProps = ParentProps<{
   afterHide?: () => void | Promise<void>;
   onEscape?: (e: Event) => void;
   onBackdropClick?: (e: MouseEvent) => void;
-  onScroll?: (e: Event) => void;
 
   closeOnWrapperClick?: boolean;
   closeOnEscape?: boolean;
@@ -411,7 +410,6 @@ export function AnimatedModal(props: AnimatedModalProps): JSXElement {
           )}
           ref={modalRef}
           tabIndex={-1}
-          onScroll={(e) => props.onScroll?.(e)}
         >
           <Show when={props.mobileSheet !== false}>
             <div

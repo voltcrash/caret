@@ -36,8 +36,6 @@ const PaginationQuerySchema = z.object({
     .default(50),
 });
 
-export type PaginationQuery = z.infer<typeof PaginationQuerySchema>;
-
 const LeaderboardResponseSchema = z.object({
   count: z.number().int().nonnegative(),
   pageSize: z.number().int().positive(),

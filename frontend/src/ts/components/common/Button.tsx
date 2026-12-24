@@ -29,14 +29,12 @@ type BaseProps = {
 export type ButtonProps = BaseProps & {
   type?: "button" | "submit" | "reset";
   href?: never;
-  sameTarget?: true;
   disabled?: boolean;
   danger?: boolean;
 };
 
 type AnchorProps = BaseProps & {
   href: string;
-  // onClick?: never;
   disabled?: never;
   type?: never;
 };

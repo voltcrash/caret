@@ -147,16 +147,6 @@ export const limits = {
     max: 100,
   },
 
-  resultsLeaderboardGet: {
-    window: "hour",
-    max: 60,
-  },
-
-  resultsLeaderboardQualificationGet: {
-    window: "hour",
-    max: 60,
-  },
-
   // Users Routing
   userGet: {
     window: "hour",

@@ -25,7 +25,6 @@ type OnInsertTextParams = {
   now: number;
   data: string;
   isCompositionEnding?: true;
-  lastInMultiIndex?: boolean;
   automatic?: true;
 };
 export async function onInsertText(options: OnInsertTextParams): Promise<void> {
@@ -95,9 +94,7 @@ async function insertUnits(
             ? insertionLayout(data, layout, preflight)
             : insertionLayout(data)),
           finalInBatch:
-            index === options.data.length - 1 &&
-            part === prepared.length - 1 &&
-            options.lastInMultiIndex !== false,
+            index === options.data.length - 1 && part === prepared.length - 1,
         },
       });
       if (update.awaitingContent && update.contentRequest !== undefined) {

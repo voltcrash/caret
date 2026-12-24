@@ -100,7 +100,6 @@ export const AnticheatAuditSchema = z.object({
   timestamp: z.number().int().nonnegative(),
   message: z.record(z.string(), z.unknown()),
 });
-export type AnticheatAudit = z.infer<typeof AnticheatAuditSchema>;
 
 export const GetAnticheatAuditsResponseSchema = responseWithData(
   z.array(AnticheatAuditSchema),
@@ -134,7 +133,6 @@ export const AnticheatSummarySchema = z.object({
   flagged: z.array(AnticheatCountSchema).describe("Counts by signal."),
   samples: z.number().int().nonnegative(),
 });
-export type AnticheatSummary = z.infer<typeof AnticheatSummarySchema>;
 export const GetAnticheatSummaryResponseSchema = responseWithData(
   AnticheatSummarySchema,
 );

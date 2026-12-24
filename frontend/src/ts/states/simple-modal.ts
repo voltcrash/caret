@@ -95,8 +95,6 @@ type ModalSchema = z.ZodObject<z.ZodRawShape>;
 
 export type ExecReturn = {
   status: "success" | "notice" | "error";
-  afterHide?: () => void;
-  alwaysHide?: boolean;
 } & (
   | {
       message?: never;
@@ -117,7 +115,6 @@ type InputsFromSchema<S extends ModalSchema> = {
 type SimpleModalOptions = {
   title: string;
   text?: MessageContent;
-  textClass?: string;
   buttonText?: string;
   buttonAlwaysEnabled?: boolean;
 

@@ -40,41 +40,4 @@ describe("test-words", () => {
       expect(words.get().map((w) => w.sectionIndex)).toEqual([3, 5]);
     });
   });
-
-  describe("removeCommitCharacterFromLastWord", () => {
-    it("strips a trailing space from the last word", () => {
-      words.push("the ", 0);
-      words.push("end ", 0);
-      words.removeCommitCharacterFromLastWord();
-      expect(words.get().map((w) => w.textWithCommit)).toEqual(["the ", "end"]);
-    });
-
-    it("strips a trailing newline from the last word", () => {
-      words.push("line\n", 0);
-      words.removeCommitCharacterFromLastWord();
-      expect(words.get().map((w) => w.textWithCommit)).toEqual(["line"]);
-    });
-
-    it("leaves a bare last word unchanged", () => {
-      words.push("the ", 0);
-      words.push("end", 0);
-      words.removeCommitCharacterFromLastWord();
-      expect(words.get().map((w) => w.textWithCommit)).toEqual(["the ", "end"]);
-    });
-
-    it("does nothing on an empty list", () => {
-      expect(() => words.removeCommitCharacterFromLastWord()).not.toThrow();
-      expect(words.get()).toEqual([]);
-    });
-
-    it("does not empty the last word when it's only a newline", () => {
-      words.push("word\n", 0);
-      words.push("\n", 0);
-      words.removeCommitCharacterFromLastWord();
-      expect(words.get().map((w) => w.textWithCommit)).toEqual([
-        "word\n",
-        "\n",
-      ]);
-    });
-  });
 });

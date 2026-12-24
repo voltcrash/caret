@@ -12,7 +12,6 @@ type RouteFields = {
   responses: Record<number, Schema>;
   summary?: string;
   description?: string;
-  deprecated?: boolean;
   strictStatusCodes?: boolean;
   metadata?: EndpointMetadata;
 };
@@ -22,7 +21,6 @@ export type AppRoute = RouteFields &
     | {
         method: "POST" | "PUT" | "PATCH" | "DELETE";
         body?: Schema;
-        contentType?: "application/json";
       }
   );
 export type AppRouter = { [key: string]: AppRoute | AppRouter };

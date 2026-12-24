@@ -35,7 +35,6 @@
       "**/public/**": true,
       "**/coverage/**": true,
       "**/logs/**": true,
-      "**/.firebase/**": true,
     },
     "editor.defaultFormatter": "oxc.oxc-vscode",
     "editor.formatOnSaveMode": "file",

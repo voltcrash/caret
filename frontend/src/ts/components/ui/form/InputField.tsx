@@ -45,7 +45,6 @@ export function InputField(props: {
   class?: string;
   dir?: "ltr" | "rtl" | "auto";
   maxLength?: number;
-  onFocus?: () => void;
   /**
    * If user inputs empty string the field is resetted to the default value
    */
@@ -146,7 +145,6 @@ export function InputField(props: {
         onClick={(e) => {
           if (props.clickToSelect) e.currentTarget.select();
         }}
-        onFocus={() => props.onFocus?.()}
         dir={props.dir}
         maxLength={props.maxLength}
         {...numberOptions()}

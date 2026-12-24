@@ -87,7 +87,6 @@ export const UserStreakSchema = z
   .strict();
 export type UserStreak = z.infer<typeof UserStreakSchema>;
 export const TagNameSchema = nameWithSeparators().max(16);
-export type TagName = z.infer<typeof TagNameSchema>;
 
 export const UserTagSchema = z
   .object({
@@ -145,7 +144,6 @@ export const UserProfileDetailsSchema = z
 export type UserProfileDetails = z.infer<typeof UserProfileDetailsSchema>;
 
 export const CustomThemeNameSchema = nameWithSeparators().max(16);
-export type CustomThemeName = z.infer<typeof CustomThemeNameSchema>;
 
 export const CustomThemeSchema = z
   .object({
@@ -164,7 +162,6 @@ export const PremiumInfoSchema = z.object({
     .nonnegative()
     .or(z.literal(-1).describe("lifetime premium")),
 });
-export type PremiumInfo = z.infer<typeof PremiumInfoSchema>;
 
 export const UserQuoteRatingsSchema = partialRecord(
   LanguageSchema,
@@ -182,7 +179,6 @@ export const UserLbMemorySchema = partialRecord(
     partialRecord(LanguageSchema, z.number().int().nonnegative()),
   ),
 );
-export type UserLbMemory = z.infer<typeof UserLbMemorySchema>;
 
 export const RankAndCountSchema = z.object({
   rank: z.number().int().nonnegative().optional(),
@@ -204,7 +200,6 @@ export const BadgeSchema = z
     selected: z.boolean().optional(),
   })
   .strict();
-export type Badge = z.infer<typeof BadgeSchema>;
 
 export const UserInventorySchema = z
   .object({
@@ -219,7 +214,6 @@ export const QuoteModSchema = z
   .or(LanguageSchema.describe("Admin for the given language"))
   // Zod 3 carried the first option's description onto the union.
   .describe("Admin for all languages if true");
-export type QuoteMod = z.infer<typeof QuoteModSchema>;
 
 export const TestActivitySchema = z
   .object({
@@ -257,7 +251,6 @@ export const FavoriteQuotesSchema = partialRecord(
   LanguageSchema,
   z.array(StringNumberSchema),
 );
-export type FavoriteQuotes = z.infer<typeof FavoriteQuotesSchema>;
 
 export const UserEmailSchema = z.email();
 

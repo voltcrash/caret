@@ -41,13 +41,8 @@ type CustomTextIncomingData =
 type FilterPreset = {
   display: string;
   getIncludeString: (layout: LayoutObject) => string[][];
-} & (
-  | { exactMatch: true }
-  | {
-      exactMatch?: false;
-      getExcludeString?: (layout: LayoutObject) => string[][];
-    }
-);
+  exactMatch?: true;
+};
 
 const presets: Record<string, FilterPreset> = {
   homeKeys: {
@@ -266,15 +261,6 @@ export function WordFilterModal(props: {
       form.setFieldValue("regex", "");
     } else {
       form.setFieldValue("exactMatch", false);
-      if (presetToApply.getExcludeString !== undefined) {
-        form.setFieldValue(
-          "exclude",
-          presetToApply
-            .getExcludeString(layoutData)
-            .map((x) => x[0])
-            .join(" "),
-        );
-      }
     }
   };
 

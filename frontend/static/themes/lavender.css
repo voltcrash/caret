@@ -6,21 +6,6 @@
   --themable-button-hover-text: var(--bg-color);
 }
 
-[data-nav-item="alerts"],
-[data-ui-element="navAvatar"] {
-  & [data-ui-element="notificationBubble"] {
-    box-shadow: none;
-    background: var(--bg-color);
-  }
-}
-
-[data-ui-element="userLevel"] {
-  --themable-flash-color: var(--text-color);
-  --themable-bg-color: var(--bg-color);
-  --themable-text-color: var(--main-color);
-  --themable-hover-bg-color: var(--bg-color);
-}
-
 body.crtmode [data-nav-item] {
   box-shadow:
     3px 0 1px var(--crt-text-color-glow),

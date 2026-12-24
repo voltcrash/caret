@@ -60,11 +60,9 @@ export type ApiResponseType = z.infer<typeof ApiResponseSchema>;
 export const ApiValidationErrorSchema = ApiResponseSchema.extend({
   validationErrors: z.array(z.string()),
 });
-export type ApiValidationError = z.infer<typeof ApiValidationErrorSchema>;
 
 /** @alias */
 export const ApiClientError = ApiResponseSchema;
-export type ApiClientErrorType = z.infer<typeof ApiClientError>;
 
 export const ApiServerError = ApiClientError.extend({
   errorId: z.string(),
@@ -115,17 +113,3 @@ export const CommonResponses = {
     "Endpoint disabled or server is under maintenance",
   ),
 };
-
-export type CommonResponsesType =
-  | {
-      status: 400 | 401 | 403 | 429;
-      body: ApiClientErrorType;
-    }
-  | {
-      status: 422;
-      body: ApiValidationError;
-    }
-  | {
-      status: 500 | 503;
-      body: ApiServerErrorType;
-    };

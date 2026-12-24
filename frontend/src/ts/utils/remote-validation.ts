@@ -8,7 +8,6 @@ export function remoteValidation<V, T>(
   options?: {
     check?: (data: T) => IsValidResponse;
     on4xx?: IsValidResponseOrFunction;
-    on5xx?: IsValidResponseOrFunction;
   },
 ): (val: V) => Promise<IsValidResponse> {
   return async (val) => {
@@ -17,14 +16,11 @@ export function remoteValidation<V, T>(
       return options?.check?.(result.data as T) ?? true;
     }
 
-    let handler: IsValidResponseOrFunction | undefined;
-    if (result.status <= 499) {
-      handler = options?.on4xx ?? ((message) => message);
-    } else {
-      handler = options?.on5xx ?? "Server unavailable. Please try again later.";
+    if (result.status > 499) {
+      return "Server unavailable. Please try again later.";
     }
 
-    if (typeof handler === "function") return handler(result.message);
-    return handler;
+    const handler = options?.on4xx ?? result.message;
+    return typeof handler === "function" ? handler(result.message) : handler;
   };
 }

@@ -29,7 +29,6 @@ export type SelectProps = {
     minSelected?: number;
     maxValuesShown?: number;
     addAllOption?: boolean;
-    scrollToTop?: boolean;
   };
 } & (
   | {

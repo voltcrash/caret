@@ -19,10 +19,6 @@ header [data-ui-element="logoText"] {
   line-height: 1;
 }
 
-.view-account .levelAndBar .level {
-  -webkit-text-fill-color: initial;
-}
-
 button.text:hover,
 .textButton:hover,
 footer a:hover,
@@ -238,33 +234,6 @@ button:not(.textButton):not(.text):not([data-ui-variant="text"]):hover,
   }
   100% {
     color: #ff000075;
-  }
-}
-
-@keyframes light-rainbow-infinite-loop {
-  0% {
-    color: #60b6ce;
-  }
-  14% {
-    color: #7ce3e1;
-  }
-  28% {
-    color: #b2e259;
-  }
-  42% {
-    color: #f6ee75;
-  }
-  57% {
-    color: #f5b83d;
-  }
-  71% {
-    color: #f49a98;
-  }
-  85% {
-    color: #ed7abd;
-  }
-  100% {
-    color: #dea2fa;
   }
 }
 

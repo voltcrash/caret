@@ -9,24 +9,6 @@ import {
 import { updateClassNames } from "../utils/cn";
 import { applyReducedMotion } from "../utils/misc";
 
-type VisibilityAnimationOptions = {
-  duration?: number;
-  delay?: number;
-  easing?: string;
-  onBegin?: () => void;
-  onComplete?: () => void;
-};
-
-type AnimationOptionsInput =
-  | VisibilityAnimationOptions
-  | Accessor<VisibilityAnimationOptions>;
-
-function resolveOptions(
-  input: AnimationOptionsInput | undefined,
-): VisibilityAnimationOptions | undefined {
-  return typeof input === "function" ? input() : input;
-}
-
 function readOpacity(element: HTMLElement, fallback: string): string {
   if (element.style.opacity !== "") return element.style.opacity;
   const computed = getComputedStyle(element).opacity;
@@ -36,8 +18,7 @@ function readOpacity(element: HTMLElement, fallback: string): string {
 export function useVisibilityAnimation(options: {
   element: Accessor<HTMLElement | undefined>;
   isVisible: Accessor<boolean>;
-  showAnimationOptions?: AnimationOptionsInput;
-  hideAnimationOptions?: AnimationOptionsInput;
+  showDelay: Accessor<number>;
 }): void {
   let activeAnimation: Animation | undefined;
   let activeShow:
@@ -47,18 +28,12 @@ export function useVisibilityAnimation(options: {
         duration: number;
         delay: number;
         elapsedOffset: number;
-        easing: string;
-        onComplete?: () => void;
       }
     | undefined;
   // Callers may report the same visibility again (the loader bar is hidden on
   // every keystroke); only a change should restart an animation.
   const isVisible = createMemo(() => options.isVisible());
-  const showDelay = createMemo(() =>
-    applyReducedMotion(
-      resolveOptions(options.showAnimationOptions)?.delay ?? 0,
-    ),
-  );
+  const showDelay = createMemo(() => applyReducedMotion(options.showDelay()));
 
   const stopActive = (commit: boolean): void => {
     activeShow = undefined;
@@ -79,40 +54,26 @@ export function useVisibilityAnimation(options: {
     from: string,
     duration: number,
     delay: number,
-    easing: string,
-    onComplete?: () => void,
     elapsedOffset = 0,
   ): void => {
     el.style.opacity = "1";
-    if (duration <= 0 && delay <= 0) {
-      onComplete?.();
-      return;
-    }
+    if (duration <= 0 && delay <= 0) return;
     const current = el.animate(
       { opacity: [from, "1"] },
       {
         duration,
         delay,
-        easing,
+        easing: "ease-out",
         fill: delay > 0 ? "backwards" : "none",
       },
     );
     activeAnimation = current;
-    activeShow = {
-      el,
-      from,
-      duration,
-      delay,
-      elapsedOffset,
-      easing,
-      onComplete,
-    };
+    activeShow = { el, from, duration, delay, elapsedOffset };
     void current.finished.then(
       () => {
         if (activeAnimation !== current) return;
         activeAnimation = undefined;
         activeShow = undefined;
-        onComplete?.();
       },
       () => undefined,
     );
@@ -133,55 +94,36 @@ export function useVisibilityAnimation(options: {
 
     stopActive(true);
 
-    const animOptions = untrack(() =>
-      resolveOptions(
-        visible ? options.showAnimationOptions : options.hideAnimationOptions,
-      ),
-    );
-    const duration = applyReducedMotion(animOptions?.duration ?? 125);
-    const delay = applyReducedMotion(animOptions?.delay ?? 0);
-    const easing = animOptions?.easing ?? "ease-out";
+    const duration = applyReducedMotion(125);
 
     if (visible) {
       el.className = updateClassNames(el.className, "hidden", false);
-      animOptions?.onBegin?.();
-      const from = readOpacity(el, "0");
       startShowAnimation(
         el,
-        from,
+        readOpacity(el, "0"),
         duration,
-        delay,
-        easing,
-        animOptions?.onComplete,
+        untrack(showDelay),
       );
     } else {
-      animOptions?.onBegin?.();
       const from = readOpacity(el, "1");
       el.style.opacity = "0";
-      if (duration <= 0 && delay <= 0) {
+      if (duration <= 0) {
         el.className = updateClassNames(el.className, "hidden", true);
-        animOptions?.onComplete?.();
-      } else {
-        const current = el.animate(
-          { opacity: [from, "0"] },
-          {
-            duration,
-            delay,
-            easing,
-            fill: delay > 0 ? "backwards" : "none",
-          },
-        );
-        activeAnimation = current;
-        void current.finished.then(
-          () => {
-            if (activeAnimation !== current) return;
-            activeAnimation = undefined;
-            el.className = updateClassNames(el.className, "hidden", true);
-            animOptions?.onComplete?.();
-          },
-          () => undefined,
-        );
+        return;
       }
+      const current = el.animate(
+        { opacity: [from, "0"] },
+        { duration, easing: "ease-out" },
+      );
+      activeAnimation = current;
+      void current.finished.then(
+        () => {
+          if (activeAnimation !== current) return;
+          activeAnimation = undefined;
+          el.className = updateClassNames(el.className, "hidden", true);
+        },
+        () => undefined,
+      );
     }
   });
 
@@ -207,8 +149,6 @@ export function useVisibilityAnimation(options: {
       pending.from,
       pending.duration,
       remainingDelay,
-      pending.easing,
-      pending.onComplete,
       totalElapsed,
     );
   });

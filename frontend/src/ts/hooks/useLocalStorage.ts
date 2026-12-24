@@ -6,14 +6,12 @@ export type UseLocalStorageOptions<T> = {
   schema: LocalStorageWithSchema<T>["schema"];
   fallback: LocalStorageWithSchema<T>["fallback"];
   migrate?: LocalStorageWithSchema<T>["migrate"];
-  /** Sync changes across tabs via storage events. Default: true. */
-  syncAcrossTabs?: boolean;
 };
 
 export function useLocalStorage<T>(
   options: UseLocalStorageOptions<T>,
 ): [Accessor<T>, Setter<T>] {
-  const { key, schema, fallback, migrate, syncAcrossTabs = true } = options;
+  const { key, schema, fallback, migrate } = options;
 
   const storage = new LocalStorageWithSchema({
     key,
@@ -37,24 +35,22 @@ export function useLocalStorage<T>(
     return resolvedValue;
   };
 
-  if (syncAcrossTabs) {
-    const handleStorageChange = (e: StorageEvent): void => {
-      if (e.key === key && e.newValue !== null) {
-        console.debug(`LS ${key} Storage event detected from another tab`);
-        try {
-          const parsed = schema.parse(JSON.parse(e.newValue));
-          setValueInternal(() => parsed);
-        } catch (error) {
-          console.error(`LS ${key} Failed to parse storage event value`, error);
-        }
+  const handleStorageChange = (e: StorageEvent): void => {
+    if (e.key === key && e.newValue !== null) {
+      console.debug(`LS ${key} Storage event detected from another tab`);
+      try {
+        const parsed = schema.parse(JSON.parse(e.newValue));
+        setValueInternal(() => parsed);
+      } catch (error) {
+        console.error(`LS ${key} Failed to parse storage event value`, error);
       }
-    };
+    }
+  };
 
-    window.addEventListener("storage", handleStorageChange);
-    onCleanup(() => {
-      window.removeEventListener("storage", handleStorageChange);
-    });
-  }
+  window.addEventListener("storage", handleStorageChange);
+  onCleanup(() => {
+    window.removeEventListener("storage", handleStorageChange);
+  });
 
   return [value, setValue as Setter<T>];
 }

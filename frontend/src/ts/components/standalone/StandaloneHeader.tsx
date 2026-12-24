@@ -1,55 +1,21 @@
-import { JSXElement, Show } from "solid-js";
+import { JSXElement } from "solid-js";
 
 import { CaretWordmark } from "../../../components/brand/caret-wordmark";
-import { cn } from "../../utils/cn";
 
-function LogoContent(props: { label?: string; focus?: boolean }): JSXElement {
+export function StandaloneHeader(props: { label: string }): JSXElement {
   return (
-    <div class="text relative -mt-[0.23em] [font-family:'Lexend_Deca',sans-serif] text-[1.5rem] leading-[1.5rem] font-normal transition-colors sm:text-[2rem] sm:leading-[2rem]">
-      <CaretWordmark
-        markClass={cn(
-          "transition-[fill]",
-          props.focus ? "fill-sub" : "fill-main",
-        )}
-      />
-      <Show when={props.label}>
-        {" "}
-        <span class="text-main">{props.label}</span>
-      </Show>
-    </div>
-  );
-}
-
-export function StandaloneHeader(props: {
-  label?: string;
-  focus?: boolean;
-  homeLink?: boolean;
-}): JSXElement {
-  const logoClass =
-    "-mx-1 grid cursor-pointer gap-2 px-1 py-[0.35rem] text-text no-underline transition-none whitespace-normal select-none sm:whitespace-nowrap";
-  return (
-    <header
-      class={cn(
-        "grid grid-flow-col grid-cols-[auto_1fr] items-center gap-2 leading-[2.3rem] select-none [grid-template-areas:'logo_menu']",
-        props.focus && "focus",
-        props.label !== undefined && props.label !== ""
-          ? "text-[2.5rem]"
-          : "text-[2.3rem]",
-      )}
-    >
-      <Show
-        when={props.homeLink}
-        fallback={
-          // Standalone pages leave the app router; load home as a document.
-          <a id="logo" href="/" class={logoClass}>
-            <LogoContent label={props.label} focus={props.focus} />
-          </a>
-        }
+    <header class="grid grid-flow-col grid-cols-[auto_1fr] items-center gap-2 text-[2.5rem] leading-[2.3rem] select-none [grid-template-areas:'logo_menu']">
+      {/* Standalone pages leave the app router; load home as a document. */}
+      <a
+        id="logo"
+        href="/"
+        class="-mx-1 grid cursor-pointer gap-2 px-1 py-[0.35rem] whitespace-normal text-text no-underline transition-none select-none sm:whitespace-nowrap"
       >
-        <a id="logo" href="/" router-link="" class={logoClass}>
-          <LogoContent focus={props.focus} />
-        </a>
-      </Show>
+        <div class="text relative -mt-[0.23em] [font-family:'Lexend_Deca',sans-serif] text-[1.5rem] leading-[1.5rem] font-normal transition-colors sm:text-[2rem] sm:leading-[2rem]">
+          <CaretWordmark markClass="fill-main transition-[fill]" />{" "}
+          <span class="text-main">{props.label}</span>
+        </div>
+      </a>
     </header>
   );
 }

@@ -71,8 +71,6 @@ export function Table<M extends Mode>(props: {
             }
           }}
           class={cn("table-auto", "text-xs md:text-sm lg:text-base")}
-          // headerCellClass="p-1"
-          // bodyCellClass="p-1"
           data={props.data}
           columns={columns()}
           fallback=<span>No data found. Check your filters.</span>

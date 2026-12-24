@@ -63,7 +63,6 @@ Once all placeholders are replaced, run from the repo root:
 ```sh
 vp run --filter @caret/frontend build:staging-site
 vp run --filter @caret/frontend check:staging
-vp run --filter @caret/frontend retire:staging-task-consumer
 vp run --filter @caret/frontend db:migrate:staging
 vp run --filter @caret/frontend deploy:staging-site
 ```
@@ -73,13 +72,6 @@ generated client/server artifact; the staging check rejects a production build
 or any changed file. Documents are rendered by native routes with no SPA fallback.
 Use an isolated Neon branch. PostgreSQL migrations initialize a fresh database
 and preserve configuration on later runs. D1 data is not imported or deleted.
-
-Consumer retirement requires `CLOUDFLARE_API_TOKEN` with **Queues Write**. It
-detaches only `caret-api-staging` from `caret-staging-tasks`, using the staging
-account/Worker config. Queues, DLQ and messages remain subject to normal retention.
-Missing consumers/queues are a no-op; API failures stop deployment. The deploy
-command repeats retirement after artifact validation, preventing Cloudflare's
-`Queue handler is missing` error after the task processor's removal.
 
 ## 4. Test the browser
 

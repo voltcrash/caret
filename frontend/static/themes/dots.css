@@ -24,19 +24,10 @@
   background: #4acb8a;
 }
 
-[data-nav-item="alerts"],
 [data-nav-item="login"],
 [data-nav-item="account"] {
   --themable-button-text: #393c73;
   --themable-button-hover-text: var(--text-color);
-}
-
-[data-nav-item="account"] .xpBar {
-  bottom: -0.75rem !important;
-}
-
-[data-nav-item="account"]:hover [data-ui-element="navAvatar"] i {
-  /* color: var(--text-color); */
 }
 
 header[data-focused] {
@@ -44,7 +35,6 @@ header[data-focused] {
     --nav-focus-opacity: 1;
     background: var(--sub-color);
   }
-  & [data-nav-item="alerts"],
   & [data-nav-item="login"],
   & [data-nav-item="account"] {
     --nav-focus-opacity: 0;

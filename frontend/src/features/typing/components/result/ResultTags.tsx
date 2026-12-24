@@ -10,7 +10,7 @@ import { resultState, type ResultTag } from "../../state/result";
 
 function Tag(props: { tag: ResultTag }): JSXElement {
   return (
-    <Balloon tagid={props.tag.id} text={props.tag.ariaLabel}>
+    <Balloon text={props.tag.ariaLabel}>
       {props.tag.name}
       <Show when={props.tag.pb}>
         <Fa icon="fa-crown" class="ml-2" />

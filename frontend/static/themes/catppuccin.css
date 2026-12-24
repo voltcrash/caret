@@ -37,13 +37,6 @@
   }
 }
 
-[data-nav-item="alerts"] {
-  color: #89b4fa;
-  &:hover {
-    color: color-mix(in srgb, #89b4fa 75%, white 25%);
-  }
-}
-
 [data-nav-item="login"] {
   color: #b4befe;
   &:hover {

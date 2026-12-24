@@ -14,7 +14,6 @@
   }
 }
 
-[data-nav-item="alerts"],
 [data-nav-item="account"],
 [data-nav-item="login"] {
   --themable-button-text: #f3e03b;
