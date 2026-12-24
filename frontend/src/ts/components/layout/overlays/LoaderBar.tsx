@@ -10,9 +10,7 @@ export function LoaderBar(): JSX.Element {
   useVisibilityAnimation({
     element: loaderEl,
     isVisible: () => getLoaderBarSignal()?.visible === true,
-    showAnimationOptions: () => ({
-      delay: getLoaderBarSignal()?.instant ? 0 : 125,
-    }),
+    showDelay: () => (getLoaderBarSignal()?.instant ? 0 : 125),
   });
 
   return (
