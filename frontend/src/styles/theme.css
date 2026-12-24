@@ -11,7 +11,6 @@
   --color-error: var(--error-color);
   --color-error-extra: var(--error-extra-color);
   --color-colorful-error: var(--colorful-error-color);
-  --color-colorful-error-extra: var(--colorful-error-extra-color);
 
   /* Diagnostic colors retained for caret/layout debugging. */
   --color-rgb-1: hsl(120, 39%, 49%);
@@ -80,7 +79,6 @@
   --color-letter-untyped: var(--untyped-letter-color);
   --color-letter-incorrect: var(--incorrect-letter-color);
   --color-letter-extra: var(--extra-letter-color);
-  --color-letter-current: var(--current-color);
   --color-dot: var(--c-dot);
   --color-dot-error: var(--c-dot--error);
   --shadow-control-focus:
