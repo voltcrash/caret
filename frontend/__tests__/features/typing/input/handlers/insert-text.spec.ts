@@ -21,6 +21,10 @@ vi.mock("../../../../../src/features/typing/input/input-element", () => ({
   setInputElementValue: (value: string) => {
     inputEl.value = ` ${value}`;
   },
+  holdInputElementValue: (value: string) => {
+    inputEl.value = ` ${value}`;
+  },
+  releaseInputElementValue: () => undefined,
   appendToInputElementValue: (value: string) => {
     inputEl.value += value;
   },

@@ -10,7 +10,10 @@ import {
   getInputElementValue,
   setInputElementValue,
   appendToInputElementValue,
+  holdInputElementValue,
+  releaseInputElementValue,
 } from "#features/typing/input/input-element.ts";
+import { isCoarsePointer } from "#shared/utils/pointer.ts";
 import {
   baseLayout,
   insertionLayout,
@@ -36,9 +39,30 @@ export async function onInsertText(options: OnInsertTextParams): Promise<void> {
   const lease = getBrowserEngine().captureSession();
   // Browsers have already inserted this batch. Restore the baseline so layout
   // measurements see the same per-unit DOM as physical typing/IME previously did.
-  setInputElementValue(
-    getInputElementValue().inputValue.slice(0, -options.data.length),
+  const baseline = getInputElementValue().inputValue.slice(
+    0,
+    -options.data.length,
   );
+  // Writing the baseline costs a layout, and the typed value usually replaces it
+  // at once. IMEs and touch keyboards still get the write that resets them.
+  if (options.isCompositionEnding === true || isCoarsePointer()) {
+    setInputElementValue(baseline);
+    await insertUnits(options, session, lease);
+    return;
+  }
+  holdInputElementValue(baseline);
+  try {
+    await insertUnits(options, session, lease);
+  } finally {
+    releaseInputElementValue();
+  }
+}
+
+async function insertUnits(
+  options: OnInsertTextParams,
+  session: ReturnType<typeof getEngineSession>,
+  lease: ReturnType<ReturnType<typeof getBrowserEngine>["captureSession"]>,
+): Promise<void> {
   for (let index = 0; index < options.data.length; index++) {
     if (!lease.isCurrent()) {
       return;
