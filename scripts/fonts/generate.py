@@ -1,7 +1,6 @@
 """Deterministic MANUAL generation from immutable original git blobs.
 
 vp exec /tmp/caret-font-tools/bin/python scripts/fonts/generate.py [--check]
-Experimental flags write only to --out (never accepted without pixel proof).
 """
 import argparse
 import hashlib
@@ -13,43 +12,25 @@ import brotli
 import fontTools
 from fontTools import subset
 from fontTools.ttLib import TTFont
-from fontTools.varLib.instancer import instantiateVariableFont
 from inventory import ROOT, original, inspect, ranges
 
 assert fontTools.__version__ == "4.61.1" and brotli.__version__ == "1.2.0", "Use pinned requirements.txt"
 parser = argparse.ArgumentParser(__doc__)
-parser.add_argument("--only", help="One source filename, experiments only")
-parser.add_argument("--split", action="store_true", help="Rejected strict split experiment, requires --out")
 parser.add_argument("--check", action="store_true")
-parser.add_argument("--out", type=Path)
-parser.add_argument("--drop-layout", action="store_true", help="Destructive shaping-cost experiment, requires --out")
-parser.add_argument("--no-hinting", action="store_true")
-parser.add_argument("--keep-features", action="store_true")
-parser.add_argument("--fix-weight", action="store_true")
 args = parser.parse_args()
-assert not args.only or args.out, "--only requires --out"
-assert args.out or not (args.no_hinting or args.keep_features or args.fix_weight or args.split or args.drop_layout), "Experiments require --out"
 inventory = json.loads((ROOT / "docs/font-evidence/baseline-inventory.json").read_text())
-target = args.out or ROOT / "frontend/static/webfonts"
-target.mkdir(parents=True, exist_ok=True)
+target = ROOT / "frontend/static/webfonts"
 metadata = {}
 after = {}
-CORE = set(range(0x20, 0x7F)) | {0xA0, 0xAD, 0x2010, 0x2011, 0x2013, 0x2014, 0x2018, 0x2019, 0x201C, 0x201D, 0x2026}
 
 
 def encode(source, points, internal, keep_features=False):
     font = TTFont(io.BytesIO(source), recalcTimestamp=False, recalcBBoxes=False)
-    if args.fix_weight and "fvar" in font:
-        font = instantiateVariableFont(font, {"wght": 400}, inplace=True)
-    if args.drop_layout:
-        for tag in ["GSUB", "GPOS", "GDEF", "kern"]:
-            if tag in font:
-                del font[tag]
     options = subset.Options()
     options.legacy_kern = True
-    options.hinting = not args.no_hinting
+    options.hinting = True
     options.layout_features = ["*"]
-    if not args.keep_features and not keep_features:
+    if not keep_features:
         tags = {r.FeatureTag for t in ["GSUB", "GPOS"] if t in font and font[t].table.FeatureList for r in font[t].table.FeatureList.FeatureRecord}
         options.layout_features = sorted(t for t in tags if not (t.startswith(("ss", "cv")) or t in {"salt", "dlig", "hlig", "swsh", "ornm"}))
     options.name_IDs = ["*"]
@@ -91,52 +72,36 @@ for path, baseline in inventory["files"].items():
     if not path.startswith("frontend/"):
         continue  # Font Awesome stays unmodified and complete.
     name = Path(path).name
-    if args.only and name != args.only:
-        continue
     data = original(name)
     assert hashlib.sha256(data).hexdigest() == baseline["sha256"]
     if name == "GallaudetRegular.woff2":
         # No modification grant found; preserve the original ASL font verbatim.
-        if not args.out:
-            assert (target / name).read_bytes() == data, "ASL font must remain byte-identical"
+        assert (target / name).read_bytes() == data, "ASL font must remain byte-identical"
         after[name] = baseline
         continue
     source = TTFont(io.BytesIO(data), recalcTimestamp=False)
     points = set(source.getBestCmap())
-    core = points & CORE if args.split else points
-    extended = points - core
-    parts = []
-    for label, codepoints in [("core" if args.split else "full", core), ("extended", extended)]:
-        if not codepoints:
-            continue
-        internal = "CaretSubset" + hashlib.sha256(name.encode()).hexdigest()[:12] + label.title()
-        if name.startswith("Ubuntu"):
-            family = source["name"].getDebugName(1)
-            internal = family + " derivative " + internal
-        # CommitMono changed pixels even with every feature retained. Keep its
-        # original below; preserve all features in full-face cost experiments.
-        generated = encode(data, codepoints, internal, keep_features=not args.split and name == "CommitMono-Regular.woff2")
-        candidate_bytes = len(generated)
-        retained = not args.out and not args.split and (len(generated) >= len(data) or name == "CommitMono-Regular.woff2")
-        if retained:
-            generated = data
-        file = name.removesuffix(".woff2") + f".{label}.woff2" if args.split else name
-        if args.check:
-            assert (target / file).read_bytes() == generated, f"Non-reproducible {file}"
-        else:
-            (target / file).write_bytes(generated)
-        record = inspect(generated)
-        after[file] = record
-        parts.append({"file": file, "unicodeRange": ranges(codepoints), "bytes": len(generated), "sha256": record["sha256"], "candidateBytes": candidate_bytes, "retainedOriginal": retained, "split": args.split, "retainReason": ("full-face reserialization changed pixels" if name == "CommitMono-Regular.woff2" else "generated file is not smaller") if retained else None})
-    assert core.isdisjoint(extended) and core | extended == points
-    metadata[name] = parts
+    internal = "CaretSubset" + hashlib.sha256(name.encode()).hexdigest()[:12] + "Full"
+    if name.startswith("Ubuntu"):
+        internal = source["name"].getDebugName(1) + " derivative " + internal
+    # CommitMono changed pixels even with every feature retained. Keep its original below.
+    commit_mono = name == "CommitMono-Regular.woff2"
+    generated = encode(data, points, internal, keep_features=commit_mono)
+    candidate_bytes = len(generated)
+    retained = len(generated) >= len(data) or commit_mono
+    if retained:
+        generated = data
+    if args.check:
+        assert (target / name).read_bytes() == generated, f"Non-reproducible {name}"
+    else:
+        (target / name).write_bytes(generated)
+    record = inspect(generated)
+    after[name] = record
+    metadata[name] = [{"file": name, "unicodeRange": ranges(points), "bytes": len(generated), "sha256": record["sha256"], "candidateBytes": candidate_bytes, "retainedOriginal": retained, "split": False, "retainReason": ("full-face reserialization changed pixels" if commit_mono else "generated file is not smaller") if retained else None}]
 
 meta = json.dumps(metadata, indent=2) + "\n"
 report = json.dumps({"sourceRevision": inventory["revision"], "tools": inventory["tools"], "files": after}, indent=2) + "\n"
-if args.out:
-    (target / "metadata.json").write_text(meta)
-    (target / "inventory.json").write_text(report)
-elif args.check:
+if args.check:
     assert json.loads((ROOT / "scripts/fonts/output.json").read_text()) == metadata
     assert json.loads((ROOT / "docs/font-evidence/after-inventory.json").read_text()) == json.loads(report)
 else:

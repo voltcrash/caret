@@ -46,15 +46,8 @@ internal names avoid Reserved Font Names; Ubuntu uses its required `derivative`
 naming. Public CSS/settings names stay stable. Full licenses, original copyright
 notices and source checksums ship in `frontend/static/webfont-licenses`.
 
-### Strict splitting remains blocked
-
-The requested exact-cmap core/extended split was implemented and tested against
-the original production build. It changes combining-mark placement and missing
-glyph fallback; it is **not shipped**. Reproduce with:
-
-```sh
-vp exec /tmp/caret-font-tools/bin/python scripts/fonts/generate.py --split --out /tmp/caret-font-split
-```
+Do not split fonts by Unicode range: a tested core/extended split changed
+combining-mark placement and missing-glyph fallback.
 
 Rerun generation and validation after changes to source fonts, tool versions,
 font settings or CSS descriptors, then check the affected routes in a browser.
