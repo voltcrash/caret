@@ -189,11 +189,9 @@ function buildInputCommand<K extends keyof ConfigSchemas.Config>({
 }): Command {
   const validation = inputProps?.validation ?? { schema: true };
 
-  const displayString =
-    configMeta.commandline?.inputTitle ??
-    (isPartOfSubgroup
-      ? "custom..."
-      : `${capitalizeFirstLetter(configMeta.displayString ?? key)}...`);
+  const displayString = isPartOfSubgroup
+    ? "custom..."
+    : `${capitalizeFirstLetter(configMeta.displayString ?? key)}...`;
 
   const result: Omit<Command, "exec"> & {
     exec: (options: { input?: ConfigSchemas.Config[K] }) => void;

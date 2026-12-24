@@ -112,9 +112,6 @@ export async function prepareCommandline(): Promise<void> {
     }
   }
 
-  if (settings?.singleListOverride) {
-    commandlineState.usingSingleList = settings.singleListOverride;
-  }
   commandlineState.activeCommand = null;
   blurTest();
   CommandlineLists.setStackToDefault();

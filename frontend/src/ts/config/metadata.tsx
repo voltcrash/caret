@@ -37,7 +37,7 @@ type OptionMetadata = ConfigOptionMetadata & {
 export type ConfigMetadata<K extends keyof ConfigSchemas.Config> = {
   key: K;
   displayString?: string;
-  commandline?: { title?: string; inputTitle?: string };
+  commandline?: { title?: string };
   triggerResize?: true;
   description?: string | JSXElement;
   fa: FaObject;

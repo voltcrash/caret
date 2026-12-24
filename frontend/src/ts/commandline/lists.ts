@@ -68,7 +68,6 @@ const getCoreCommands = createAccountOwned<
         setConfig("mode", "quote");
         showModal("QuoteSearch");
       },
-      shouldFocusTestUI: false,
     },
   ],
   accountAndBehavior: [

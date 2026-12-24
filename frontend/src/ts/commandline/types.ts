@@ -30,7 +30,6 @@ export type Command = {
   hover?: () => void;
   available?: () => boolean | Promise<boolean>;
   active?: () => boolean;
-  shouldFocusTestUI?: boolean;
   customData?: Record<string, string | boolean>;
 };
 
