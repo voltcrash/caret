@@ -6,7 +6,6 @@
   --themable-button-hover-text: var(--bg-color);
 }
 
-[data-nav-item="alerts"],
 [data-ui-element="navAvatar"] {
   & [data-ui-element="notificationBubble"] {
     box-shadow: none;

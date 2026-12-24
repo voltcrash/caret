@@ -80,13 +80,6 @@ did not try it on the new #testConfig yet
   background: #ff5869;
 }
 
-[data-nav-item="alerts"] {
-  background: #fc76d9;
-  & svg {
-    fill: var(--bg-color);
-  }
-}
-
 [data-nav-item="account"] {
   --themable-button-bg: var(--main-color);
   --themable-button-text: var(--bg-color);
@@ -95,7 +88,6 @@ did not try it on the new #testConfig yet
   --themable-button-active: var(--bg-color);
 }
 
-[data-nav-item="alerts"],
 [data-ui-element="navAvatar"] {
   & [data-ui-element="notificationBubble"] {
     box-shadow: none;
@@ -157,8 +149,7 @@ body.crtmode {
       0 0 3px;
   }
 
-  & [data-nav-item="account"],
-  & [data-nav-item="alerts"] {
+  & [data-nav-item="account"] {
     box-shadow:
       3px 0 1px color-mix(in srgb, #fc76d9 20%, transparent),
       -3px 0 color-mix(in srgb, #fc76d9 30%, transparent),

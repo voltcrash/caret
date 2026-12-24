@@ -24,7 +24,6 @@
   background: #4acb8a;
 }
 
-[data-nav-item="alerts"],
 [data-nav-item="login"],
 [data-nav-item="account"] {
   --themable-button-text: #393c73;
@@ -44,7 +43,6 @@ header[data-focused] {
     --nav-focus-opacity: 1;
     background: var(--sub-color);
   }
-  & [data-nav-item="alerts"],
   & [data-nav-item="login"],
   & [data-nav-item="account"] {
     --nav-focus-opacity: 0;

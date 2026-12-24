@@ -25,14 +25,3 @@
     color: color-mix(in srgb, #f1fa8c 75%, black 25%);
   }
 }
-
-[data-nav-item="alerts"] {
-  --themable-button-text: #ffb86c;
-  &:hover {
-    --themable-button-text: color-mix(
-      in srgb,
-      var(--themable-button-text) 75%,
-      black 25%
-    );
-  }
-}

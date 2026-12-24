@@ -13,7 +13,6 @@ header[data-focused] [data-nav-item="test"] {
   background: #e34c6c;
 }
 
-[data-nav-item="alerts"],
 [data-ui-element="navAvatar"] {
   & [data-ui-element="notificationBubble"] {
     box-shadow: none;

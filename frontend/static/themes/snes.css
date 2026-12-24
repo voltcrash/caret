@@ -29,7 +29,6 @@ header[data-focused] nav::after {
   background: #8c76c3;
 }
 
-[data-nav-item="alerts"],
 [data-nav-item="login"] {
   background: #9f8ad4;
 }
@@ -38,7 +37,6 @@ header[data-focused] nav::after {
   color: var(--bg-color);
 }
 
-[data-nav-item="alerts"],
 [data-ui-element="navAvatar"] {
   & [data-ui-element="notificationBubble"] {
     box-shadow: none;
@@ -104,7 +102,6 @@ body.crtmode {
       0 0 3px;
   }
 
-  & [data-nav-item="alerts"],
   & [data-nav-item="account"],
   & [data-nav-item="login"] {
     box-shadow:
