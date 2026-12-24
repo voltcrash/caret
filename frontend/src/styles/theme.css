@@ -131,12 +131,6 @@
 }
 
 @layer utilities {
-  .has-button\:p-0:has(button) {
-    padding: 0;
-  }
-}
-
-@layer utilities {
   .autofill-fix:-webkit-autofill,
   .autofill-fix:-webkit-autofill:hover,
   .autofill-fix:-webkit-autofill:focus {
@@ -154,9 +148,5 @@
     input[type="datetime-local"]::-webkit-calendar-picker-indicator {
       filter: invert(1);
     }
-  }
-
-  .animate-shake {
-    animation: shake 0.1s ease-in-out infinite;
   }
 }

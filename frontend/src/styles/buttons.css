@@ -26,12 +26,6 @@ button,
     @apply pointer-events-none justify-self-center;
     line-height: 1.25;
   }
-  &.fullWidth {
-    @apply w-full;
-  }
-  &.circle {
-    @apply rounded-[100%];
-  }
 }
 
 button,
