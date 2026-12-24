@@ -66,10 +66,6 @@ type ReauthFailed = {
   message: string;
 };
 
-type ReauthenticateOptions = {
-  excludeMethod?: AuthMethod;
-};
-
 const authenticationMemos = Object.fromEntries(
   typedKeys(authMethods).map((authMethod) => {
     const memo = createAppMemo(() => {
@@ -291,9 +287,7 @@ function getAuthProvider(authMethod: AuthMethod): SocialProvider {
   return authMethods[authMethod].provider;
 }
 
-export async function reauthenticate(
-  options: ReauthenticateOptions = {},
-): Promise<ReauthSuccess | ReauthFailed> {
+export async function reauthenticate(): Promise<ReauthSuccess | ReauthFailed> {
   if (!isAuthAvailable()) {
     return {
       status: "error",
@@ -309,7 +303,7 @@ export async function reauthenticate(
     };
   }
 
-  const authMethod = getPreferredAuthenticationMethod(options.excludeMethod);
+  const authMethod = getPreferredAuthenticationMethod();
 
   try {
     if (authMethod === undefined) {
