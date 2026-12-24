@@ -18,7 +18,9 @@ export function GlobalEvents(): null {
       if (e.ctrlKey || e.altKey || e.metaKey || ModifierKeys.includes(e.key)) {
         return;
       }
-      root.dataset["inputModality"] = "keyboard";
+      if (root.dataset["inputModality"] !== "keyboard") {
+        root.dataset["inputModality"] = "keyboard";
+      }
     };
     const preventSpaceScroll = (e: KeyboardEvent): void => {
       if (
