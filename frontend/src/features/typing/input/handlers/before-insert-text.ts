@@ -21,7 +21,7 @@ export function observeInputView(now: number): void {
 }
 type Preflight = ReturnType<ReturnType<typeof getEngineSession>["preflight"]>;
 
-function baseLayout(): InsertionLayout {
+export function baseLayout(): InsertionLayout {
   return { slowTimer: SlowTimer.get(), wrapped: false, finalInBatch: null };
 }
 
@@ -42,9 +42,13 @@ function measureWrap(
   }
   return layout;
 }
-export function insertionLayout(data: string): InsertionLayout {
-  const layout = baseLayout();
-  return measureWrap(layout, getEngineSession().preflight(data, layout));
+/** `preflight` must be for `data` in the engine's current state. */
+export function insertionLayout(
+  data: string,
+  layout = baseLayout(),
+  preflight = getEngineSession().preflight(data, layout),
+): InsertionLayout {
+  return measureWrap(layout, preflight);
 }
 export function onBeforeInsertText(data: string): boolean {
   const session = getEngineSession();

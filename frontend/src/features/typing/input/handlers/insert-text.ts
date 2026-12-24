@@ -12,6 +12,7 @@ import {
   appendToInputElementValue,
 } from "#features/typing/input/input-element.ts";
 import {
+  baseLayout,
   insertionLayout,
   observeInputView,
   onBeforeInsertText,
@@ -43,7 +44,8 @@ export async function onInsertText(options: OnInsertTextParams): Promise<void> {
       return;
     }
     const raw = options.data.charAt(index); // Explicit JavaScript UTF-16 units.
-    const preflight = session.preflight(raw);
+    const layout = baseLayout();
+    const preflight = session.preflight(raw, layout);
     const prepared =
       preflight.expanded === undefined ? raw : decodeText(preflight.expanded);
     for (let part = 0; part < prepared.length; part++) {
@@ -64,7 +66,10 @@ export async function onInsertText(options: OnInsertTextParams): Promise<void> {
         automatic: options.automatic ?? null,
         isCompositionEnding: options.isCompositionEnding ?? null,
         layout: {
-          ...insertionLayout(data),
+          // An unexpanded unit was already checked against this same state.
+          ...(preflight.expanded === undefined
+            ? insertionLayout(data, layout, preflight)
+            : insertionLayout(data)),
           finalInBatch:
             index === options.data.length - 1 &&
             part === prepared.length - 1 &&
