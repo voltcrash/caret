@@ -95,8 +95,6 @@ From the repo root, with Node/pnpm versions in `package.json`:
 vp install --frozen-lockfile
 vp run --filter @caret/frontend build:production-site
 vp run --filter @caret/frontend deploy:production-dry-run
-# Detach the retired task consumer before migrations remove its tables.
-vp run --filter @caret/frontend retire:production-task-consumer
 # Apply any newly added migrations before compatible code is deployed.
 vp run --filter @caret/frontend db:migrate:production
 vp run --filter @caret/frontend deploy:production-site
@@ -110,19 +108,6 @@ private file; local preview variables are removed from the archived artifact.
 
 Production deployments start automatically after successful main-push CI and use
 that exact snapshot. Complete staging acceptance before the first Start cutover.
-
-The retired `caret-production-tasks` consumer must be detached before uploading
-the Worker without a queue handler. Removing `queues` from Wrangler configuration
-does not detach an existing Cloudflare consumer; upload otherwise fails with
-`Queue handler is missing` (11001). The retirement command uses
-`CLOUDFLARE_API_TOKEN` and the account/Worker in `wrangler.production.json` to
-remove only that consumer through the
-[Queues API](https://developers.cloudflare.com/api/resources/queues/subresources/consumers/methods/delete/).
-It preserves the task queue, DLQ and queued messages; normal message retention
-still applies. Missing queues/consumers are a successful no-op; authentication,
-permission and API failures stop deployment. The token needs **Queues Write**.
-Direct `deploy:production-site` calls repeat this check after artifact validation;
-dry-runs never detach consumers.
 
 ## Rollback
 
@@ -158,7 +143,7 @@ changelog, release snapshot or package-version change.
 
 The latest **Caret CI** main-push run for the exact snapshot must pass first.
 Runs are serialized; the deployment validates the matched client/Worker artifact,
-detaches the retired task consumer, applies pending compatible PostgreSQL migrations and
+applies pending compatible PostgreSQL migrations and
 uploads it with Wrangler.
 
 Configure these Actions inputs in repository settings or the `production`
