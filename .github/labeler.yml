@@ -1,8 +1,8 @@
 api:
   - changed-files:
       - any-glob-to-any-file:
-          - "frontend/src/ts/ape/**/*"
-          - "backend/src/api/**/*"
+          - "backend/src/http/**/*"
+          - "packages/contracts/**/*"
 
 assets:
   - all:
@@ -30,6 +30,6 @@ packages:
   - changed-files:
       - any-glob-to-any-file:
           - "**/tsconfig.json"
-          - "**/knip.json"
+          - "**/knip.ts"
           - "**/vite.config.ts"
           - "packages/oxlint-config/**"
