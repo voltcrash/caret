@@ -74,15 +74,17 @@ export async function getResults(
     limit,
     offset,
   });
-  await addLog(
-    "user_results_requested",
-    {
-      limit,
-      offset,
-      onOrAfterTimestamp,
-      isPremium: userHasPremium,
-    },
-    uid,
+  context.background(
+    addLog(
+      "user_results_requested",
+      {
+        limit,
+        offset,
+        onOrAfterTimestamp,
+        isPremium: userHasPremium,
+      },
+      uid,
+    ),
   );
 
   return new ApiResponse("Results retrieved", results);
