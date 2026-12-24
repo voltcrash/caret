@@ -30,7 +30,6 @@ type Props = ParentProps<BalloonProps> &
     target?: string;
     rel?: string;
     "router-link"?: string;
-    tagid?: string;
     "data-balloon-pos"?: BalloonPosition;
     "data-balloon-length"?: string;
     "data-balloon-break"?: string | boolean;
