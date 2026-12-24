@@ -218,9 +218,8 @@ export function SimpleModal(): JSXElement {
           );
         }
 
-        if (res.status === "success" || res.alwaysHide) {
+        if (res.status === "success") {
           hideSimpleModal();
-          res.afterHide?.();
         }
       } catch (error) {
         console.error("Error executing simple modal function:", error);
@@ -262,7 +261,7 @@ export function SimpleModal(): JSXElement {
       >
         <Show when={config()?.text}>
           {(text) => (
-            <div class={cn("text-text", config()?.textClass)}>
+            <div class="text-text">
               <TextContent content={text()} />
             </div>
           )}
