@@ -4,12 +4,6 @@ import { database, statement } from "../db/client";
 import { newId } from "../utils/id";
 import type { Config, PartialConfig } from "@caret/schemas/configs";
 
-type UpdateResult = {
-  acknowledged: boolean;
-  matchedCount: number;
-  modifiedCount: number;
-  upsertedCount: number;
-};
 export type DBConfig = { _id: string; uid: string; config: PartialConfig };
 const legacy = [
   "swapEscAndTab",
@@ -34,26 +28,19 @@ const legacy = [
 export async function saveConfig(
   uid: string,
   config: Partial<Config>,
-): Promise<UpdateResult> {
+): Promise<void> {
   const patch = JSON.stringify(
     Object.fromEntries(
       Object.entries(config).filter(([key]) => !legacy.includes(key)),
     ),
   );
-  const paths = legacy;
   await statement(
-    `INSERT INTO configs(uid,id,data) VALUES(?,?,?) ON CONFLICT(uid) DO UPDATE SET data=jsonb_merge_patch(configs.data,excluded.data) - ARRAY[${paths.map(() => "?").join(",")}]::text[]`,
+    `INSERT INTO configs(uid,id,data) VALUES(?,?,?) ON CONFLICT(uid) DO UPDATE SET data=jsonb_merge_patch(configs.data,excluded.data) - ARRAY[${legacy.map(() => "?").join(",")}]::text[]`,
     uid,
     newId(),
     patch,
-    ...paths,
+    ...legacy,
   ).run();
-  return {
-    acknowledged: true,
-    matchedCount: 1,
-    modifiedCount: 1,
-    upsertedCount: 0,
-  };
 }
 export async function getConfig(uid: string): Promise<DBConfig | null> {
   const row = (
