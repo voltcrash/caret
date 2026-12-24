@@ -62,12 +62,12 @@ function fields(
   if (data === null || typeof data !== "object" || Array.isArray(data)) {
     return data;
   }
-  return Object.fromEntries(
-    Object.entries(data).map(([key, value]) => [
-      key,
-      key === "inputValue" || key === "data" ? transform(value) : value,
-    ]),
-  );
+  const copy = { ...data };
+  for (const key of ["inputValue", "data"]) {
+    const value = copy[key];
+    if (value !== undefined) copy[key] = transform(value);
+  }
+  return copy;
 }
 /** Mechanical v1/v2 conversion; Rust validates event shapes at the host boundary.
  * Text never passes through Rust String. */
