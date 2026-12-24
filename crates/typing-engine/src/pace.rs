@@ -195,30 +195,3 @@ impl Pace {
         })
     }
 }
-
-#[derive(Default)]
-pub struct TypingTime {
-    seconds: f64,
-    day: Option<i64>,
-}
-impl TypingTime {
-    /// The host supplies its local-calendar day token; no hidden system clock.
-    pub fn add(&mut self, seconds: f64, today: i64) {
-        if self.day.is_some_and(|day| day != today) {
-            self.day = Some(today);
-            self.seconds = seconds;
-        } else {
-            self.seconds += seconds;
-        }
-    }
-    pub fn load_today(&mut self, seconds: f64, today: i64) {
-        self.day = Some(today);
-        self.seconds = seconds;
-    }
-    pub fn seconds(&self) -> f64 {
-        self.seconds
-    }
-    pub fn is_today(&self) -> bool {
-        self.day.is_some()
-    }
-}

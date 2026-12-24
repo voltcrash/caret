@@ -1,6 +1,6 @@
 use typing_engine::{
     Text,
-    pace::{Pace, Position, TypingTime},
+    pace::{Pace, Position},
 };
 #[test]
 fn pace_commands_match_frozen_typescript_positions_and_clock_values_exactly() {
@@ -64,18 +64,4 @@ fn pace_catches_up_from_start_then_disables_when_out_of_words() {
     );
     assert!(pace.advance(5000.0, &words, false).is_none());
     assert!(!pace.reset(Some(f64::INFINITY)));
-}
-#[test]
-fn typing_time_uses_explicit_local_day_and_preserves_session_before_load() {
-    let mut time = TypingTime::default();
-    time.add(10.0, 1);
-    time.add(10.0, 2);
-    assert_eq!(time.seconds(), 20.0);
-    assert!(!time.is_today());
-    time.load_today(10.0, 2);
-    time.add(5.0, 2);
-    assert_eq!(time.seconds(), 15.0);
-    time.add(10.0, 3);
-    time.add(5.0, 3);
-    assert_eq!(time.seconds(), 15.0);
 }
