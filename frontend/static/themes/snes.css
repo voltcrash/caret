@@ -37,13 +37,6 @@ header[data-focused] nav::after {
   color: var(--bg-color);
 }
 
-[data-ui-element="navAvatar"] {
-  & [data-ui-element="notificationBubble"] {
-    box-shadow: none;
-    background: var(--bg-color);
-  }
-}
-
 [data-nav-item="account"] {
   --themable-button-text: var(--bg-color);
   --themable-button-bg: var(--sub-color);

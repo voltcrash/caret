@@ -10,8 +10,8 @@
   --current-color: var(--main-color);
 }
 
-button:not(.accountButtonAndMenu *),
-.button:not(.accountButtonAndMenu *),
+button,
+.button,
 [data-ui-element="testConfig"] {
   --roundness: 5em; /* overwriting default roundness to make it softer */
 }

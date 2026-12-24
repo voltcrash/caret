@@ -88,13 +88,6 @@ did not try it on the new #testConfig yet
   --themable-button-active: var(--bg-color);
 }
 
-[data-ui-element="navAvatar"] {
-  & [data-ui-element="notificationBubble"] {
-    box-shadow: none;
-    background: var(--bg-color);
-  }
-}
-
 [data-ui-element="userLevel"] {
   color: var(--themable-button-bg);
   background: var(--themable-button-text);
