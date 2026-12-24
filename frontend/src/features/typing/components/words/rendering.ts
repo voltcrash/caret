@@ -60,7 +60,7 @@ export function updateActiveElement(
   requestDebouncedAnimationFrame("test-ui.updateActiveElement", async () => {
     const { direction } = options;
 
-    let previousActiveWordTop: number | null = null;
+    // Write every class before measuring, so a word change costs one layout.
     const previousActiveWord = findActiveWordElement();
     // in zen mode, because of the animation frame, previousActiveWord will be removed at this point, so check for null
     if (previousActiveWord !== null) {
@@ -71,7 +71,6 @@ export function updateActiveElement(
         //
       }
       setClass(previousActiveWord, "active", false);
-      previousActiveWordTop = previousActiveWord.offsetTop;
     }
 
     const newActiveWord = getActiveWordElement();
@@ -85,6 +84,7 @@ export function updateActiveElement(
     setClass(newActiveWord, "typed", false);
     setWordJoining(newActiveWord, false);
 
+    const previousActiveWordTop = previousActiveWord?.offsetTop ?? null;
     updateActiveWordGeometry(newActiveWord);
 
     if (previousActiveWordTop !== null) {
