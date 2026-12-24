@@ -307,7 +307,7 @@ jobs:
 
       - name: Test
         if: needs.changes.outputs.backend-test == 'true'
-        run: vp run test-be
+        run: vp test run --project=*-backend --maxWorkers=3
 
   ci-fe:
     name: ci-fe
