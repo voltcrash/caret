@@ -1,7 +1,6 @@
 # Performance improvements — October 2026
 
 Baseline: `8429ba0fe`. Implementation: `a67a953c7`.
-Raw measurements and environment: [evidence](performance/evidence/).
 
 ## Results
 
