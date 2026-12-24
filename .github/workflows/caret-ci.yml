@@ -230,10 +230,38 @@ jobs:
           enable code code
           enable engine engine runtime-packages
 
-  engine:
-    name: engine
+  # Build and cache Wasm engine bindings once when engine inputs change, instead
+  # of letting all Wave-1 jobs compile Rust and run wasm-opt in parallel.
+  # On cache hit (e.g. main pushes without engine changes), exits in ~10s without
+  # installing workspace dependencies.
+  engine-bindings:
+    name: engine-bindings
     needs: [changes]
     if: needs.changes.outputs.engine == 'true'
+    runs-on: ${{ inputs.heavy-runner || 'ubuntu-latest' }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Read binaryen version
+        id: binaryen
+        run: echo "version=$(node -p "require('./package.json').devDependencies.binaryen")" >> "$GITHUB_OUTPUT"
+      - name: Check engine bindings cache
+        id: bindings
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: packages/typing-engine/generated
+          key: engine-bindings-${{ runner.os }}-${{ runner.arch }}-${{ steps.binaryen.outputs.version }}-${{ hashFiles('Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', 'scripts/engine.ts', '.cargo/**', 'crates/typing-engine/Cargo.toml', 'crates/typing-engine/build.rs', 'crates/typing-engine/src/**', 'crates/typing-engine/data/**', 'crates/typing-engine-wasm/**', 'crates/typing-audit-wasm/**') }}
+          lookup-only: true
+      - name: Build and cache engine bindings
+        if: steps.bindings.outputs.cache-hit != 'true'
+        uses: ./.github/actions/setup
+        with:
+          rust: "true"
+
+  engine:
+    name: engine
+    needs: [changes, engine-bindings]
+    if: ${{ !cancelled() && (needs.engine-bindings.result == 'success' || needs.engine-bindings.result == 'skipped') && needs.changes.outputs.engine == 'true' }}
     runs-on: ${{ inputs.heavy-runner || 'ubuntu-latest' }}
     timeout-minutes: 20
     steps:
@@ -245,8 +273,8 @@ jobs:
         run: vp run engine:fmt && vp run engine:lint && vp run engine:test
   engine-wasm:
     name: engine-wasm
-    needs: [changes]
-    if: needs.changes.outputs.engine == 'true'
+    needs: [changes, engine-bindings]
+    if: ${{ !cancelled() && (needs.engine-bindings.result == 'success' || needs.engine-bindings.result == 'skipped') && needs.changes.outputs.engine == 'true' }}
     runs-on: ${{ inputs.heavy-runner || 'ubuntu-latest' }}
     timeout-minutes: 20
     steps:
@@ -258,7 +286,8 @@ jobs:
 
   quality:
     name: quality
-    needs: [changes]
+    needs: [changes, engine-bindings]
+    if: ${{ !cancelled() && (needs.engine-bindings.result == 'success' || needs.engine-bindings.result == 'skipped') }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -289,8 +318,8 @@ jobs:
 
   ci-be:
     name: ci-be
-    needs: [changes]
-    if: needs.changes.outputs.backend-lint == 'true' || needs.changes.outputs.backend-test == 'true'
+    needs: [changes, engine-bindings]
+    if: ${{ !cancelled() && (needs.engine-bindings.result == 'success' || needs.engine-bindings.result == 'skipped') && (needs.changes.outputs.backend-lint == 'true' || needs.changes.outputs.backend-test == 'true') }}
     runs-on: ${{ inputs.heavy-runner || 'ubuntu-latest' }}
     timeout-minutes: 15
     steps:
@@ -311,8 +340,8 @@ jobs:
 
   ci-fe:
     name: ci-fe
-    needs: [changes]
-    if: needs.changes.outputs.frontend-lint == 'true'
+    needs: [changes, engine-bindings]
+    if: ${{ !cancelled() && (needs.engine-bindings.result == 'success' || needs.engine-bindings.result == 'skipped') && needs.changes.outputs.frontend-lint == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -328,8 +357,8 @@ jobs:
 
   ci-fe-test:
     name: ci-fe-test (${{ matrix.shard }}/2)
-    needs: [changes]
-    if: needs.changes.outputs.frontend-test == 'true'
+    needs: [changes, engine-bindings]
+    if: ${{ !cancelled() && (needs.engine-bindings.result == 'success' || needs.engine-bindings.result == 'skipped') && needs.changes.outputs.frontend-test == 'true' }}
     runs-on: ${{ inputs.heavy-runner || 'ubuntu-latest' }}
     timeout-minutes: 15
     strategy:
@@ -360,8 +389,8 @@ jobs:
   # SSR and browser shards consume the exact same production Worker.
   start-build:
     name: start-build
-    needs: [changes]
-    if: needs.changes.outputs.start-ssr == 'true' || needs.changes.outputs.start-browser == 'true' || needs.changes.outputs.typing-smoke == 'true'
+    needs: [changes, engine-bindings]
+    if: ${{ !cancelled() && (needs.engine-bindings.result == 'success' || needs.engine-bindings.result == 'skipped') && (needs.changes.outputs.start-ssr == 'true' || needs.changes.outputs.start-browser == 'true' || needs.changes.outputs.typing-smoke == 'true') }}
     runs-on: ${{ inputs.heavy-runner || 'ubuntu-latest' }}
     timeout-minutes: 15
     steps:
@@ -395,8 +424,8 @@ jobs:
 
   start-runtime-build:
     name: start-runtime-build
-    needs: [changes]
-    if: needs.changes.outputs.start-ssr == 'true'
+    needs: [changes, engine-bindings]
+    if: ${{ !cancelled() && (needs.engine-bindings.result == 'success' || needs.engine-bindings.result == 'skipped') && needs.changes.outputs.start-ssr == 'true' }}
     runs-on: ${{ inputs.heavy-runner || 'ubuntu-latest' }}
     timeout-minutes: 15
     steps:
@@ -503,8 +532,8 @@ jobs:
 
   start-updates:
     name: start-updates
-    needs: [changes]
-    if: needs.changes.outputs.start-updates == 'true'
+    needs: [changes, engine-bindings]
+    if: ${{ !cancelled() && (needs.engine-bindings.result == 'success' || needs.engine-bindings.result == 'skipped') && needs.changes.outputs.start-updates == 'true' }}
     runs-on: ${{ inputs.heavy-runner || 'ubuntu-latest' }}
     timeout-minutes: 20
     steps:
@@ -529,8 +558,8 @@ jobs:
 
   start-delivery:
     name: start-delivery
-    needs: [changes]
-    if: needs.changes.outputs.start-delivery == 'true'
+    needs: [changes, engine-bindings]
+    if: ${{ !cancelled() && (needs.engine-bindings.result == 'success' || needs.engine-bindings.result == 'skipped') && needs.changes.outputs.start-delivery == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -550,8 +579,8 @@ jobs:
 
   ci-pkg:
     name: ci-pkg
-    needs: [changes]
-    if: needs.changes.outputs.packages == 'true'
+    needs: [changes, engine-bindings]
+    if: ${{ !cancelled() && (needs.engine-bindings.result == 'success' || needs.engine-bindings.result == 'skipped') && needs.changes.outputs.packages == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -582,6 +611,7 @@ jobs:
     needs:
       [
         changes,
+        engine-bindings,
         quality,
         ci-be,
         ci-fe,
