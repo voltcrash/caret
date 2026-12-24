@@ -7,9 +7,11 @@ import generatedVersions from "../generated/versions.json" with { type: "json" }
 export const EVENT_LOG_VERSION: number = generatedVersions.eventLog;
 
 export function encodeText(value: string): Text {
-  return Array.from({ length: value.length }, (_, index) =>
-    value.charCodeAt(index),
-  );
+  const units: Text = [];
+  for (let index = 0; index < value.length; index++) {
+    units.push(value.charCodeAt(index));
+  }
+  return units;
 }
 export function decodeText(units: Text): string {
   if (
