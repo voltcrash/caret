@@ -16,7 +16,6 @@ import { availableSettingsSections } from "./tabs";
 export function SettingsSidebarSkeleton(props: {
   section: SettingsSection;
   authenticated: boolean;
-  keyTips?: boolean;
 }): JSXElement {
   return (
     <div
@@ -68,7 +67,7 @@ export function SettingsSidebarSkeleton(props: {
               </div>
             )}
           </For>
-          <Show when={props.keyTips ?? getDefaultConfig().showKeyTips}>
+          <Show when={getDefaultConfig().showKeyTips}>
             <div class="col-span-full grid w-full gap-6">
               <Separator class="mx-2 w-auto bg-bg" />
               {/* One bar per line; transparent copy keeps shortcut wrapping. */}
