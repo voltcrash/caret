@@ -5,19 +5,16 @@ import type {
   AnalyticsEngineDataset,
   ExecutionContext,
   Fetcher,
-  KVNamespace,
   RateLimit,
 } from "@cloudflare/workers-types";
 
 export type WorkerEnv = {
   HYPERDRIVE: { connectionString: string };
   ASSETS?: Fetcher;
-  CACHE?: KVNamespace;
   /** Per-request latency and database usage; see docs/CLOUDFLARE_OPERATIONS.md. */
   METRICS?: AnalyticsEngineDataset;
   MODE?: string;
   FRONTEND_URL?: string;
-  SERVE_FRONTEND?: string;
   BETTER_AUTH_URL?: string;
   BETTER_AUTH_SECRET?: string;
   BETTER_AUTH_API_KEY?: string;
