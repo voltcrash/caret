@@ -61,12 +61,6 @@
   }
 }
 
-.pageSettings .section .buttons button.active,
-.pageSettings .section.languages .buttons .language.active,
-.pageAccount .group.filterButtons .buttons button.active {
-  animation: rgb-bg 5s linear infinite;
-}
-
 #caret {
   animation: rgb-bg 5s linear infinite !important;
 }
