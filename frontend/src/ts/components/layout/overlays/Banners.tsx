@@ -44,17 +44,7 @@ function Banner(props: BannerType): JSXElement {
       )}
     >
       <div class="flex w-full justify-between gap-2">
-        <Show
-          when={props.imagePath !== undefined}
-          fallback={<Fa {...fa()} class="self-center" />}
-        >
-          <img
-            src={props.imagePath}
-            alt="Banner Image"
-            class="hidden aspect-6/1 h-full max-h-9 self-center xl:block"
-          />
-          <Fa {...fa()} class="self-center xl:hidden" />
-        </Show>
+        <Fa {...fa()} class="self-center" />
         <div class="min-w-0 grow self-center p-2 [overflow-wrap:anywhere]">
           {props.customContent ?? props.text}
         </div>
