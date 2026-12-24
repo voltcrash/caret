@@ -16,5 +16,3 @@ export function getChallenge(name: ChallengeName): Challenge {
   return map[name];
 }
 export type { Challenge } from "./types";
-
-export { challengeSetup } from "./setup";
