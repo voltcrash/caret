@@ -33,8 +33,7 @@ These are temporary CI candidates (14-day retention), not published releases.
 Subsequent evidence-only commits do not retroactively change this record.
 
 The owner narrowed support to Linux/macOS after #184/#185 merged; Windows is out
-of scope. [Earlier five-target evidence](archive/terminal-artifacts-40068412137.json)
-is archived unchanged for provenance and is not the supported target list.
+of scope.
 
 Do not claim lower OS/libc versions or untested terminals supported. Runner labels
 were checked against [GitHub's runner reference](https://docs.github.com/en/actions/reference/runners/github-hosted-runners).
