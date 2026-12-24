@@ -9,8 +9,7 @@
 .fa-crown {
   scale: 1.18;
 }
-.fa-cog,
-.fa-gear {
+.fa-cog {
   scale: 0.92;
 }
 
@@ -27,14 +26,12 @@
 .fa-hashtag {
   scale: 0.87;
 }
-.fa-exchange-alt,
-.fa-right-left {
+.fa-exchange-alt {
   scale: 0.88;
 }
 
 /* alerts and warnings */
-.fa-exclamation-triangle,
-.fa-triangle-exclamation {
+.fa-exclamation-triangle {
   scale: 1.1;
 }
 .fa-bullhorn {
@@ -46,17 +43,13 @@
   scale: 1.11;
 }
 .fa-step-backward,
-.fa-backward-step,
-.fa-step-forward,
-.fa-forward-step {
+.fa-step-forward {
   scale: 0.91;
 }
-.fa-volume-mute,
-.fa-volume-xmark {
+.fa-volume-mute {
   scale: 0.9;
 }
-.fa-volume-down,
-.fa-volume-low {
+.fa-volume-down {
   scale: 0.89;
 }
 
@@ -65,8 +58,7 @@
 .fa-angle-up {
   scale: 0.88;
 }
-.fa-angle-double-up,
-.fa-angles-up {
+.fa-angle-double-up {
   scale: 0.89;
 }
 .fa-sort-down,
@@ -106,8 +98,7 @@
 .fa-fire {
   scale: 0.9;
 }
-.fa-fire-alt,
-.fa-fire-flame-curved {
+.fa-fire-alt {
   scale: 1.08;
 }
 .fa-language {
@@ -117,9 +108,7 @@
   scale: 0.91;
 }
 .fa-ellipsis-h,
-.fa-ellipsis,
-.fa-ellipsis-v,
-.fa-ellipsis-vertical {
+.fa-ellipsis-v {
   scale: 1.11;
 }
 
