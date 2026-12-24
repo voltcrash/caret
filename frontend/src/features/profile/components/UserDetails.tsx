@@ -264,7 +264,7 @@ function AvatarAndName(props: {
               length: balloonPosition() === "up" ? "medium" : undefined,
             }}
             class="w-max"
-            hideTextOnWidth={false}
+            alwaysShowText
           />
           <Show
             when={props.profile.inventory?.badges.some((it) => !it.selected)}

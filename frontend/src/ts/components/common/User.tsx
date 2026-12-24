@@ -13,7 +13,6 @@ import {
   SupportsFlags,
   UserFlagOptions,
 } from "../../controllers/user-flag-controller";
-import { BreakpointKey } from "../../states/breakpoints";
 import { cn } from "../../utils/cn";
 import { applyReducedMotion } from "../../utils/misc";
 import { Button } from "./Button";
@@ -38,7 +37,6 @@ type Props = {
   level?: number;
   showSpinner?: boolean;
   fontClass?: "text-em-xs" | "text-em-sm" | "text-em-md" | "text-em-lg";
-  hideBadgeTextOnWidth?: BreakpointKey;
 } & UserFlagOptions;
 
 const FLASH_EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
@@ -153,10 +151,7 @@ export function User(props: Props): JSXElement {
         </div>
       </Show>
       <Show when={props.user.badgeId !== undefined}>
-        <UserBadge
-          id={props.user.badgeId}
-          hideTextOnWidth={props.hideBadgeTextOnWidth}
-        />
+        <UserBadge id={props.user.badgeId} />
       </Show>
       <Show when={props.level !== undefined}>
         <div
