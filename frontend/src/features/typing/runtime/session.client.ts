@@ -457,7 +457,6 @@ export const getEngineSession = createAppOwned(() => {
       stop: (): void => {
         running = false;
       },
-      isRunning: (): boolean => running,
       advance: (now: number): number | null => {
         if (!running) return null;
         command({ op: "advance", now, date: Date.now() });

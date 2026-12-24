@@ -80,17 +80,6 @@ class Words {
     this.list = [];
     this.length = 0;
   }
-
-  removeCommitCharacterFromLastWord(): void {
-    if (this.length === 0) return;
-    const lastWord = this.list[this.length - 1];
-    if (lastWord === undefined || lastWord.text === "") return;
-    if (lastWord.commit === " " || lastWord.commit === "\n") {
-      lastWord.commit = "";
-      lastWord.textWithCommit = lastWord.text;
-      lastWord.display = lastWord.text;
-    }
-  }
 }
 
 export const words = appObject(createAppOwned(() => new Words()));
