@@ -10,7 +10,18 @@ export function getInputElement(): HTMLTextAreaElement {
 }
 
 export function setInputElementValue(value: string): void {
-  getInputElement().value = ` ${value}`;
+  const input = getInputElement();
+  const next = ` ${value}`;
+  // Chromium updates style and layout on every assignment, even of the same
+  // text. Browsers have usually inserted the typed character already.
+  if (
+    input.value === next &&
+    input.selectionStart === next.length &&
+    input.selectionEnd === next.length
+  ) {
+    return;
+  }
+  input.value = next;
 }
 
 export function appendToInputElementValue(value: string): void {
@@ -21,10 +32,8 @@ export function getInputElementValue(): {
   inputValue: string;
   realInputValue: string;
 } {
-  return {
-    inputValue: getInputElement().value.slice(1),
-    realInputValue: getInputElement().value,
-  };
+  const realInputValue = getInputElement().value;
+  return { inputValue: realInputValue.slice(1), realInputValue };
 }
 
 export function moveInputElementCaretToTheEnd(): void {
