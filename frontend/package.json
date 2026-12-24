@@ -25,7 +25,6 @@
     "outline-brand-mark": "vpx ./scripts/outline-brand-mark.ts",
     "benchmark-word-rendering": "playwright test --config playwright.benchmark.config.ts",
     "benchmark-migration": "playwright test --config playwright.migration.config.ts",
-    "migration-performance": "vpx ./scripts/migration-performance.ts",
     "build:start": "vp build",
     "dev:offline": "vp dev --mode offline",
     "build:start:test": "vp build --mode runtime-test",
