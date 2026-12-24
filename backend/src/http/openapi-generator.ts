@@ -22,7 +22,6 @@ type Response = {
 export type OperationObject = {
   description?: string;
   summary?: string;
-  deprecated?: boolean;
   tags: string[];
   parameters: Parameter[];
   operationId?: string;
@@ -166,7 +165,6 @@ export function generateOpenApi(
       const operation: OperationObject = {
         description: route.description,
         summary: route.summary,
-        deprecated: route.deprecated,
         tags: groups,
         parameters: [
           ...implicitParams,
