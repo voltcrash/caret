@@ -50,6 +50,7 @@ vi.mock("../../../../../src/features/typing/runtime/session.client", () => ({
     isPrepared: () => native.session !== undefined,
     command: (command: import("@caret/typing-engine/browser.client").Command) =>
       native.session?.command(command),
+    observeVisibleWord: () => undefined,
     preflight: native.preflight,
   }),
 }));

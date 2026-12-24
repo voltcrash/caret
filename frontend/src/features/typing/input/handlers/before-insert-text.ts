@@ -11,13 +11,10 @@ import { getActiveWordIndex } from "#features/typing/state/active-word.ts";
 /** Only DOM visibility/geometry is observed here; Rust decides its rule effects. */
 export function observeInputView(now: number): void {
   const index = getActiveWordIndex();
-  getEngineSession().command({
-    op: "view",
+  getEngineSession().observeVisibleWord(
+    index > 0 && TestUI.getWordElement(index - 1) === null ? index : 0,
     now,
-    earliestVisibleWord:
-      index > 0 && TestUI.getWordElement(index - 1) === null ? index : 0,
-    deferAutomatic: null,
-  });
+  );
 }
 type Preflight = ReturnType<ReturnType<typeof getEngineSession>["preflight"]>;
 
