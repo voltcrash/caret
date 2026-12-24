@@ -81,7 +81,7 @@ describe("ConfigController", () => {
     });
 
     it("should update the users config", async () => {
-      saveConfigMock.mockResolvedValue({} as any);
+      saveConfigMock.mockResolvedValue();
 
       const { body } = await mockApp
         .patch("/configs")
