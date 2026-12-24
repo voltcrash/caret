@@ -21,6 +21,8 @@ export function decodeText(units: Text): string {
   ) {
     throw new RangeError("Invalid UTF-16 code unit");
   }
+  // Words and keystrokes are short; only long text needs argument-sized chunks.
+  if (units.length <= 4096) return String.fromCharCode(...units);
   let value = "";
   for (let index = 0; index < units.length; index += 4096) {
     value += String.fromCharCode(...units.slice(index, index + 4096));
