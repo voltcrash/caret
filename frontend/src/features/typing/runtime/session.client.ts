@@ -91,6 +91,8 @@ export const getEngineSession = createAppOwned(() => {
   let configuration: Config | undefined;
   /** Last custom limit sent; compared by field instead of serializing. */
   let limitConfiguration: { mode: string; value: number } | undefined;
+  /** Word bound the engine holds; undefined after errors or before `attach`. */
+  let earliestVisibleWord: number | undefined;
   let lastTick = 0;
   let running = false;
   let monitorRenderDrift = true;
@@ -213,6 +215,7 @@ export const getEngineSession = createAppOwned(() => {
         isUpdateReserved() &&
         (input.op === "insert" || input.op === "start")
       ) {
+        earliestVisibleWord = 0;
         return live().command({
           op: "view",
           now: input.now,
@@ -223,10 +226,17 @@ export const getEngineSession = createAppOwned(() => {
       if (input.op !== "configure" && input.op !== "reset") {
         synchronize(input.now);
       }
-      const update = consume(live().command(input), input);
+      const native = live().command(input);
+      if (input.op === "view") {
+        earliestVisibleWord = input.earliestVisibleWord ?? 0;
+      } else if (input.op === "reset") {
+        earliestVisibleWord = 0;
+      }
+      const update = consume(native, input);
       if (input.op === "configure") configuration = input.config;
       return update;
     } catch (error) {
+      earliestVisibleWord = undefined;
       if (error instanceof EngineFailure && error.code === "internal") {
         running = false;
         failure = error;
@@ -268,6 +278,7 @@ export const getEngineSession = createAppOwned(() => {
     /** Called once after owner.createPreparedSession, before input is enabled. */
     attach: (): Snapshot => {
       const snapshot = live().snapshot();
+      earliestVisibleWord = undefined;
       state = snapshot.state;
       metadata = {
         allWordsGenerated: snapshot.allWordsGenerated,
@@ -290,6 +301,16 @@ export const getEngineSession = createAppOwned(() => {
         monitorRenderDrift,
       });
       return snapshot;
+    },
+    /** Reports the first word still rendered; the engine keeps it until it changes. */
+    observeVisibleWord: (word: number, now: number): void => {
+      if (word === earliestVisibleWord) return;
+      command({
+        op: "view",
+        now,
+        earliestVisibleWord: word,
+        deferAutomatic: null,
+      });
     },
     state: () => state,
     isPrepared: (): boolean => owner.session() !== undefined,

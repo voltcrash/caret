@@ -348,7 +348,9 @@ export function ResultChart(props: {
     if (instance === undefined) return;
     // Track only revision and result visibility so multi-step updates never paint an intermediate frame.
     const _revision = resultState.chart.revision;
-    const visible = getResultVisible();
+    // Every restart resets the chart. Showing the result reruns this effect, so
+    // a hidden canvas never needs to draw.
+    if (!getResultVisible()) return;
 
     untrack(() => {
       const state = resultState.chart;
@@ -400,7 +402,7 @@ export function ResultChart(props: {
       } else {
         instance.update();
       }
-      if (visible) instance.resize();
+      instance.resize();
     });
   });
 

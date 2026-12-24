@@ -32,6 +32,7 @@ export class CaretController {
   private style: CaretStyle = "default";
   private isMainCaret: boolean = false;
   private wordMargins = new WeakMap<HTMLElement, number>();
+  private blinking = true;
 
   public clearGeometry(): void {
     this.wordMargins = new WeakMap();
@@ -122,15 +123,19 @@ export class CaretController {
   }
 
   public startBlinking(): void {
+    this.blinking = true;
     applyCaretBlinkAnimation(this.element);
   }
 
   public stopBlinking(): void {
+    // Every keystroke asks for this.
+    if (!this.blinking) return;
+    this.blinking = false;
     stopCaretBlinkAnimation(this.element);
   }
 
   public updateBlinkingAnimation(): void {
-    applyCaretBlinkAnimation(this.element);
+    this.startBlinking();
   }
 
   public stopAllAnimations(): void {

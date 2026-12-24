@@ -3,14 +3,46 @@ import {
   getKeyboardProxyElement,
   getWordsInputElement,
 } from "#features/typing/state/test-dom.ts";
+import { createAppOwned } from "#app/application.ts";
 import { isCoarsePointer } from "#shared/utils/pointer.ts";
+
+// Value owed to the textarea while one insertion is processed.
+const held = createAppOwned(() => ({
+  value: undefined as string | undefined,
+}));
 
 export function getInputElement(): HTMLTextAreaElement {
   return getWordsInputElement();
 }
 
 export function setInputElementValue(value: string): void {
-  getInputElement().value = ` ${value}`;
+  held().value = undefined;
+  const input = getInputElement();
+  const next = ` ${value}`;
+  // Chromium updates style and layout on every assignment, even of the same
+  // text. Browsers have usually inserted the typed character already.
+  if (
+    input.value === next &&
+    input.selectionStart === next.length &&
+    input.selectionEnd === next.length
+  ) {
+    return;
+  }
+  input.value = next;
+}
+
+/**
+ * Reads see `value`, but the textarea is only written by the next
+ * `setInputElementValue` or `releaseInputElementValue`.
+ */
+export function holdInputElementValue(value: string): void {
+  held().value = value;
+}
+
+/** Writes a held value that nothing replaced. */
+export function releaseInputElementValue(): void {
+  const { value } = held();
+  if (value !== undefined) setInputElementValue(value);
 }
 
 export function appendToInputElementValue(value: string): void {
@@ -21,10 +53,10 @@ export function getInputElementValue(): {
   inputValue: string;
   realInputValue: string;
 } {
-  return {
-    inputValue: getInputElement().value.slice(1),
-    realInputValue: getInputElement().value,
-  };
+  const { value } = held();
+  const realInputValue =
+    value === undefined ? getInputElement().value : ` ${value}`;
+  return { inputValue: realInputValue.slice(1), realInputValue };
 }
 
 export function moveInputElementCaretToTheEnd(): void {

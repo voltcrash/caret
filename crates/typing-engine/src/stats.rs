@@ -114,6 +114,23 @@ pub struct Chars {
     pub extra: usize,
     pub missed: usize,
 }
+impl Chars {
+    pub(crate) fn add(&mut self, other: &Self) {
+        self.all_correct += other.all_correct;
+        self.correct_word += other.correct_word;
+        self.incorrect += other.incorrect;
+        self.extra += other.extra;
+        self.missed += other.missed;
+    }
+    /// `other` must already be part of this total.
+    pub(crate) fn subtract(&mut self, other: &Self) {
+        self.all_correct -= other.all_correct;
+        self.correct_word -= other.correct_word;
+        self.incorrect -= other.incorrect;
+        self.extra -= other.extra;
+        self.missed -= other.missed;
+    }
+}
 pub fn count_chars(input: &Text, target: &Text, partial: bool) -> Chars {
     let correct = input == target;
     let prefix = target.0.starts_with(&input.0);
@@ -184,11 +201,7 @@ pub fn chars(log: &Log, partial: bool, limit: Option<f64>) -> Chars {
         } else {
             full
         };
-        total.all_correct += counts.all_correct;
-        total.correct_word += counts.correct_word;
-        total.incorrect += counts.incorrect;
-        total.extra += counts.extra;
-        total.missed += counts.missed;
+        total.add(&counts);
         if index == active {
             break;
         }

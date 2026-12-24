@@ -11,17 +11,14 @@ import { getActiveWordIndex } from "#features/typing/state/active-word.ts";
 /** Only DOM visibility/geometry is observed here; Rust decides its rule effects. */
 export function observeInputView(now: number): void {
   const index = getActiveWordIndex();
-  getEngineSession().command({
-    op: "view",
+  getEngineSession().observeVisibleWord(
+    index > 0 && TestUI.getWordElement(index - 1) === null ? index : 0,
     now,
-    earliestVisibleWord:
-      index > 0 && TestUI.getWordElement(index - 1) === null ? index : 0,
-    deferAutomatic: null,
-  });
+  );
 }
 type Preflight = ReturnType<ReturnType<typeof getEngineSession>["preflight"]>;
 
-function baseLayout(): InsertionLayout {
+export function baseLayout(): InsertionLayout {
   return { slowTimer: SlowTimer.get(), wrapped: false, finalInBatch: null };
 }
 
@@ -42,9 +39,13 @@ function measureWrap(
   }
   return layout;
 }
-export function insertionLayout(data: string): InsertionLayout {
-  const layout = baseLayout();
-  return measureWrap(layout, getEngineSession().preflight(data, layout));
+/** `preflight` must be for `data` in the engine's current state. */
+export function insertionLayout(
+  data: string,
+  layout = baseLayout(),
+  preflight = getEngineSession().preflight(data, layout),
+): InsertionLayout {
+  return measureWrap(layout, preflight);
 }
 export function onBeforeInsertText(data: string): boolean {
   const session = getEngineSession();

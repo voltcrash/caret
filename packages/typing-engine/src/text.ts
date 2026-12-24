@@ -7,9 +7,11 @@ import generatedVersions from "../generated/versions.json" with { type: "json" }
 export const EVENT_LOG_VERSION: number = generatedVersions.eventLog;
 
 export function encodeText(value: string): Text {
-  return Array.from({ length: value.length }, (_, index) =>
-    value.charCodeAt(index),
-  );
+  const units: Text = [];
+  for (let index = 0; index < value.length; index++) {
+    units.push(value.charCodeAt(index));
+  }
+  return units;
 }
 export function decodeText(units: Text): string {
   if (
@@ -19,6 +21,8 @@ export function decodeText(units: Text): string {
   ) {
     throw new RangeError("Invalid UTF-16 code unit");
   }
+  // Words and keystrokes are short; only long text needs argument-sized chunks.
+  if (units.length <= 4096) return String.fromCharCode(...units);
   let value = "";
   for (let index = 0; index < units.length; index += 4096) {
     value += String.fromCharCode(...units.slice(index, index + 4096));
@@ -58,12 +62,12 @@ function fields(
   if (data === null || typeof data !== "object" || Array.isArray(data)) {
     return data;
   }
-  return Object.fromEntries(
-    Object.entries(data).map(([key, value]) => [
-      key,
-      key === "inputValue" || key === "data" ? transform(value) : value,
-    ]),
-  );
+  const copy = { ...data };
+  for (const key of ["inputValue", "data"]) {
+    const value = copy[key];
+    if (value !== undefined) copy[key] = transform(value);
+  }
+  return copy;
 }
 /** Mechanical v1/v2 conversion; Rust validates event shapes at the host boundary.
  * Text never passes through Rust String. */
