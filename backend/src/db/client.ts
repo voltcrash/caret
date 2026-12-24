@@ -18,7 +18,12 @@ export function isUniqueViolation(error: unknown): boolean {
 /** Bound payload size keeps large result histories out of individual rows. */
 export function encode(value: unknown): string {
   const data = JSON.stringify(value);
-  if (data === undefined || new TextEncoder().encode(data).length > 1_500_000) {
+  // UTF-8 needs at most three bytes per UTF-16 unit; most payloads fit unmeasured.
+  if (
+    data === undefined ||
+    (data.length * 3 > 1_500_000 &&
+      new TextEncoder().encode(data).length > 1_500_000)
+  ) {
     throw new Error("Database payload must be defined and below 1.5 MB");
   }
   return data;
