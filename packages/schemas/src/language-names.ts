@@ -446,5 +446,3 @@ export const LANGUAGE_NAMES = [
   "english_legal",
   "sindhi",
 ] as const;
-
-export type LanguageName = (typeof LANGUAGE_NAMES)[number];
