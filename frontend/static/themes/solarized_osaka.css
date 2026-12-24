@@ -30,8 +30,3 @@ input[type="submit"]:hover {
   color: var(--bg-color);
   background: var(--caret-color);
 }
-
-.scrollToTopButton:hover {
-  background: var(--caret-color);
-  color: var(--bg-color);
-}

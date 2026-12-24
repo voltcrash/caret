@@ -30,10 +30,6 @@
   --themable-button-hover-text: var(--text-color);
 }
 
-[data-nav-item="account"] .xpBar {
-  bottom: -0.75rem !important;
-}
-
 [data-nav-item="account"]:hover [data-ui-element="navAvatar"] i {
   /* color: var(--text-color); */
 }
