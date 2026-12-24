@@ -37,12 +37,6 @@ pub fn has_property(names: &[String], property: &str) -> bool {
         .filter_map(|n| get(n))
         .any(|f| f.property(property))
 }
-pub fn has_function(names: &[String], function: &str) -> bool {
-    names
-        .iter()
-        .filter_map(|n| get(n))
-        .any(|f| f.function(function))
-}
 pub fn to_push(names: &[String]) -> Option<usize> {
     names
         .iter()
