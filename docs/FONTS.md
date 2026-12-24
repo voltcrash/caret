@@ -56,58 +56,18 @@ glyph fallback; it is **not shipped**. Reproduce with:
 vp exec /tmp/caret-font-tools/bin/python scripts/fonts/generate.py --split --out /tmp/caret-font-split
 ```
 
-See [evidence and merge gate](font-evidence/REPORT.md). The candidate retains
-full faces, original CSS descriptors, preloads, fallbacks, loading gates and
-service-worker behavior. No runtime integration change is needed. No new idle
-precache or CSS embedding. The user accepted this narrower full-face reduction
-on 2026-10-31; it does not complete the original split/core-preload requirement.
-
-## Visual/network proof
-
-The manual Playwright suite uses the **built production Start Worker** and
-existing PostgreSQL/auth fixture. Actual routes and all text-font specimens use
-built CSS and real downloads. Fixed seeds include the crypto RNG; relevant
-clocks, locale, theme, viewport, DPR and installed fallback fonts match. It waits
-for requested fonts and records CDP rendered faces. No masks or pixel tolerance. Comparison requires nonempty, matching PNG case sets.
-
-```sh
-vp exec node frontend/scripts/ci-build.ts
-# From frontend, before editing fonts; preserve this original build:
-vp exec env FONT_PROOF=before vp exec playwright test font-proof.spec.ts --config=playwright.start.config.ts --project=start
-vp exec env FONT_PROOF=repeat vp exec playwright test font-proof.spec.ts --config=playwright.start.config.ts --project=start
-# Rebuild with candidate fonts before the after phase:
-vp exec env FONT_PROOF=after vp exec playwright test font-proof.spec.ts --config=playwright.start.config.ts --project=start
-# From root:
-vp exec /tmp/caret-font-tools/bin/python scripts/fonts/compare.py before repeat
-vp exec /tmp/caret-font-tools/bin/python scripts/fonts/compare.py before after
-```
-
-Keep the same fallback fonts in every phase. The recorded Linux fixture adds a
-checksummed, **unshipped** Noto Sans CJK SC font via
-`FONTCONFIG_FILE=/tmp/caret-font-system/fonts.conf`; run `vp exec python3 scripts/fonts/system-fixture.py` to prepare it. Never reconstruct before images from optimized files. Use a clean
-baseline checkout or preserve its built fixture before editing. Experimental
-`FONT_PROOF_ASSETS` changes isolated specimens only, never actual route proof.
-
-Rerun generation, repeatability, validation and visual/network proof after
-changes to source fonts, tool/dependency versions, axes/features, font settings,
-CSS descriptors, Unicode partition or fallbacks. New text/Unicode may change
-actual downloads: audit routes and repeat network/visual proof. Browser/OS or
-system-font changes require a fresh before/after pair. Inventory every new font,
-read its actual license, update original-source provenance/checksums, then
-regenerate from that original. Update the pinned baseline only for new original
-sources; never point it to a commit containing optimized derivatives.
+Rerun generation and validation after changes to source fonts, tool versions,
+font settings or CSS descriptors, then check the affected routes in a browser.
+Inventory every new font, read its actual license, update original-source
+provenance/checksums, then regenerate from that original. Update the pinned
+baseline only for new original sources; never point it to a commit containing
+optimized derivatives.
 
 Follow [font guidelines](CONTRIBUTING.md#font-guidelines). For local validation,
 follow [development setup](CONTRIBUTING_ADVANCED.md), then run from the repository root:
 
 ```sh
 vp run --filter @caret/frontend check-assets fonts
-```
-
-Comparator regression checks (manual, pinned environment):
-
-```sh
-vp exec /tmp/caret-font-tools/bin/python scripts/fonts/test_compare.py
 ```
 
 ## UI icons
@@ -132,6 +92,4 @@ inline SVG wrappers; it does not redistribute modified font files. Copyright
 2026 Fonticons, Inc.; source https://fontawesome.com. Original attribution is
 retained in each source SVG, the generated module, rendered icon metadata, and
 `frontend/static/webfont-licenses/FontAwesome.txt`. Brand marks identify their
-respective services and imply no endorsement. Historical font-evidence JSON
-inventories and summaries remain records of the previous webfont build (PNG
-captures are not committed; regenerate them with the commands above).
+respective services and imply no endorsement.

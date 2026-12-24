@@ -8,7 +8,7 @@ from fontTools.ttLib import TTFont
 from inventory import ROOT, original, ranges
 
 metadata = json.loads((ROOT / "scripts/fonts/output.json").read_text())
-results = []
+total = 0
 for name, parts in metadata.items():
     source = TTFont(io.BytesIO(original(name)), recalcTimestamp=False)
     cmap = source.getBestCmap()
@@ -70,6 +70,5 @@ for name, parts in metadata.items():
         for name_id in [0, 13, 14]:
             assert {r.toUnicode() for r in source["name"].names if r.nameID == name_id} == {r.toUnicode() for r in output["name"].names if r.nameID == name_id}, (name, "notice")
     assert covered == set(cmap), (name, "lost coverage")
-    results.append({"source": name, "mappedGlyphsCompared": count, "coverage": "exact disjoint union", "outlinesMetricsHintsNotices": "identical, including unencoded layout closure and .notdef", "deviceMetrics": "VDMX bytes and hdmx mapped widths identical where present"})
-(ROOT / "docs/font-evidence/validation.json").write_text(json.dumps(results, indent=2) + "\n")
-print(f"Validated {len(results)} fonts, {sum(r['mappedGlyphsCompared'] for r in results)} mapped glyphs")
+    total += count
+print(f"Validated {len(metadata)} fonts, {total} mapped glyphs")
