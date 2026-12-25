@@ -11,7 +11,7 @@ Each browser shard uploads a `start-browser-timings-N` artifact containing Playw
 Inspect a shard without starting a browser:
 
 ```sh
-vp -C frontend exec vpx ./scripts/test-browser-shard.ts 1/6 --list
+vp -C frontend exec vpx ./scripts/test-browser-shard.ts 1/10 --list
 ```
 
 ## Task results

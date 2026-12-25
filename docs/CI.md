@@ -25,16 +25,14 @@ official Playwright image matching the installed client version.
 
 | Job | Runs | Checks |
 | --- | --- | --- |
-| `quality` | Every change | Whole-repo format check; generated operation files and Knip unless docs/assets-only; asset validation when `frontend/static`, runtime packages or asset validator inputs change |
+| `quality` | Every change | Whole-repo format check; generated operation files and Knip unless docs/assets-only; asset validation when `frontend/static`, runtime packages or asset validator inputs change; frontend lint and circular imports when frontend, backend, runtime packages or lint config change; lint config audits, package lint and tests when `packages/**` or lint config change |
 | `ci-be` | Backend, its tests, runtime packages, lint config | Lint, unit and PostgreSQL tests |
-| `ci-fe` | Frontend, any frontend tests, backend, runtime packages, lint config | Lint, circular imports |
 | `ci-fe-test` (2 shards) | Frontend, unit or Start tests, backend, runtime packages | Vitest |
 | `start-build` | SSR or browser suite selected | Build and dry-run production Worker; eager JS budget; share artifact |
 | `start-ssr` | Frontend, Start tests, backend, runtime packages | SSR/workerd suites against the shared and runtime-test Workers |
-| `start-browser` (6 shards) | Same, plus `e2e`/`start-e2e` | Playwright suites using shared Worker |
+| `start-browser` (10 shards) | Same, plus `e2e`/`start-e2e` | Playwright suites using shared Worker |
 | `start-updates` | Same, plus `update-e2e` | Service-worker update and rollback suites |
 | `start-delivery` | Frontend, backend, runtime packages | Staging and production builds + dry-runs |
-| `ci-pkg` | `packages/**` | Lint config audits, package lint and tests |
 | `ci-ok` | Always | Fails if any selected job failed |
 
 Root dependency, toolchain and CI files (lockfile, `patches/`, `.node-version`,
@@ -44,7 +42,7 @@ except the JSON fixtures listed below.
 "Runtime packages" are the workspace packages bundled into the app:
 `challenges`, `contracts`, `funbox`, `schemas`, `typing-engine`,
 `typing-fixtures`, `util` and `web-shared`, plus the engine crates (excluding
-their tests and fixtures, which run only `ci-pkg`).
+their tests and fixtures, which run only the package checks in `quality`).
 
 Cross-suite inputs also select their consumers: backend test data and PostgreSQL
 helpers run the frontend unit and SSR suites, and the PostgreSQL fixture also
