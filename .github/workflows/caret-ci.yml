@@ -284,12 +284,15 @@ jobs:
       - name: Browser Wasm parity
         run: vp run engine:test:wasm
 
+  # Consolidates the fast Wave-1 checks (formatting, knip, assets, frontend lint,
+  # and package lint/tests) onto a single runner to avoid paying 3x setup overhead
+  # for ~28s of total work.
   quality:
     name: quality
     needs: [changes, engine-bindings]
     if: ${{ !cancelled() && (needs.engine-bindings.result == 'success' || needs.engine-bindings.result == 'skipped') }}
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -298,6 +301,7 @@ jobs:
         with:
           # Runs on every change, so it is the one job that uploads caches.
           save-cache: "true"
+          task-cache: frontend-lint
 
       # The whole repository formats in about a second, so check it all:
       # formatter or config changes are caught, and no history is fetched.
@@ -315,6 +319,30 @@ jobs:
       - name: Validate assets
         if: needs.changes.outputs.assets == 'true'
         run: vp run check-assets
+
+      - name: Check frontend lint
+        if: needs.changes.outputs.frontend-lint == 'true'
+        run: vp run ci:lint:fe
+
+      - name: Check shared lint configuration
+        if: needs.changes.outputs.packages == 'true'
+        run: vp run lint-check-config
+
+      - name: Check lint suppression reasons
+        if: needs.changes.outputs.packages == 'true'
+        run: vp run lint-suppressions
+
+      - name: Check packages lint
+        if: needs.changes.outputs.packages == 'true'
+        run: vp run lint-pkg
+
+      - name: Check workspace root lint
+        if: needs.changes.outputs.packages == 'true'
+        run: shopt -s nullglob && vp lint *.{ts,cjs,mjs} --type-aware --type-check --format agent
+
+      - name: Test packages
+        if: needs.changes.outputs.packages == 'true'
+        run: vp run test-pkg
 
   ci-be:
     name: ci-be
@@ -337,23 +365,6 @@ jobs:
       - name: Test
         if: needs.changes.outputs.backend-test == 'true'
         run: vp test run --project=*-backend --maxWorkers=3
-
-  ci-fe:
-    name: ci-fe
-    needs: [changes, engine-bindings]
-    if: ${{ !cancelled() && (needs.engine-bindings.result == 'success' || needs.engine-bindings.result == 'skipped') && needs.changes.outputs.frontend-lint == 'true' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Set up Vite+ and install dependencies
-        uses: ./.github/actions/setup
-        with:
-          task-cache: frontend-lint
-
-      - name: Check lint
-        run: vp run ci:lint:fe
 
   ci-fe-test:
     name: ci-fe-test (${{ matrix.shard }}/2)
@@ -407,11 +418,16 @@ jobs:
           CARET_BUILD_ID: ci-fixture
         run: vp -C frontend exec vpx ./scripts/ci-build.ts
 
-      - name: Eager JS budget
-        run: vp -C frontend exec vpx ./scripts/measure-eager-js.ts --check
-
-      - name: Worker dry-run
-        run: vp run --filter @caret/frontend dry-run:start
+      - name: Eager JS budget and Worker dry-run
+        run: |
+          vp -C frontend exec vpx ./scripts/measure-eager-js.ts --check &
+          pid_budget=$!
+          vp run --filter @caret/frontend dry-run:start &
+          pid_dryrun=$!
+          status=0
+          wait "$pid_budget" || status=$?
+          wait "$pid_dryrun" || status=$?
+          exit "$status"
 
       - name: Share Start Worker
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -478,7 +494,7 @@ jobs:
         run: vp run --filter @caret/frontend test:start --shard=${{ matrix.shard }}/3
 
   start-browser:
-    name: start-browser (${{ matrix.shard }}/6)
+    name: start-browser (${{ matrix.shard }}/10)
     needs: [changes, start-build]
     if: needs.changes.outputs.start-browser == 'true'
     runs-on: ${{ inputs.heavy-runner || 'ubuntu-latest' }}
@@ -486,7 +502,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -577,33 +593,6 @@ jobs:
           CARET_BUILD_ID: ci-${{ github.sha }}
         run: vp run --filter @caret/frontend build:start && vp run --filter @caret/frontend dry-run:start
 
-  ci-pkg:
-    name: ci-pkg
-    needs: [changes, engine-bindings]
-    if: ${{ !cancelled() && (needs.engine-bindings.result == 'success' || needs.engine-bindings.result == 'skipped') && needs.changes.outputs.packages == 'true' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Set up Vite+ and install dependencies
-        uses: ./.github/actions/setup
-
-      - name: Check shared lint configuration
-        run: vp run lint-check-config
-
-      - name: Check lint suppression reasons
-        run: vp run lint-suppressions
-
-      - name: Check lint
-        run: vp run lint-pkg
-
-      - name: Check workspace root lint
-        run: shopt -s nullglob && vp lint *.{ts,cjs,mjs} --type-aware --type-check --format agent
-
-      - name: Test
-        run: vp run test-pkg
-
   # One stable check to require in branch protection, whichever jobs ran.
   ci-ok:
     name: ci-ok
@@ -614,7 +603,6 @@ jobs:
         engine-bindings,
         quality,
         ci-be,
-        ci-fe,
         ci-fe-test,
         start-build,
         start-runtime-build,
@@ -623,7 +611,6 @@ jobs:
         typing-smoke,
         start-updates,
         start-delivery,
-        ci-pkg,
         engine,
         engine-wasm,
       ]
