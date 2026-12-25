@@ -7,25 +7,7 @@ runs:
     - name: Read Playwright version
       id: version
       shell: bash
-      run: echo "playwright=$(vp -C frontend exec playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
-
-    - name: Check system libraries
-      id: deps
-      shell: bash
-      # The runner image usually ships them; apt then only runs for what is missing.
-      run: |
-        if vp -C frontend exec playwright install-deps --dry-run chromium-headless-shell; then
-          echo "missing=false" >> "$GITHUB_OUTPUT"
-        else
-          echo "missing=true" >> "$GITHUB_OUTPUT"
-        fi
-
-    - name: Install system libraries
-      if: steps.deps.outputs.missing == 'true'
-      uses: ./.github/actions/apt-install
-      with:
-        name: chromium-${{ steps.version.outputs.playwright }}
-        command: vp -C frontend exec playwright install-deps chromium-headless-shell
+      run: echo "playwright=$(node -p "require('./frontend/node_modules/playwright/package.json').version")" >> "$GITHUB_OUTPUT"
 
     - name: Restore Chromium
       id: chromium
@@ -38,3 +20,23 @@ runs:
       if: steps.chromium.outputs.cache-hit != 'true'
       shell: bash
       run: vp -C frontend exec playwright install --only-shell chromium
+
+    - name: Check system libraries
+      id: deps
+      shell: bash
+      # Check actual dynamic library links on the headless shell binary instead of
+      # `playwright install-deps --dry-run` (~5s + pulls 9 unused font packages).
+      run: |
+        browser=$(find "$HOME/.cache/ms-playwright" \( -name chrome-headless-shell -o -name headless_shell \) -type f -print -quit)
+        if [[ -z "$browser" ]] || ldd "$browser" | grep -q '=> not found'; then
+          echo "missing=true" >> "$GITHUB_OUTPUT"
+        else
+          echo "missing=false" >> "$GITHUB_OUTPUT"
+        fi
+
+    - name: Install system libraries
+      if: steps.deps.outputs.missing == 'true'
+      uses: ./.github/actions/apt-install
+      with:
+        name: chromium-${{ steps.version.outputs.playwright }}
+        command: vp -C frontend exec playwright install-deps chromium-headless-shell
