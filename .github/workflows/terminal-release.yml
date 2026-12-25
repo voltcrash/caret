@@ -60,13 +60,20 @@ jobs:
             ~/.cargo/registry
             target
           key: terminal-${{ matrix.target }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+      # Formatting, lint, release-tool tests and pure-Rust engine fixtures are
+      # platform-independent; run them once on Linux x64 instead of repeating on
+      # every target (especially slow Intel macOS).
       - name: Native formatting
+        if: matrix.target == 'x86_64-unknown-linux-gnu'
         run: vp run engine:fmt
       - name: Archive portability regressions
+        if: matrix.target == 'x86_64-unknown-linux-gnu'
         run: vp run terminal:test:release-tools
       - name: Native lint
+        if: matrix.target == 'x86_64-unknown-linux-gnu'
         run: vp exec cargo clippy --locked -p typing-engine -p caret-tui --all-targets -- -D warnings
       - name: Shared engine fixtures
+        if: matrix.target == 'x86_64-unknown-linux-gnu'
         run: vp exec cargo test --locked -p typing-engine
       - name: Native terminal input and durable history
         run: vp run terminal:test
