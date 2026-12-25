@@ -9,6 +9,12 @@ inputs:
 runs:
   using: composite
   steps:
+    # Only binaryen's version in package.json affects Wasm output; hashing all
+    # of package.json invalidated the engine cache on unrelated script/dep edits.
+    - name: Read binaryen version
+      id: binaryen
+      shell: bash
+      run: echo "version=$(node -p "require('./package.json').devDependencies.binaryen")" >> "$GITHUB_OUTPUT"
     # The builder re-verifies this against its own fingerprint, so a stale
     # restore only costs a rebuild. A hit skips the toolchain, cargo and wasm-opt.
     - name: Restore generated bindings
@@ -16,7 +22,7 @@ runs:
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: packages/typing-engine/generated
-        key: engine-bindings-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', 'package.json', 'scripts/engine.ts', '.cargo/**', 'crates/typing-engine/Cargo.toml', 'crates/typing-engine/build.rs', 'crates/typing-engine/src/**', 'crates/typing-engine/data/**', 'crates/typing-engine-wasm/**', 'crates/typing-audit-wasm/**') }}
+        key: engine-bindings-${{ runner.os }}-${{ runner.arch }}-${{ steps.binaryen.outputs.version }}-${{ hashFiles('Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', 'scripts/engine.ts', '.cargo/**', 'crates/typing-engine/Cargo.toml', 'crates/typing-engine/build.rs', 'crates/typing-engine/src/**', 'crates/typing-engine/data/**', 'crates/typing-engine-wasm/**', 'crates/typing-audit-wasm/**') }}
     - name: Restore Rust build cache
       if: steps.bindings.outputs.cache-hit != 'true' || inputs.rust == 'true'
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0

@@ -1,4 +1,4 @@
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import {
   existsSync,
   mkdirSync,
@@ -53,12 +53,21 @@ function files(directory: string): string[] {
 function digest(path: string): string {
   return createHash("sha256").update(readFileSync(path)).digest("hex");
 }
+function binaryenVersion(): string {
+  const pkg = JSON.parse(
+    readFileSync(resolve(root, "package.json"), "utf8"),
+  ) as { devDependencies?: Record<string, string> };
+  const version = pkg.devDependencies?.["binaryen"];
+  if (version === undefined) {
+    throw new Error("Unable to read pinned binaryen version from package.json");
+  }
+  return version;
+}
 function fingerprint(): string {
   const sources = [
     "Cargo.toml",
     "Cargo.lock",
     "rust-toolchain.toml",
-    "package.json",
     "scripts/engine.ts",
     "crates/typing-engine/Cargo.toml",
     "crates/typing-engine-wasm/Cargo.toml",
@@ -100,6 +109,7 @@ function fingerprint(): string {
         sources: sources
           .sort()
           .map((path) => [relative(root, path), digest(path)]),
+        binaryen: binaryenVersion(),
         environment,
         platform: process.platform,
         architecture: process.arch,
@@ -126,6 +136,21 @@ function run(command: string, args: string[], env = process.env): void {
   const result = spawnSync(command, args, { cwd: root, stdio: "inherit", env });
   if (result.error !== undefined) throw result.error;
   if (result.status !== 0) process.exit(result.status ?? 1);
+}
+
+async function runAsync(
+  command: string,
+  args: string[],
+  env = process.env,
+): Promise<void> {
+  await new Promise<void>((resolvePromise, reject) => {
+    const child = spawn(command, args, { cwd: root, stdio: "inherit", env });
+    child.on("error", reject);
+    child.on("close", (code) => {
+      if (code === 0) resolvePromise();
+      else reject(new Error(`${command} exited with status ${code ?? 1}`));
+    });
+  });
 }
 
 switch (process.argv[2]) {
@@ -182,6 +207,7 @@ switch (process.argv[2]) {
     const binaryen = dirname(
       createRequire(import.meta.url).resolve("binaryen/package.json"),
     );
+    const wasmOptJobs: Promise<void>[] = [];
     for (const { crate, name } of bindings) {
       run("wasm-bindgen", [
         "--target",
@@ -232,20 +258,23 @@ switch (process.argv[2]) {
           `${readFileSync(declarations, "utf8")}\nexport function isInitialized(): boolean;\nexport function resetBindings(): void;\n`,
         );
       }
-      run(process.execPath, [
-        resolve(binaryen, "bin/wasm-opt"),
-        wasm,
-        "-Oz",
-        "--converge",
-        "--enable-bulk-memory",
-        "--enable-nontrapping-float-to-int",
-        "--enable-sign-ext",
-        "--enable-multivalue",
-        "--enable-reference-types",
-        "-o",
-        wasm,
-      ]);
+      wasmOptJobs.push(
+        runAsync(process.execPath, [
+          resolve(binaryen, "bin/wasm-opt"),
+          wasm,
+          "-Oz",
+          "--converge",
+          "--enable-bulk-memory",
+          "--enable-nontrapping-float-to-int",
+          "--enable-sign-ext",
+          "--enable-multivalue",
+          "--enable-reference-types",
+          "-o",
+          wasm,
+        ]),
+      );
     }
+    await Promise.all(wasmOptJobs);
     run("cargo", [
       "run",
       "--locked",
